@@ -7,7 +7,7 @@ use std::time::Duration;
 use game::{Gain, Part, Refusal, Resource, Service, Station};
 
 use common::{
-    assign, new_station, next_upgrade, operation, save_up_for, settle, upgrade,
+    assign, level, new_station, next_upgrade, operation, save_up_for, settle, upgrade,
     with_fabrication_online, with_materials,
 };
 
@@ -26,13 +26,6 @@ fn cost(station: &Station, part: Part) -> f64 {
     assert_eq!(cost.len(), 1);
     assert_eq!(cost[0].resource, Resource::Materials);
     cost[0].amount
-}
-
-fn level(station: &Station, part: Part) -> u64 {
-    match part {
-        Part::Reactor => station.view().reactor.level,
-        Part::Service(service) => operation(station, service).level,
-    }
 }
 
 #[test]

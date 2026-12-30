@@ -116,12 +116,7 @@ impl Station {
 
     /// The wording alternates with the part's level, which only an upgrade changes.
     fn upgraded(&self, part: Part) -> &'static str {
-        let level = match part {
-            Part::Reactor => self.reactor.level,
-            Part::Service(service) => self
-                .online_service(service)
-                .map_or(tuning::STARTING_LEVEL, |online| online.level),
-        };
+        let level = self.level(part).unwrap_or(tuning::STARTING_LEVEL);
         let wordings = match part {
             Part::Reactor => [
                 "The reactor has been upgraded. Its hum is lower now. I have decided to find it soothing.",

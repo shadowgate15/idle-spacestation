@@ -61,6 +61,14 @@ pub fn upgrade(station: &mut Station, part: Part) -> Result<(), Refusal> {
     station.apply(Action::Upgrade { part })
 }
 
+/// The level of the reactor or an online service.
+pub fn level(station: &Station, part: Part) -> u64 {
+    match part {
+        Part::Reactor => station.view().reactor.level,
+        Part::Service(service) => operation(station, service).level,
+    }
+}
+
 /// The next upgrade on offer for the reactor or an online service.
 pub fn next_upgrade(station: &Station, part: Part) -> UpgradeView {
     match part {

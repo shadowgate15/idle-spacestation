@@ -58,20 +58,29 @@ pub struct AddedNeeds {
 
 impl Station {
     pub(crate) fn upgrade(&mut self, part: Part) -> Result<(), Refusal> {
-        let level = match part {
-            Part::Reactor => self.reactor.level,
-            Part::Service(service) => self.online_service_mut(service)?.level,
-        };
+        let level = *self.level_mut(part)?;
         if level >= tuning::HIGHEST_COUNT {
             return Err(Refusal::HighestLevel);
         }
         self.spend(&tuning::upgrade_cost(part, level))?;
-        match part {
-            Part::Reactor => self.reactor.level += 1,
-            Part::Service(service) => self.online_service_mut(service)?.level += 1,
-        }
+        *self.level_mut(part)? += 1;
         self.log.record(Event::Upgraded(part));
         Ok(())
+    }
+
+    /// The level of the reactor or an online service, or `None` for any other service.
+    pub(crate) fn level(&self, part: Part) -> Option<u64> {
+        match part {
+            Part::Reactor => Some(self.reactor.level),
+            Part::Service(service) => self.online_service(service).map(|running| running.level),
+        }
+    }
+
+    fn level_mut(&mut self, part: Part) -> Result<&mut u64, Refusal> {
+        match part {
+            Part::Reactor => Ok(&mut self.reactor.level),
+            Part::Service(service) => Ok(&mut self.online_service_mut(service)?.level),
+        }
     }
 
     /// The upgrade that takes a part on from `level`.
