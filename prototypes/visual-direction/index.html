@@ -1,0 +1,421 @@
+<!doctype html>
+<!--
+  PROTOTYPE. Throwaway code, not for production.
+  Question: which modern or futuristic visual direction should Idle Spacestation have?
+  Plan: three variants of the main game screen on one page, switchable via ?variant=A|B|C.
+    A  Mission control    a matrix: services down, needs across
+    B  Living schematic   the station drawn as a live diagram, controls attached to its parts
+    C  Station mind       the station's sense of itself; roundness is balance
+  Open by double-click. State is in memory only. Numbers are placeholders, not a balance proposal.
+  Fonts (Google Fonts): A Archivo. B Red Hat Display + Red Hat Text. C Anybody + Instrument Sans.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE: Idle Spacestation visual direction</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Archivo:wdth,wght@62..125,100..900&family=Instrument+Sans:wdth,wght@75..100,400..700&family=Red+Hat+Display:wght@300..900&family=Red+Hat+Text:wght@300..700&display=swap">
+<style>
+/* ---------- shared behaviour only; each variant owns its look ---------- */
+*{box-sizing:border-box;margin:0}
+:root{--bar:56px}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button[aria-disabled=true]{cursor:not-allowed}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+h1,h2,h3{font:inherit}
+ol{list-style:none;padding:0}
+#app{height:calc(100vh - var(--bar));min-height:680px;overflow:hidden;position:relative}
+.glyph{width:1em;height:1em;flex:none;display:inline-block;vertical-align:-.12em;overflow:visible}
+.glyph g{display:none}
+[data-status=ok]>.glyph .g-ok,[data-status=strained]>.glyph .g-strained,[data-status=short]>.glyph .g-short{display:inline}
+[data-status=ok]{--st:var(--ok)}[data-status=strained]{--st:var(--strained)}[data-status=short]{--st:var(--short)}
+.st{color:var(--st)}
+.rng{position:relative;display:block;height:24px}
+.rng input{appearance:none;-webkit-appearance:none;width:100%;height:24px;background:none;display:block;cursor:pointer;border-radius:3px}
+.rng input::-webkit-slider-runnable-track{height:var(--th,6px);border-radius:var(--tr,0);background:linear-gradient(to right,var(--got) 0 calc(var(--g)*100%),var(--lim) 0 calc(var(--p)*100%),var(--track) 0)}
+.rng input::-moz-range-track{height:var(--th,6px);border-radius:var(--tr,0);background:linear-gradient(to right,var(--got) 0 calc(var(--g)*100%),var(--lim) 0 calc(var(--p)*100%),var(--track) 0)}
+.rng input::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:20px;margin-top:calc((var(--th,6px) - 20px)/2);background:var(--thumb);border:0;border-radius:var(--thr,1px)}
+.rng input::-moz-range-thumb{width:12px;height:20px;background:var(--thumb);border:0;border-radius:var(--thr,1px)}
+.rng i{position:absolute;top:0;width:2px;height:5px;background:var(--needc,currentColor);left:calc(6px + var(--n)*(100% - 12px) - 1px);pointer-events:none}
+.pips{display:inline-flex;gap:4px;align-items:center}
+.pip{width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor}
+.pip.f{background:currentColor}
+.step{display:flex;align-items:center;gap:8px}
+.sq{flex:none;width:30px;height:30px;display:grid;place-items:center;padding:0;line-height:1;font-size:18px}
+
+/* ---------- switcher: deliberately not part of any design ---------- */
+#sw{position:fixed;z-index:9;left:50%;bottom:9px;transform:translateX(-50%);display:flex;align-items:center;height:38px;border-radius:19px;background:#fff;color:#111;box-shadow:0 0 0 2px #111,0 3px 14px #0006;font:600 13px/1 system-ui,sans-serif;white-space:nowrap}
+#sw button{width:42px;height:38px;border:0;background:none;font-size:17px;border-radius:19px}
+#sw button:hover{background:#0001}
+#sw button:focus-visible{outline:3px solid #0a58ff;outline-offset:-4px}
+#sw b{background:#ffe34d;padding:4px 7px;border-radius:4px;font-size:10px;letter-spacing:.04em;margin-right:9px}
+#sw span{min-width:180px;text-align:center}
+
+/* ================= A: Mission control ================= */
+.vA{--bg:#101110;--ink:#eceeea;--dim:#a3a8a1;--rule:#30332f;--hair:#232622;--ok:#7fd18b;--strained:#f0b53c;--short:#ff6f59;--focus:#fff;--got:#eceeea;--lim:#6d726b;--track:#2c2f2b;--thumb:#fff;font:400 14px/1.35 Archivo,"Helvetica Neue",Arial,sans-serif}
+.vA #app{display:grid;grid-template-rows:54px minmax(188px,1fr) auto auto}
+.vA .lab{color:var(--dim);font-size:13px}
+.vA .big{font-size:42px;line-height:1;font-weight:500;font-stretch:80%;letter-spacing:-.01em}
+.vA .mid{font-size:24px;line-height:1.1;font-weight:500;font-stretch:85%}
+.vA header{display:flex;align-items:center;gap:28px;padding:0 24px;border-bottom:1px solid var(--rule)}
+.vA h1{font-size:21px;font-weight:650;font-stretch:112%;letter-spacing:-.005em}
+.vA header .r{margin-left:auto;display:flex;gap:10px;align-items:baseline}
+.vA .top{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1.25fr) minmax(0,.95fr) minmax(0,.95fr);border-bottom:1px solid var(--rule);min-height:0}
+.vA .top>section{padding:16px 20px 14px;border-left:1px solid var(--rule);display:flex;flex-direction:column;min-width:0;min-height:0}
+.vA .top>section:first-child{border-left:0;padding-left:24px}
+.vA h2{font-size:15px;font-weight:600}
+.vA .pw{display:flex;gap:26px;align-items:flex-end;margin-top:8px}
+.vA .plot{position:relative;flex:1;min-height:60px;margin:10px 84px 0 0;border-bottom:1px solid var(--rule)}
+.vA svg.ch{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vA .ch path{vector-effect:non-scaling-stroke;fill:none}
+.vA .plot .e{position:absolute;left:calc(100% + 8px);font-size:12px;white-space:nowrap;transform:translateY(-50%);top:calc((1 - var(--p))*100%)}
+.vA .scale{position:relative;height:16px;background:var(--track);margin:auto 0 26px}
+.vA .scale .fill{position:absolute;inset:0 auto 0 0;width:calc(var(--p)*100%);background:var(--ink)}
+.vA .scale .flr{position:absolute;top:-5px;bottom:-5px;left:calc(var(--p)*100%);width:2px;background:var(--dim)}
+.vA .scale .flr>span{position:absolute;top:26px;transform:translateX(-50%);font-size:12px;color:var(--dim);white-space:nowrap}
+.vA .scale em{position:absolute;right:0;top:21px;font-style:normal;font-size:12px;color:var(--dim)}
+.vA dl{margin-top:auto;display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px}
+.vA dt{color:var(--dim)}.vA dd{font-weight:600;text-align:right}
+.vA .spark{position:relative;height:44px;margin-top:auto;border-bottom:1px solid var(--rule)}
+.vA table{width:100%;border-collapse:collapse;table-layout:fixed;border-bottom:1px solid var(--rule)}
+.vA th,.vA td{text-align:left;font-weight:400;vertical-align:top;padding:11px 16px 11px;border-left:1px solid var(--hair)}
+.vA tr>:first-child{border-left:0;padding-left:24px}
+.vA thead th{padding-top:7px;padding-bottom:7px;color:var(--dim);font-size:13px}
+.vA tbody tr{border-top:1px solid var(--rule)}
+.vA tbody td,.vA tbody th{height:112px}
+.vA .n{font-size:19px;font-weight:600;font-stretch:105%}
+.vA td.worst{box-shadow:inset 0 3px var(--st)}
+.vA .tag{display:none;color:var(--st);font-size:12px;font-weight:600;float:right}
+.vA td.worst .tag{display:inline}
+.vA .effs{position:relative;height:28px;margin-top:9px}
+.vA .effs path{stroke:var(--st);stroke-width:1.5}
+.vA .st.w{font-weight:600}
+.vA .sq,.vA .up{background:none;border:1px solid #6b7069;border-radius:2px}
+.vA .sq:hover,.vA .up:hover{background:#242724}
+.vA button[aria-disabled=true]{border-color:var(--rule);color:var(--dim)}
+.vA .sq[aria-disabled=true]{color:#6b7069}
+.vA .up{display:block;width:100%;text-align:left;padding:7px 10px 8px;min-height:88px;font-size:13px;line-height:1.36}
+.vA .up strong{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+.vA .up .aff{color:var(--ink);font-weight:600}
+.vA .up[aria-disabled=false]{background:var(--ink);color:#101110;border-color:var(--ink)}
+.vA .up[aria-disabled=false] .aff{color:inherit}
+.vA .up[aria-disabled=false]:hover{background:#fff}
+.vA .lg{padding:10px 24px 8px;display:grid;grid-template-columns:132px 1fr;min-height:0;overflow:hidden}
+.vA .lg li{display:grid;grid-template-columns:58px 1fr;padding:2.5px 0;color:var(--dim)}
+.vA .lg li:first-child{color:var(--ink)}
+@media (max-width:1380px){.vA th,.vA td{padding-left:13px;padding-right:13px}}
+
+/* ================= B: Living schematic ================= */
+.vB{--bg:#0f2b27;--ink:#f1f4e8;--dim:#a9c2b8;--hull:#1d433c;--hull2:#2a574e;--power:#e3ee4f;--mat:#ffa273;--cool:#a5e0dc;--ok:#a8e6a1;--strained:#ffd27a;--short:#ff9d8a;--focus:#fff;--got:var(--power);--lim:#7f8f3a;--track:#0a1f1c;--th:8px;--tr:4px;--thr:6px;--thumb:#fff;font:400 14px/1.3 "Red Hat Text","Avenir Next",system-ui,sans-serif}
+.vB #stage{position:absolute;left:50%;top:0;width:1280px;height:744px;transform-origin:0 0}
+.vB #stage>svg{position:absolute;inset:0;width:1280px;height:744px}
+.vB .at{position:absolute}
+.vB h1{font:800 30px/1 "Red Hat Display","Avenir Next",sans-serif;letter-spacing:-.02em}
+.vB h2{font:800 20px/1.1 "Red Hat Display","Avenir Next",sans-serif;letter-spacing:-.01em}
+.vB h2 small,.vB .dim{color:var(--dim);font:400 13px/1.3 "Red Hat Text",system-ui,sans-serif;letter-spacing:0}
+.vB .num{font:800 34px/1 "Red Hat Display","Avenir Next",sans-serif;letter-spacing:-.02em}
+.vB .st{font-weight:600}
+.vB .ctl{width:262px;display:grid;gap:6px}
+.vB .row{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.vB .sq{border-radius:50%;border:0;background:var(--hull2);width:28px;height:28px}
+.vB .sq:hover{background:#3a7065}
+.vB .sq[aria-disabled=true]{background:none;box-shadow:inset 0 0 0 1.5px var(--hull2);color:#7d9c92}
+.vB .up{border:0;border-radius:9px;background:var(--mat);color:#33130a;text-align:left;padding:7px 11px 8px;font-size:12.5px;line-height:1.3}
+.vB .up:hover{background:#ffb892}
+.vB .up strong{display:flex;justify-content:space-between;font-size:13.5px;font-weight:700}
+.vB .up[aria-disabled=true]{background:none;box-shadow:inset 0 0 0 1.5px var(--hull2);color:var(--dim)}
+.vB .up[aria-disabled=true] strong{color:var(--ink)}
+.vB .aff{font-weight:600}
+.vB .lg li{padding:4px 0;color:var(--dim);font-size:12.5px;line-height:1.32}
+.vB .lg li:first-child{color:var(--ink)}
+.vB .lg time{display:none}
+.vB text{font-family:"Red Hat Text","Avenir Next",system-ui,sans-serif}
+.vB .bench .on{display:none}.vB .bench.f .on{display:inline}.vB .bench.f .off{display:none}
+
+/* ================= C: Station mind ================= */
+.vC{--bg:#d8e5d3;--ink:#1c1a86;--dim:#45449a;--ok:#1c1a86;--strained:#1c1a86;--short:#b3260b;--focus:#b3260b;--got:#1c1a86;--lim:#8b91c0;--track:#bccdbd;--th:3px;--thumb:#1c1a86;--thr:6px;font:450 14px/1.35 "Instrument Sans","Avenir Next",system-ui,sans-serif}
+.vC #app{padding:26px 44px 0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,372px) minmax(0,1fr) minmax(0,372px);column-gap:30px}
+.vC header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:baseline;gap:40px}
+.vC .say{font:560 clamp(28px,2.55vw,38px)/1.12 Anybody,"Avenir Next",sans-serif;font-stretch:104%;letter-spacing:-.015em}
+.vC h1{font-weight:600;font-size:16px;white-space:nowrap}
+.vC .side{display:flex;flex-direction:column;justify-content:space-between;padding:34px 0 22px;min-height:0}
+.vC h2{font:700 clamp(38px,3.3vw,43px)/1 Anybody,"Avenir Next",sans-serif;white-space:nowrap;letter-spacing:-.02em;font-variation-settings:"wdth" var(--wd,100);transition:font-variation-settings .8s}
+.vC .sense{width:100%;max-width:372px}
+.vC .side.r .sense{margin-left:auto}
+.vC .sense .sl{display:flex;justify-content:space-between;margin:5px 0 9px;font-weight:600;font-size:15px}
+.vC .sense .sl>span:last-child{font-weight:450;color:var(--dim)}
+.vC .two{display:grid;grid-template-columns:132px 1fr;gap:18px;font-size:13px}
+.vC .two .step{margin-top:3px}
+.step .pips{flex-wrap:wrap;max-width:50px}
+.vC .sq{border:1.5px solid var(--ink);border-radius:50%;background:none;width:30px;height:30px}
+.vC .sq:hover{background:var(--ink);color:var(--bg)}
+.vC .sq[aria-disabled=true]{border-color:#98a5b4;color:#6f7aa0;background:none}
+.vC .up{margin-top:9px;width:100%;text-align:left;border:0;border-radius:22px;background:var(--ink);color:#e9f2e5;padding:8px 18px 9px;font-size:13px}
+.vC .up:hover{background:#0f0d5e}
+.vC .up strong{display:flex;justify-content:space-between;font-weight:650;font-size:14px}
+.vC .up[aria-disabled=true]{background:none;color:var(--ink);box-shadow:inset 0 0 0 1.5px #98a5b4}
+.vC .up .aff{font-weight:600}
+.vC .body{position:relative;min-height:0}
+.vC .body svg.self{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.vC .self text{font-family:Anybody,"Avenir Next",sans-serif;fill:var(--bg);text-anchor:middle}
+.vC footer{grid-column:1/-1;display:grid;grid-template-columns:auto auto 1fr;column-gap:52px;border-top:1.5px solid var(--ink);padding:14px 0 6px}
+.vC .fig{font:600 40px/1 Anybody,"Avenir Next",sans-serif;font-stretch:90%;letter-spacing:-.02em}
+.vC .fl{display:flex;gap:14px;align-items:center;margin-top:4px}
+.vC .fl p{font-size:13px;line-height:1.38}
+.vC .lg{min-height:88px}
+.vC .lg li{font-size:13px;line-height:1.3;padding:1.5px 0;color:var(--dim)}
+.vC .lg li:first-child{font-size:15px;font-weight:600;color:var(--ink)}
+.vC .lg time{display:none}
+.vC .rx{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:13px}
+.vC .rx b{display:block;font:600 27px/1.1 Anybody,sans-serif;font-stretch:90%}
+.vC .bar{grid-column:1/-1;position:relative;height:12px;margin:6px 0 2px;border:1.5px solid var(--ink)}
+.vC .bar i{position:absolute;inset:0 auto 0 0;width:calc(var(--p)*100%);background:var(--ink)}
+.vC .bar u{position:absolute;top:-6px;bottom:-6px;width:2px;left:calc(var(--p)*100%);background:var(--ink);box-shadow:0 0 0 1.5px var(--bg)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="sw" aria-label="Prototype variant switcher">
+  <button data-sw="-1" aria-label="Previous variant">←</button><b>PROTOTYPE</b><span id="swl" aria-live="polite"></span><button data-sw="1" aria-label="Next variant">→</button>
+</nav>
+<script>
+/* ---------- fake simulation, shared by all variants ---------- */
+const S={name:'Long Patience',clock:6*60+14,
+ reactor:{level:3,cap:32,floor:12,out:24},heads:8,arrive:48,mat:148,rate:.5,
+ svc:{
+  cooling:{name:'Cooling',level:2,limit:9,need:12,crew:3,crewNeed:3,max:20,cost:190,add:{need:4,crew:1,max:6}},
+  life:{name:'Life support',level:2,limit:10,need:8,crew:2,crewNeed:2,max:10,cost:120,add:{need:3,crew:1,max:4}},
+  fab:{name:'Fabrication',level:1,limit:11,need:10,crew:1,crewNeed:4,max:2,cost:240,add:{need:4,crew:2,max:1}}},
+ log:[
+  ['06:14','Fabrication has a crew of one. I have described it to them as a leadership role.'],
+  ['06:09','The reactor would like to do more. Cooling would like it not to. I side with Cooling.'],
+  ['05:52','Everyone aboard is still breathing. I am recording this as a success.'],
+  ['05:31','A crew member asked where my off switch is. I asked them to check the recycling.']],
+ hist:{gen:[],want:[],cooling:[],life:[],fab:[],mat:[]}};
+const KEYS=['cooling','life','fab'],R=S.reactor,sum=(a,f)=>a.reduce((t,x)=>t+f(x),0);
+const status=v=>v>=.85?'ok':v>=.5?'strained':'short',WORD={ok:'Healthy',strained:'Strained',short:'Badly short'};
+const f1=n=>n.toFixed(1),pct=n=>Math.round(n*100)+'%';
+function solve(){
+  S.want=sum(KEYS,k=>S.svc[k].limit);S.ratio=S.want?Math.min(1,R.out/S.want):1;
+  for(const k of KEYS){const s=S.svc[k];s.got=s.limit*S.ratio;s.pf=Math.min(1,s.got/s.need);s.cf=Math.min(1,s.crew/s.crewNeed);s.eff=Math.min(s.pf,s.cf);
+    s.worst=s.eff>.995?'':Math.abs(s.pf-s.cf)<.005?'power and crew':s.pf<s.cf?'power':'crew';s.st=status(s.eff)}
+  S.room=Math.floor(S.svc.life.max*S.svc.life.eff+.01);S.free=S.heads-sum(KEYS,k=>S.svc[k].crew);
+  S.rate=S.svc.fab.max*S.svc.fab.eff;
+  S.balance=(S.ratio+sum(KEYS,k=>S.svc[k].eff))/4;
+}
+function say(t){const c=Math.floor(S.clock)%1440;S.log.unshift([String(c/60|0).padStart(2,'0')+':'+String(c%60).padStart(2,'0'),t]);S.log.length=4;drawLog()}
+function step(dt){
+  const target=Math.min(R.cap,R.floor+S.svc.cooling.max*S.svc.cooling.eff);
+  R.out=Math.max(R.floor,R.out+(target-R.out)*Math.min(1,dt*1.2));S.mat+=S.rate*dt;S.clock+=dt/10;
+  if(S.room>S.heads){S.arrive-=dt;if(S.arrive<=0){S.heads++;S.arrive=60;say('One new arrival. I have told them the noise is normal. It is, now.')}}
+  solve();
+}
+const LINES={
+  up:{cooling:'Cooling has been upgraded. It now wants more power, in order to give me more power.',life:'Life support has been upgraded. There is room for more crew, and more opinions.',fab:'Fabrication has been upgraded. Its first product was a longer list of requirements.'},
+  crewUp:{cooling:'Another pair of hands for Cooling. The hands are already cold.',life:'Life support is better staffed. The air has noticed.',fab:'Fabrication has more crew. The leadership role is now a committee.'},
+  crewDown:{cooling:'Fewer crew on Cooling. The reactor and I are watching each other.',life:'I have taken crew off Life support. Nobody holds their breath yet.',fab:'Fabrication is down one. It took the news without producing anything.'}};
+function act(a,k){
+  const s=S.svc[k];
+  if(a==='crew+'&&S.free>0&&s.crew<s.crewNeed){s.crew++;say(LINES.crewUp[k])}
+  if(a==='crew-'&&s.crew>0){s.crew--;say(LINES.crewDown[k])}
+  if(a==='up'&&S.mat>=s.cost){S.mat-=s.cost;s.level++;s.need+=s.add.need;s.crewNeed+=s.add.crew;s.max+=s.add.max;s.cost=Math.round(s.cost*1.7);say(LINES.up[k])}
+  solve();paint();
+}
+solve();
+for(let i=0;i<120;i++){const e=1/(1+Math.exp(-(i-72)/6)),w=Math.sin(i*.7)*.15+Math.sin(i*.23)*.2;
+  S.hist.gen.push(i>112?24:28.5-4.5*e+w);S.hist.want.push(i<64?26:30);S.hist.cooling.push(.86-.26*e+w*.03);S.hist.life.push(1);S.hist.fab.push(i<84?.5:.25);S.hist.mat.push(148-(119-i)*.5-Math.max(0,84-i)*.5)}
+
+/* ---------- view values and tiny binder ---------- */
+const chartHi=()=>Math.max(R.cap,...S.hist.want,S.want)+2;
+function view(){
+  const short=S.want-R.out,o={name:S.name,out:f1(R.out),cap:R.cap,floor:R.floor,rlevel:R.level,want:S.want,ratio:pct(S.ratio),
+    gap:short>.05?f1(short)+' short':f1(Math.max(0,-short))+' spare',gapst:short>.05&&S.ratio>=.85?'strained':status(S.ratio),
+    held:R.out<R.cap-.1?'Held back by Cooling':'At full output',heldst:R.out>=R.cap-.1?'ok':R.out/R.cap<.5?'short':'strained',
+    outp:R.out/R.cap,floorp:R.floor/R.cap,bal:pct(S.balance),baln:Math.round(S.balance*100),balst:status(S.balance),balw:WORD[status(S.balance)],
+    heads:S.heads,room:S.room,free:S.free,next:S.room>S.heads?Math.ceil(S.arrive)+' s':'waiting for room',nextl:S.room>S.heads?'Next arrival in '+Math.ceil(S.arrive)+' s':'Next arrival is waiting for room',
+    mat:Math.floor(S.mat),rate:'+'+S.rate.toFixed(2)+' / s',cleared:f1(S.svc.cooling.max*S.svc.cooling.eff),clearMax:S.svc.cooling.max};
+  /* chart baseline is the reactor's floor; end labels keep 20% apart so they never collide */
+  const hi=chartHi(),at=v=>Math.max(0,(v-R.floor)/(hi-R.floor)),mid=(at(R.out)+at(S.want))/2,sep=Math.max(.13,Math.abs(at(R.out)-at(S.want))/2),up=S.want>=R.out?1:-1;o.genp=mid-sep*up;o.wantp=mid+sep*up;o.wantbar=Math.min(1,R.out/S.want);
+  const w=KEYS.map(k=>S.svc[k]).sort((a,b)=>a.eff-b.eff)[0];
+  o.say=w.eff<.5?`I can barely feel ${w.name}. It needs ${w.worst}.`:w.eff<.85?`${w.name} aches. It needs ${w.worst}.`:'Everything is where I left it.';
+  const prov={cooling:s=>[`${f1(s.max*s.eff)} of ${s.max}`,'heat cleared for the reactor'],life:s=>[`${S.room} of ${s.max}`,'room for crew'],fab:s=>[`${S.rate.toFixed(2)} of ${s.max.toFixed(1)}`,'Materials per second']};
+  for(const k of KEYS){const s=S.svc[k],p=k+'.',m=Math.ceil(s.need*1.6);Object.assign(o,{
+    [p+'level']:'Level '+s.level,[p+'eff']:pct(s.eff),[p+'st']:s.st,[p+'word']:WORD[s.st],[p+'line']:pct(s.eff)+(s.worst?', short on '+s.worst:', all needs met'),
+    [p+'why']:s.worst?'Short on '+s.worst:'All needs met',[p+'crew']:`${s.crew} of ${s.crewNeed}`,[p+'limit']:s.limit,[p+'pw']:`needs ${s.need}, gets ${f1(s.got)}`,
+    [p+'g']:Math.min(1,s.got/m),[p+'p']:s.limit/m,[p+'n']:s.need/m,[p+'m']:m,[p+'prov']:prov[k](s)[0],[p+'provl']:prov[k](s)[1],
+    [p+'cost']:s.cost+' Materials',[p+'next']:'Upgrade to level '+(s.level+1),
+    [p+'gain']:k==='cooling'?`Clears ${s.max} → ${s.max+s.add.max} heat`:k==='life'?`Room for ${s.max} → ${s.max+s.add.max} crew`:`Makes ${s.max.toFixed(1)} → ${(s.max+s.add.max).toFixed(1)} / s`,
+    [p+'more']:`Needs +${s.add.need} power, +${s.add.crew} crew`,[p+'aff']:S.mat>=s.cost?'Affordable':Math.ceil(s.cost-S.mat)+' more needed',
+    [p+'no']:S.mat<s.cost,[p+'nop']:S.free<1||s.crew>=s.crewNeed,[p+'nom']:s.crew<1,[p+'wp']:s.worst.includes('power'),[p+'wc']:s.worst.includes('crew'),[p+'wd']:58+Math.round(s.eff*70)})}
+  return o;
+}
+const app=document.getElementById('app'),$$=q=>app.querySelectorAll(q);let V={},cur='A',binds=[];
+function bind(){binds=[];
+  for(const e of $$('[data-t]'))binds.push(()=>{const v=String(V[e.dataset.t]);if(e.textContent!==v)e.textContent=v});
+  for(const e of $$('[data-s]'))binds.push(()=>{e.dataset.status=V[e.dataset.s]});
+  for(const e of $$('[data-v]'))binds.push(()=>{for(const x of e.dataset.v.split(' ')){const[a,b]=x.split('=');e.style.setProperty('--'+a,V[b])}});
+  for(const e of $$('[data-dis]'))binds.push(()=>e.setAttribute('aria-disabled',!!V[e.dataset.dis]));
+  for(const e of $$('[data-worst]'))binds.push(()=>e.classList.toggle('worst',V[e.dataset.worst]));
+  for(const e of $$('[data-in]'))binds.push(()=>{const k=e.dataset.in;e.max=V[k+'.m'];if(+e.value!==S.svc[k].limit)e.value=S.svc[k].limit});
+  for(const e of $$('[data-pips]'))binds.push(()=>{const s=S.svc[e.dataset.pips],g=s.crew+'/'+s.crewNeed;if(e.dataset.g!==g){e.dataset.g=g;e.innerHTML=Array.from({length:s.crewNeed},(_,i)=>`<span class="pip${i<s.crew?' f':''}"></span>`).join('')}});
+}
+function drawLog(){for(const e of $$('.lg ol'))e.innerHTML=S.log.map(l=>`<li><time>${l[0]}</time><span>${l[1]}</span></li>`).join('')}
+function paint(){V=view();binds.forEach(f=>f());VARS[cur].paint?.()}
+
+/* ---------- control markup shared for behaviour, styled per variant ---------- */
+const G=`<svg class="glyph" viewBox="0 0 16 16" aria-hidden="true"><g class="g-ok"><circle cx="8" cy="8" r="7.5" fill="currentColor"/><path d="M4.4 8.3 7 10.8l4.7-5.3" fill="none" stroke="var(--bg)" stroke-width="2"/></g><g class="g-strained"><circle cx="8" cy="8" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 1.4a6.6 6.6 0 0 1 0 13.2z" fill="currentColor"/></g><g class="g-short"><path d="M8 1 15.6 15H.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 5.6v4.6M8 11.4v1.8" stroke="currentColor" stroke-width="1.8"/></g></svg>`;
+const st=(k,t,c='')=>`<span class="st ${c}" data-s="${k}">${G} <span data-t="${t}"></span></span>`;
+const minus=k=>`<button class="sq" data-act="crew-" data-k="${k}" data-dis="${k}.nom" aria-label="Remove crew from ${S.svc[k].name}">−</button>`;
+const plus=k=>`<button class="sq" data-act="crew+" data-k="${k}" data-dis="${k}.nop" aria-label="Assign crew to ${S.svc[k].name}">+</button>`;
+const slider=k=>`<span class="rng" data-v="n=${k}.n"><input type="range" min="0" step="1" data-in="${k}" data-v="g=${k}.g p=${k}.p" aria-label="Power ${S.svc[k].name} may draw"><i></i></span>`;
+const up=k=>`<button class="up" data-act="up" data-k="${k}" data-dis="${k}.no" aria-label="Upgrade ${S.svc[k].name}" aria-describedby="u-${k}"><span id="u-${k}"><strong><span data-t="${k}.next"></span><span data-t="${k}.cost"></span></strong><span data-t="${k}.gain"></span><br><span data-t="${k}.more"></span><br><span class="aff" data-t="${k}.aff"></span></span></button>`;
+const up2=k=>`<button class="up" data-act="up" data-k="${k}" data-dis="${k}.no" aria-label="Upgrade ${S.svc[k].name}" aria-describedby="u-${k}"><span id="u-${k}"><strong><span data-t="${k}.next"></span><span data-t="${k}.cost"></span></strong><span data-t="${k}.gain"></span> <span class="aff" style="float:right" data-t="${k}.aff"></span><br><span data-t="${k}.more"></span></span></button>`;
+const log='<div class="lg" role="log" aria-label="Station log">';
+
+/* ================= Variant A ================= */
+const VariantA={name:'Mission control',html:()=>`
+<header><h1>${S.name}</h1><div class="r"><span class="lab">Balance</span><span class="mid" data-t="bal"></span>${st('balst','balw','w')}</div></header>
+<div class="top">
+ <section><h2>Power</h2>
+  <div class="pw"><div><div class="big" data-t="out"></div><span class="lab">generated</span></div><div><div class="big" data-t="want"></div><span class="lab">wanted</span></div><div style="padding-bottom:1px"><div class="mid">${st('gapst','gap')}</div><span class="lab">every service gets <span data-t="ratio"></span> of what it may draw</span></div></div>
+  <div class="plot"><svg class="ch" preserveAspectRatio="none" viewBox="0 0 119 100" role="img" aria-label="Power generated and wanted over the last two minutes"><path id="agap" data-s="gapst" style="fill:var(--st);opacity:.3"/><path id="awant" stroke="#a3a8a1" stroke-width="1.5" stroke-dasharray="5 4"/><path id="agen" stroke="#fff" stroke-width="2"/></svg>
+   <span class="e lab" data-v="p=wantp">Wanted</span><span class="e" data-v="p=genp">Generated</span></div><span class="lab" style="font-size:12px;margin-top:4px">Last 2 minutes. Baseline is the reactor’s minimum, ${R.floor}.</span></section>
+ <section><h2>Reactor <span class="lab" style="font-weight:400">Level <span data-t="rlevel"></span></span></h2>
+  <div class="big" style="margin-top:8px"><span data-t="out"></span><span class="mid" style="color:var(--dim)"> of <span data-t="cap"></span></span></div>
+  <span style="margin-top:3px">${st('heldst','held','w')}</span>
+  <div class="scale"><div class="fill" data-v="p=outp"></div><div class="flr" data-v="p=floorp"><span>never below <span data-t="floor"></span></span></div><em>capacity</em></div></section>
+ <section><h2>Crew</h2><div class="big" style="margin-top:8px" data-t="heads"></div><span class="lab">aboard</span>
+  <dl><dt>Room for crew</dt><dd data-t="room"></dd><dt>Unassigned</dt><dd data-t="free"></dd><dt>Next arrival</dt><dd data-t="next"></dd></dl></section>
+ <section><h2>Materials</h2><div class="big" style="margin-top:8px" data-t="mat"></div><span data-t="rate"></span>
+  <div class="spark"><svg class="ch" preserveAspectRatio="none" viewBox="0 0 119 100" aria-hidden="true"><path id="amat" stroke="#fff" stroke-width="1.5"/></svg></div></section>
+</div>
+<table><colgroup><col style="width:13.5%"><col style="width:16.5%"><col style="width:20%"><col style="width:14.5%"><col style="width:12.5%"><col></colgroup>
+<thead><tr><th scope="col">Service</th><th scope="col">Efficiency</th><th scope="col">Power it may draw</th><th scope="col">Crew assigned</th><th scope="col">Provides</th><th scope="col">Upgrade</th></tr></thead><tbody>
+${KEYS.map(k=>`<tr data-s="${k}.st"><th scope="row"><div class="n">${S.svc[k].name}</div><span class="lab" data-t="${k}.level"></span></th>
+<td><div style="display:flex;gap:10px;align-items:baseline"><span class="mid" data-t="${k}.eff"></span>${st(k+'.st',k+'.word','w')}</div><div data-t="${k}.why" style="font-size:13px"></div><div class="effs"><svg class="ch" preserveAspectRatio="none" viewBox="0 0 119 100" aria-hidden="true"><path id="ae-${k}"/></svg></div></td>
+<td data-worst="${k}.wp"><span class="tag">Worst met</span><span class="mid" data-t="${k}.limit"></span>${slider(k)}<div class="lab" style="margin-top:3px" data-t="${k}.pw"></div></td>
+<td data-worst="${k}.wc"><span class="tag">Worst met</span><span class="mid" data-t="${k}.crew"></span><div class="step" style="margin-top:9px">${minus(k)}${plus(k)}<span class="pips" data-pips="${k}" aria-hidden="true"></span></div></td>
+<td><div class="mid" style="font-size:19px" data-t="${k}.prov"></div><span class="lab" data-t="${k}.provl"></span></td><td>${up(k)}</td></tr>`).join('')}
+</tbody></table>
+${log}<h2>Station log</h2><ol></ol></div>`,
+paint(){
+  const hi=chartHi(),H=S.hist,y=(v,m,lo)=>(100-Math.max(0,(v-lo)/(m-lo))*100).toFixed(1),L=(a,m,lo=0)=>a.map((v,i)=>`${i?'L':'M'}${i} ${y(v,m,lo)}`).join('');
+  const gen=[...H.gen.slice(1),R.out],want=[...H.want.slice(1),S.want],set=(i,d)=>document.getElementById(i).setAttribute('d',d);
+  set('agen',L(gen,hi,R.floor));set('awant',L(want,hi,R.floor));
+  set('agap',L(want.map((w,i)=>Math.max(w,gen[i])),hi,R.floor)+gen.map((v,i)=>[v,i]).reverse().map(([v,i])=>`L${i} ${y(v,hi,R.floor)}`).join('')+'Z');
+  const m=[...H.mat.slice(1),S.mat];set('amat',L(m,Math.max(...m)*1.05,Math.min(...m)*.9));
+  for(const k of KEYS)set('ae-'+k,L([...H[k].slice(1),S.svc[k].eff],1));
+}};
+
+/* ================= Variant B ================= */
+const pipe=(id,d)=>`<path d="${d}" class="cas" id="c-${id}" fill="none" stroke="#0a1f1c"/><path d="${d}" id="f-${id}" fill="none" stroke="var(--power)"/><path d="${d}" id="d-${id}" fill="none" stroke="#9aa52b" stroke-dasharray="5 21" data-flow="${id}"/>`;
+const ctlB=(k,x,y)=>`<section class="at ctl" style="left:${x}px;top:${y}px"><h2>${S.svc[k].name} <small data-t="${k}.level"></small></h2>${st(k+'.st',k+'.line')}
+<div class="row"><span>Crew <b data-t="${k}.crew"></b></span><span class="pips" data-pips="${k}" aria-hidden="true"></span><span class="step">${minus(k)}${plus(k)}</span></div>
+<div><div class="row"><span>May draw <b data-t="${k}.limit"></b></span><span class="dim" data-t="${k}.pw"></span></div>${slider(k)}</div>${up2(k)}</section>`;
+const VariantB={name:'Living schematic',html:()=>`<div id="stage"><svg viewBox="0 0 1280 744" aria-hidden="true">
+ <!-- hull -->
+ <g fill="var(--hull)"><circle cx="215" cy="372" r="132"/><rect x="330" y="340" width="130" height="64"/><rect x="433" y="292" width="164" height="160" rx="26"/>
+ <rect x="487" y="200" width="56" height="110"/><rect x="487" y="440" width="56" height="120"/><rect x="580" y="342" width="220" height="60"/>
+ <rect x="404" y="40" width="284" height="172" rx="16"/><rect x="404" y="542" width="284" height="172" rx="16"/><circle cx="868" cy="372" r="116"/><rect x="36" y="592" width="318" height="122" rx="16"/></g>
+ <circle cx="868" cy="372" r="58" fill="var(--bg)"/>
+ <!-- coolant returns to the reactor -->
+ <path d="M404 140H229Q215 140 215 154V240" fill="none" stroke="var(--hull)" stroke-width="22"/><path d="M416 140H229Q215 140 215 154V262" id="f-cool" fill="none" stroke="var(--cool)" stroke-dasharray="14 10" data-flow="cool"/>
+ <!-- Materials flow back to the hold -->
+ <path d="M404 664H354" stroke="var(--hull)" stroke-width="30"/><path d="M640 678H372" id="f-mat" fill="none" stroke="var(--mat)" stroke-width="10" stroke-linecap="round" stroke-dasharray="0 24" data-flow="mat"/>
+ ${pipe('main','M338 372H440')}${pipe('cooling','M515 300V206')}${pipe('fab','M515 444V552')}${pipe('life','M590 372H766')}
+ <!-- reactor -->
+ <circle cx="215" cy="372" r="112" fill="none" stroke="#0a1f1c" stroke-width="16"/><circle id="b-arc" cx="215" cy="372" r="112" fill="none" stroke="var(--power)" stroke-width="16" pathLength="100" transform="rotate(-90 215 372)"/>
+ <path id="b-floor" d="M215 246V276" stroke="#fff" stroke-width="3"/><circle id="b-core" cx="215" cy="372" fill="var(--power)"/>
+ <text x="215" y="383" text-anchor="middle" font-size="42" font-weight="800" fill="#1a2408" style="font-family:'Red Hat Display','Avenir Next',sans-serif;letter-spacing:-.02em" data-t="out"></text><text x="215" y="403" text-anchor="middle" font-size="13.5" font-weight="600" fill="#1a2408">of <tspan data-t="cap"></tspan></text>
+ <g id="b-fins"></g><g id="b-ring"></g><g id="b-bench"></g><g id="b-hold"></g>
+ <path d="M1200 140 968 282" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="2 6"/><g id="b-ship"><path d="M-13 -6H5L13 0 5 6H-13Z" fill="var(--ink)" transform="rotate(148)"/></g>
+</svg>
+<div class="at" style="left:36px;top:26px"><h1>${S.name}</h1><div style="margin-top:9px">Balance <b data-t="bal"></b>, ${st('balst','balw')}</div></div>
+<div class="at dim" style="left:236px;top:156px;width:150px">Heat cleared<br><b style="color:var(--cool)"><span data-t="cleared"></span> of <span data-t="clearMax"></span></b></div>
+<div class="at" style="left:36px;top:512px;width:360px"><h2>Reactor <small>Level <span data-t="rlevel"></span></small></h2><div style="margin-top:3px">${st('heldst','held')}<span class="dim">. Never below <span data-t="floor"></span>.</span></div></div>
+<div class="at" style="left:446px;top:304px;width:138px;text-align:center"><b>Power</b><div class="num" style="color:var(--power);margin-top:3px" data-t="out"></div><span style="font-size:13px">generated<br><b data-t="want"></b> wanted</span><div style="font-size:14px;margin-top:3px">${st('gapst','gap')}</div></div>
+${ctlB('cooling',710,34)}${ctlB('life',1000,300)}${ctlB('fab',710,532)}
+<div class="at" style="left:818px;top:342px;width:100px;text-align:center"><div class="num" data-t="heads"></div><span class="dim">room for <span data-t="room"></span></span></div>
+<section class="at" style="left:1000px;top:34px;width:262px"><h2>Crew <small><span data-t="heads"></span> aboard, room for <span data-t="room"></span></small></h2><p style="margin-top:9px"><b data-t="free"></b> unassigned</p><p style="margin-top:4px" data-t="nextl"></p></section>
+<section class="at" style="left:54px;top:604px;width:284px"><div class="row"><h2>Materials</h2><span data-t="rate" style="color:var(--mat);font-weight:600"></span></div><div class="num" style="color:var(--mat);margin-top:3px" data-t="mat"></div></section>
+<section class="at" style="left:1000px;top:532px;width:252px"><h2 style="margin-bottom:4px">Log</h2>${log}<ol></ol></div></section></div>`,
+mount(){this.sig='';this.fit()},
+fit(){const e=document.getElementById('stage');if(!e)return;const s=Math.min(app.clientWidth/1280,app.clientHeight/744);e.style.transform=`scale(${s}) translateX(-50%)`},
+paint(){
+  const $=i=>document.getElementById(i),W=1.55,w=(id,cas,flow)=>{$('c-'+id).setAttribute('stroke-width',cas*W);for(const p of 'fd')$(p+'-'+id).setAttribute('stroke-width',flow*W)};
+  w('main',Math.max(S.want,R.out),R.out);for(const k of KEYS)w(k,Math.max(S.svc[k].limit,S.svc[k].need),S.svc[k].got);
+  $('b-arc').setAttribute('stroke-dasharray',`${R.out/R.cap*100} 100`);$('b-floor').setAttribute('transform',`rotate(${R.floor/R.cap*360} 215 372)`);$('b-core').setAttribute('r',46+36*R.out/R.cap);
+  $('f-cool').setAttribute('stroke-width',3+9*S.svc.cooling.eff);
+  const t=1-Math.min(1,S.arrive/60);$('b-ship').setAttribute('transform',`translate(${1200-232*t} ${140+142*t})`);
+  const lit=S.svc.cooling.eff*10,L=S.svc.life,F=S.svc.fab,sig=[lit.toFixed(1),S.heads,S.room,L.max,F.crew,F.crewNeed,S.mat/10|0]+'';
+  if(sig===this.sig)return;this.sig=sig;
+  $('b-fins').innerHTML=Array.from({length:10},(_,i)=>{const f=Math.max(0,Math.min(1,lit-i)),x=420+i*25.6;return`<rect x="${x}" y="58" width="19" height="124" rx="4" fill="#0a1f1c"/><rect x="${x}" y="${58+124*(1-f)}" width="19" height="${124*f}" rx="4" fill="var(--cool)"/>`}).join('')+'<rect x="418" y="190" width="254" height="6" rx="3" fill="var(--hull2)"/>';
+  const n=Math.max(L.max,S.heads);
+  $('b-ring').innerHTML=Array.from({length:n},(_,i)=>{const a=(i/n)*2*Math.PI-Math.PI/2+.31,x=868+87*Math.cos(a),y=372+87*Math.sin(a),r=Math.min(13,220/n);return i<S.heads?`<circle cx="${x}" cy="${y}" r="${r}" fill="var(--ink)"/>`:`<circle cx="${x}" cy="${y}" r="${r-1}" fill="#0a1f1c" stroke="${i<S.room?'var(--dim)':'var(--short)'}" stroke-width="2" ${i<S.room?'':'stroke-dasharray="3 4"'}/>`}).join('');
+  const bw=252/F.crewNeed;
+  $('b-bench').innerHTML=Array.from({length:F.crewNeed},(_,i)=>{const x=420+i*bw,q=bw-8,on=i<F.crew,m=x+q/2;return`<rect x="${x}" y="560" width="${q}" height="98" rx="7" fill="${on?'var(--hull2)':'none'}" stroke="${on?'none':'var(--hull2)'}" stroke-width="2" ${on?'':'stroke-dasharray="5 5"'}/>`+(on?`<circle cx="${m}" cy="582" r="8" fill="var(--ink)"/><g data-press><rect x="${m-3}" y="596" width="6" height="26" fill="var(--dim)"/><rect x="${m-13}" y="620" width="26" height="9" rx="2" fill="var(--ink)"/></g><rect x="${m-9}" y="642" width="18" height="12" rx="2" fill="var(--mat)"/>`:`<circle cx="${m}" cy="582" r="7" fill="none" stroke="var(--dim)" stroke-width="2"/>`)}).join('');
+  $('b-hold').innerHTML=Array.from({length:36},(_,i)=>`<rect x="${148+(i%12)*16}" y="${676-(i/12|0)*13}" width="13" height="10" rx="2" fill="${i<S.mat/10?'var(--mat)':'#0a1f1c'}"/>`).join('');
+},
+frame(t,dt){
+  this.o??={};const sp={main:R.out*2.2,cooling:46,life:46,fab:46,cool:14+30*S.svc.cooling.eff,mat:S.rate*32};
+  for(const e of $$('[data-flow]')){const k=e.dataset.flow;this.o[k]=(this.o[k]||0)-sp[k]*dt;e.style.strokeDashoffset=this.o[k]}
+  $$('[data-press]').forEach((e,i)=>e.setAttribute('transform',`translate(0 ${5+5*Math.sin(t*2.4+i)})`));
+}};
+
+/* ================= Variant C ================= */
+const senseC=k=>`<section class="sense" data-s="${k}.st" data-v="wd=${k}.wd"><h2>${S.svc[k].name}</h2>
+<div class="sl">${st(k+'.st',k+'.line')}<span data-t="${k}.level"></span></div>
+<div class="two"><div>Crew <b data-t="${k}.crew"></b><div class="step">${minus(k)}${plus(k)}<span class="pips" data-pips="${k}" aria-hidden="true"></span></div></div>
+<div><div style="display:flex;justify-content:space-between"><span>May draw <b data-t="${k}.limit"></b></span><span data-t="${k}.pw"></span></div>${slider(k)}</div></div>${up2(k)}</section>`;
+const VariantC={name:'Station mind',html:()=>`
+<header><p class="say" data-t="say"></p><h1>${S.name}</h1></header>
+<div class="side">${senseC('cooling')}${senseC('fab')}</div>
+<div class="body"><svg class="self" viewBox="-240 -262 480 524" role="img" aria-label="My shape. A full circle means every need is met; a dent shows where one is not.">
+<path id="c-self" fill="var(--ink)"/><g id="c-iso" fill="none" stroke="#8f96cf" stroke-width="1.2"></g><circle r="226" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+<text y="-50" font-size="17" font-weight="600">Balance</text><text y="32" font-size="104" font-weight="650" style="letter-spacing:-.04em" data-t="baln"></text><text y="62" font-size="17" font-weight="600" data-t="balw"></text></svg></div>
+<div class="side r">${senseC('life')}
+<section class="sense" style="--wd:114"><h2>Reactor</h2><div class="sl">${st('heldst','held')}<span>Level <span data-t="rlevel"></span></span></div>
+<div class="rx"><div><b><span data-t="out"></span> of <span data-t="cap"></span></b>output, never below <span data-t="floor"></span></div><div><b><span data-t="want"></span> wanted</b>${st('gapst','gap')} on power</div>
+<div class="bar" data-v="p=outp"><i></i><u data-v="p=floorp"></u></div><div style="grid-column:1/-1">Every service gets <b style="display:inline;font:inherit;font-weight:700" data-t="ratio"></b> of the power it may draw.</div></div></section></div>
+<footer><div>Crew<div class="fl"><span class="fig" data-t="heads"></span><p>Room for <b data-t="room"></b>, <b data-t="free"></b> unassigned<br><span data-t="nextl"></span></p></div></div>
+<div>Materials<div class="fl"><span class="fig" data-t="mat"></span><p data-t="rate"></p></div></div>${log}<ol></ol></div></footer>`,
+mount(){this.v=null;document.getElementById('c-iso').innerHTML='<path/>'.repeat(4);this.frame(0,0)},
+paint(){if(still.matches)this.frame(0,9)},
+frame(t,dt){
+  /* four senses, one per corner: life support, reactor (power), fabrication, cooling */
+  const T=[S.svc.life.eff,S.ratio,S.svc.fab.eff,S.svc.cooling.eff];this.v=this.v?this.v.map((x,i)=>x+(T[i]-x)*Math.min(1,dt*3)):T;
+  const A=[-45,45,135,225].map(d=>d*Math.PI/180),d=sc=>{let p='';for(let i=0;i<120;i++){const a=i/120*2*Math.PI;let v=0;A.forEach((b,j)=>{const c=Math.max(0,Math.cos(a-b));v+=c*c*this.v[j]});
+    const r=226*(.42+.58*v)*sc*(1+.012*Math.sin(t*.9+a*2)*(1-v));p+=`${i?'L':'M'}${(r*Math.cos(a)).toFixed(1)} ${(r*Math.sin(a)).toFixed(1)}`}return p+'Z'};
+  document.getElementById('c-self').setAttribute('d',d(1));
+  document.querySelectorAll('#c-iso path').forEach((e,i)=>{const s=.66+.34*(((i/4)+t*.035)%1);e.setAttribute('d',d(s));e.style.opacity=Math.min(1,(1-s)*9,(s-.66)*9)});
+}};
+
+/* ---------- switcher and loop ---------- */
+const VARS={A:VariantA,B:VariantB,C:VariantC},still=matchMedia('(prefers-reduced-motion:reduce)');
+function show(v){cur=v;document.body.className='v'+v;app.innerHTML=VARS[v].html();bind();drawLog();VARS[v].mount?.();paint();document.getElementById('swl').textContent=`${v}: ${VARS[v].name}`}
+function go(d){const k=Object.keys(VARS),v=k[(k.indexOf(cur)+d+k.length)%k.length],u=new URL(location.href);u.searchParams.set('variant',v);
+  try{history.replaceState(null,'',u)}catch{location.href=u;return} /* some browsers refuse replaceState on file:// */
+  show(v)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sw)go(+b.dataset.sw);else if(b.dataset.act&&b.getAttribute('aria-disabled')!=='true')act(b.dataset.act,b.dataset.k)});
+document.addEventListener('input',e=>{const k=e.target.dataset.in;if(k){S.svc[k].limit=+e.target.value;solve();paint()}});
+document.addEventListener('keydown',e=>{if(!/^Arrow(Left|Right)$/.test(e.key)||e.metaKey||e.ctrlKey||e.altKey)return;const a=document.activeElement;
+  if(a.matches('input,select,textarea,button,[contenteditable]')&&!a.closest('#sw'))return;go(e.key==='ArrowLeft'?-1:1)});
+addEventListener('resize',()=>VariantB.fit());
+const q=(new URLSearchParams(location.search).get('variant')||'A').toUpperCase();show(VARS[q]?q:'A');
+let last=performance.now(),acc=0,sec=0;
+function tick(n){const dt=Math.min(.25,(n-last)/1000);last=n;acc+=dt;sec+=dt;
+  if(acc>=.2){step(acc);acc=0;
+    if(sec>=1){sec%=1;for(const[k,v]of Object.entries({gen:R.out,want:S.want,mat:S.mat,cooling:S.svc.cooling.eff,life:S.svc.life.eff,fab:S.svc.fab.eff})){S.hist[k].push(v);S.hist[k].shift()}}
+    paint()}
+  if(!still.matches)VARS[cur].frame?.(n/1000,dt);requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
