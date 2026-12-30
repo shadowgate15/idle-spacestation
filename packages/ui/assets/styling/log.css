@@ -1,6 +1,13 @@
-/* The rest of the strip sets the height. Older lines scroll instead of making it taller. */
+/* The rest of the strip sets the height. Older lines scroll instead of making it taller. Every line
+   is as tall as the next and the height is a whole number of them, so the last one in view isn't
+   cut through. An arrow key scrolls by 40px, which is also a whole number of lines. */
 .log {
+    --line: 20px;
+
     contain: size;
+    align-self: start;
+    height: 100%;
+    height: round(down, 100%, var(--line));
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--control-border) transparent;
@@ -11,11 +18,13 @@
     list-style: none;
 }
 
+/* Indenting all but its first line sets an entry apart without breaking the rhythm of the lines. */
 .log li {
-    padding: 1.5px 0;
+    padding-left: 12px;
+    text-indent: -12px;
     color: var(--text-muted);
     font-size: 12.5px;
-    line-height: 1.28;
+    line-height: var(--line);
 }
 
 .log li:first-child {
