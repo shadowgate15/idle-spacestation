@@ -2,10 +2,17 @@
 
 use crate::{
     efficiency::{Cause, NeedsMet, Status},
-    service::{OnlineService, Service},
+    service::RunningService,
     station::Station,
     tuning,
 };
+
+/// A service that lacks something, with what holds it back.
+struct HeldBack<'a> {
+    running: RunningService<'a>,
+    needs_met: NeedsMet,
+    cause: Cause,
+}
 
 impl Station {
     /// Names the worst-off service and what holds it back, or says that all is well.
@@ -13,12 +20,17 @@ impl Station {
         if self.online_services().next().is_none() {
             return "I am awake. Fabrication is the only part I can reach.".to_string();
         }
-        let Some((service, online, needs_met, cause)) = self.worst_off_service() else {
+        let Some(HeldBack {
+            running,
+            needs_met,
+            cause,
+        }) = self.worst_off_service()
+        else {
             return "Everything is where I left it.".to_string();
         };
 
-        let name = service.name();
-        let limit = online.power_limit.percent();
+        let name = running.service.name();
+        let limit = running.power_limit.percent();
         let need = match cause {
             Cause::PowerLimit => {
                 return format!("I am holding {name} back. My limit for it is {limit}%.")
@@ -47,15 +59,19 @@ impl Station {
 
     /// The online service running least fully, or `None` when all have what they need. Of those
     /// about equally badly off it is the one offered first, so the headline doesn't flicker.
-    fn worst_off_service(&self) -> Option<(Service, &OnlineService, NeedsMet, Cause)> {
+    fn worst_off_service(&self) -> Option<HeldBack<'_>> {
         self.online_services()
-            .filter_map(|(service, online)| {
-                let needs_met = self.needs_met(service, online);
+            .filter_map(|running| {
+                let needs_met = self.needs_met(running);
                 let cause = needs_met.cause()?;
-                Some((service, online, needs_met, cause))
+                Some(HeldBack {
+                    running,
+                    needs_met,
+                    cause,
+                })
             })
             .reduce(|worst, next| {
-                let gap = worst.2.efficiency() - next.2.efficiency();
+                let gap = worst.needs_met.efficiency() - next.needs_met.efficiency();
                 if gap > tuning::EQUALLY_SHORT_WITHIN {
                     next
                 } else {

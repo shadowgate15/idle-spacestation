@@ -45,6 +45,7 @@ pub enum Refusal {
     NobodyUnassigned,
     NobodyAssigned,
     Unaffordable,
+    HighestLevel,
     NameBlank,
     NameTooLong,
 }
@@ -59,6 +60,7 @@ impl fmt::Display for Refusal {
             Refusal::NobodyUnassigned => "There are no unassigned crew.",
             Refusal::NobodyAssigned => "It has no crew to remove.",
             Refusal::Unaffordable => "It costs more than there is.",
+            Refusal::HighestLevel => "It can't go any higher.",
             Refusal::NameBlank => "It can't be blank.",
             Refusal::NameTooLong => {
                 return write!(

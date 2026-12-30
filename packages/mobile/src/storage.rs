@@ -1,3 +1,5 @@
+use std::{any::Any, time::Duration};
+
 use ui::{Storage, StorageError, StorageKey};
 
 /// Keeps nothing: the game isn't made for mobile yet, so every session starts a new station.
@@ -12,5 +14,9 @@ impl Storage for MobileStorage {
         Ok(())
     }
 
-    fn on_exit(&self, _save: Box<dyn Fn()>) {}
+    fn lock(&self) -> Box<dyn Any> {
+        Box::new(())
+    }
+
+    fn keep_saving(&self, _every: Duration, _save: Box<dyn Fn() + Send>) {}
 }

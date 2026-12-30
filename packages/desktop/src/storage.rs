@@ -1,8 +1,11 @@
 use std::{
-    cell::RefCell,
-    fs,
+    any::Any,
+    fs::{self, File},
     io::{ErrorKind, Write},
     path::PathBuf,
+    sync::{Mutex, MutexGuard, PoisonError},
+    thread,
+    time::Duration,
 };
 
 use tempfile::NamedTempFile;
@@ -10,18 +13,22 @@ use ui::{Storage, StorageError, StorageKey};
 
 const FOLDER: &str = "idle-spacestation";
 
-thread_local! {
-    /// Dioxus runs components and the window's events on the same thread.
-    static ON_EXIT: RefCell<Option<Box<dyn Fn()>>> = const { RefCell::new(None) };
+type Save = Box<dyn Fn() + Send>;
+
+/// What the game asked for with `Storage::keep_saving`, until the app closes.
+static SAVE: Mutex<Option<Save>> = Mutex::new(None);
+
+fn save() -> MutexGuard<'static, Option<Save>> {
+    SAVE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-/// Runs what the game asked for with `Storage::on_exit`.
+/// Saves for the last time. A save already under way finishes first, and none starts afterwards,
+/// so closing can't cut one short.
 pub fn save_on_exit() {
-    ON_EXIT.with_borrow(|save| {
-        if let Some(save) = save {
-            save();
-        }
-    });
+    let last_save = save().take();
+    if let Some(save) = last_save {
+        save();
+    }
 }
 
 /// Keeps each text in a file of its own, in the user's app data.
@@ -47,9 +54,32 @@ impl Storage for DesktopStorage {
         Ok(())
     }
 
-    fn on_exit(&self, save: Box<dyn Fn()>) {
-        ON_EXIT.set(Some(save));
+    /// Locks a file that is only there for this. The system unlocks it if the app crashes. Where
+    /// files can't be locked, saving without is still better than not saving.
+    fn lock(&self) -> Box<dyn Any> {
+        Box::new(lock_file().ok())
     }
+
+    /// Saves on a thread of its own. Dioxus stops running every future while it waits for a
+    /// hidden window to acknowledge an edit, which can take minutes.
+    fn keep_saving(&self, every: Duration, new_save: Save) {
+        *save() = Some(new_save);
+        thread::spawn(move || loop {
+            thread::sleep(every);
+            match &*save() {
+                Some(save) => save(),
+                None => break,
+            }
+        });
+    }
+}
+
+fn lock_file() -> Result<File, StorageError> {
+    let folder = folder()?;
+    fs::create_dir_all(&folder)?;
+    let file = File::create(folder.join("save.lock"))?;
+    file.lock()?;
+    Ok(file)
 }
 
 fn folder() -> Result<PathBuf, StorageError> {

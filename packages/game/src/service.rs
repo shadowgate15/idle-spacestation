@@ -1,6 +1,6 @@
 //! The station's services: which exist, and how each one stands.
 
-use std::collections::btree_map::Entry;
+use std::{collections::btree_map::Entry, ops::Deref};
 
 use serde::{Deserialize, Serialize};
 
@@ -23,7 +23,13 @@ pub enum Service {
 }
 
 impl Service {
+    /// In the order they are offered, which is also the order they are declared and so sorted in.
     pub(crate) const ALL: [Self; 3] = [Self::Fabrication, Self::Cooling, Self::LifeSupport];
+
+    /// The service that is always offered before this one.
+    pub(crate) fn offered_after(self) -> Option<Self> {
+        Self::ALL.into_iter().rfind(|&earlier| earlier < self)
+    }
 
     pub const fn name(self) -> &'static str {
         match self {
@@ -48,6 +54,33 @@ pub(crate) struct OnlineService {
     /// The crew assigned to it.
     pub(crate) crew: u64,
     pub(crate) power_limit: PowerLimit,
+}
+
+/// An online service together with which one it is.
+#[derive(Clone, Copy)]
+pub(crate) struct RunningService<'a> {
+    pub(crate) service: Service,
+    online: &'a OnlineService,
+}
+
+impl Deref for RunningService<'_> {
+    type Target = OnlineService;
+
+    fn deref(&self) -> &OnlineService {
+        self.online
+    }
+}
+
+impl RunningService<'_> {
+    /// In kW, to run fully.
+    pub(crate) fn power_needed(self) -> f64 {
+        tuning::power_needed(self.service, self.level)
+    }
+
+    /// Headcount, to run fully.
+    pub(crate) fn crew_needed(self) -> u64 {
+        tuning::crew_needed(self.service, self.level)
+    }
 }
 
 /// What the player can know about a service they have been offered.
@@ -121,12 +154,12 @@ impl Station {
     }
 
     /// The services that are online, in the order they are offered.
-    pub(crate) fn online_services(&self) -> impl Iterator<Item = (Service, &OnlineService)> {
+    pub(crate) fn online_services(&self) -> impl Iterator<Item = RunningService<'_>> {
         self.services
             .iter()
             .filter_map(|(&service, state)| match state {
                 ServiceState::Offered => None,
-                ServiceState::Online(online) => Some((service, online)),
+                ServiceState::Online(online) => Some(RunningService { service, online }),
             })
     }
 
@@ -149,7 +182,9 @@ impl Station {
                     ServiceState::Offered => (tuning::STARTING_LEVEL, ServiceCondition::Offered),
                     ServiceState::Online(online) => (
                         online.level,
-                        ServiceCondition::Online(self.operation(service, online)),
+                        ServiceCondition::Online(
+                            self.operation(RunningService { service, online }),
+                        ),
                     ),
                 };
                 ServiceView {
@@ -163,33 +198,41 @@ impl Station {
     }
 
     /// The given service, or `None` when it isn't online.
-    pub(crate) fn online_service(&self, service: Service) -> Option<&OnlineService> {
+    pub(crate) fn online_service(&self, service: Service) -> Option<RunningService<'_>> {
         match self.services.get(&service) {
             None | Some(ServiceState::Offered) => None,
-            Some(ServiceState::Online(online)) => Some(online),
+            Some(ServiceState::Online(online)) => Some(RunningService { service, online }),
         }
     }
 
-    pub(crate) fn needs_met(&self, service: Service, online: &OnlineService) -> NeedsMet {
+    pub(crate) fn needs_met(&self, running: RunningService) -> NeedsMet {
         NeedsMet {
             power_share: self.power_share(),
-            power_limit: online.power_limit.fraction(),
-            crew_assigned: online.crew as f64 / tuning::crew_needed(service, online.level) as f64,
-            crew_effectiveness: self.crew_effectiveness_at(service),
+            power_limit: running.power_limit.fraction(),
+            crew_assigned: running.crew as f64 / running.crew_needed() as f64,
+            crew_effectiveness: self.crew_effectiveness_at(running.service),
         }
     }
 
-    fn operation(&self, service: Service, online: &OnlineService) -> Operation {
-        let needs_met = self.needs_met(service, online);
+    /// How much a service provides now, given what it provides at each level when it runs fully.
+    /// It is 0 when the service isn't online.
+    pub(crate) fn provided_by(&self, service: Service, at_level: fn(u64) -> f64) -> f64 {
+        self.online_service(service).map_or(0.0, |running| {
+            at_level(running.level) * self.needs_met(running).efficiency()
+        })
+    }
+
+    fn operation(&self, running: RunningService) -> Operation {
+        let needs_met = self.needs_met(running);
         Operation {
-            level: online.level,
-            crew: online.crew,
-            power_limit: online.power_limit,
-            power_drawn: self.power_drawn(service, online),
+            level: running.level,
+            crew: running.crew,
+            power_limit: running.power_limit,
+            power_drawn: self.power_drawn(running),
             efficiency: needs_met.efficiency(),
             cause: needs_met.cause(),
             status: needs_met.status(),
-            upgrade: self.upgrade_view(Part::Service(service), online.level),
+            upgrade: self.upgrade_view(Part::Service(running.service), running.level),
         }
     }
 }

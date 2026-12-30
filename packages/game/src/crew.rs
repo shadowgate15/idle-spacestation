@@ -2,7 +2,13 @@
 
 use std::time::Duration;
 
-use crate::{action::Refusal, log::Event, service::Service, station::Station, tuning};
+use crate::{
+    action::Refusal,
+    log::Event,
+    service::{RunningService, Service},
+    station::Station,
+    tuning,
+};
 
 /// What the player can know about the crew.
 #[derive(Clone, Debug, PartialEq)]
@@ -60,12 +66,7 @@ impl Station {
     }
 
     fn life_support_room(&self) -> f64 {
-        self.online_service(Service::LifeSupport)
-            .map_or(0.0, |online| {
-                let room = tuning::life_support_room(online.level)
-                    * self.needs_met(Service::LifeSupport, online).efficiency();
-                whole_if_close(room)
-            })
+        whole_if_close(self.provided_by(Service::LifeSupport, tuning::life_support_room))
     }
 
     /// How well crew work outside life support, from 0 to 1.
@@ -74,7 +75,7 @@ impl Station {
     }
 
     fn has_room_for_another(&self) -> bool {
-        (self.headcount + 1) as f64 <= self.room()
+        self.headcount < tuning::HIGHEST_COUNT && (self.headcount + 1) as f64 <= self.room()
     }
 
     /// Brings the next crew member nearer by one time step. They wait while there is no room.
@@ -98,12 +99,12 @@ impl Station {
     /// The crew that all online services need to run fully.
     pub(crate) fn crew_needed(&self) -> u64 {
         self.online_services()
-            .map(|(service, online)| tuning::crew_needed(service, online.level))
+            .map(RunningService::crew_needed)
             .sum()
     }
 
     fn unassigned_crew(&self) -> u64 {
-        let assigned: u64 = self.online_services().map(|(_, online)| online.crew).sum();
+        let assigned: u64 = self.online_services().map(|running| running.crew).sum();
         self.headcount - assigned
     }
 

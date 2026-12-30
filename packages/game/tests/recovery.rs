@@ -7,8 +7,8 @@ use std::time::Duration;
 use game::{Action, Part, PowerLimit, ReactorCooling, Service, ServiceCondition, Station};
 
 use common::{
-    bring_online, limit_power, new_station, next_upgrade, operation, save_up_for, settle, staff,
-    upgrade,
+    bring_online, level, limit_power, new_station, next_upgrade, operation, save_up_for, settle,
+    staff, upgrade,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -156,19 +156,18 @@ fn play_carelessly(station: &mut Station, seed: u64, favorite: Option<Part>) {
     }
 }
 
-/// A station played well until every part has reached `level`.
-fn grown_to(level: u64) -> Station {
+/// A station played well until every part has reached a level of `target`.
+fn grown_to(target: u64) -> Station {
     let mut station = new_station();
     recover(&mut station, AN_HOUR).unwrap();
     for part in PARTS.into_iter().cycle() {
-        let level_of = |part| match part {
-            Part::Reactor => station.view().reactor.level,
-            Part::Service(service) => operation(&station, service).level,
-        };
-        if PARTS.into_iter().all(|part| level_of(part) >= level) {
+        if PARTS
+            .into_iter()
+            .all(|part| level(&station, part) >= target)
+        {
             break;
         }
-        if level_of(part) < level {
+        if level(&station, part) < target {
             save_up_for(&mut station, part);
             upgrade(&mut station, part).unwrap();
             recover(&mut station, AN_HOUR).unwrap();

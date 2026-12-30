@@ -1,3 +1,6 @@
+use std::{any::Any, rc::Rc, time::Duration};
+
+use gloo_timers::callback::Interval;
 use ui::{Storage, StorageError, StorageKey};
 use wasm_bindgen::{prelude::Closure, JsCast, JsValue};
 use web_sys::{EventTarget, VisibilityState};
@@ -14,13 +17,20 @@ impl Storage for WebStorage {
         local_storage()?.set_item(name(key), text).map_err(describe)
     }
 
+    /// Nothing needs to wait: a save starts and ends without giving other pages a turn.
+    fn lock(&self) -> Box<dyn Any> {
+        Box::new(())
+    }
+
     /// A page isn't reliably told that it is closing, so being hidden counts as well.
-    fn on_exit(&self, save: Box<dyn Fn()>) {
+    fn keep_saving(&self, every: Duration, save: Box<dyn Fn() + Send>) {
+        let save: Rc<dyn Fn() + Send> = Rc::from(save);
         let window = web_sys::window().expect("the game runs in a window");
         let document = window.document().expect("a window has a document");
 
         let save_if_leaving = Closure::<dyn Fn(web_sys::Event)>::new({
             let document = document.clone();
+            let save = save.clone();
             move |event: web_sys::Event| {
                 if event.type_() == "pagehide"
                     || document.visibility_state() == VisibilityState::Hidden
@@ -36,8 +46,9 @@ impl Storage for WebStorage {
                 .add_event_listener_with_callback(event, save_if_leaving.as_ref().unchecked_ref())
                 .expect("listening for an event can't fail");
         }
-        // The listeners last as long as the page.
+        // The listeners and the timer last as long as the page.
         save_if_leaving.forget();
+        Interval::new(every.as_millis() as u32, move || save()).forget();
     }
 }
 

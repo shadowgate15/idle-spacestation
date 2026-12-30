@@ -59,7 +59,7 @@ impl Station {
     pub(crate) fn notice_milestones(&mut self) {
         let is_fully_balanced = Service::ALL.into_iter().all(|service| {
             self.online_service(service)
-                .is_some_and(|online| self.needs_met(service, online).efficiency() >= 1.0)
+                .is_some_and(|running| self.needs_met(running).efficiency() >= 1.0)
         });
         if is_fully_balanced {
             self.log.record_once(Event::FirstFullBalance);
@@ -78,6 +78,12 @@ impl Station {
     fn describe(&self, event: Event) -> String {
         match event {
             Event::Arrived => return self.arrived(),
+            Event::CrewMilestone => {
+                return format!(
+                    "{} crew aboard. I have started a complaints list. It is already full.",
+                    tuning::CREW_MILESTONE
+                )
+            }
             Event::Woke => {
                 "Power-up complete. I appear to be a space station. This explains the view."
             }
@@ -88,9 +94,6 @@ impl Station {
             Event::BroughtOnline(service) => brought_online(service),
             Event::FirstFullBalance => {
                 "First full balance: every service at 100%. I suspected the gauges. They are fine."
-            }
-            Event::CrewMilestone => {
-                "Fifty crew aboard. I have started a complaints list. It is already full."
             }
             Event::ShortageStarted(shortage) => shortage_started(shortage),
             Event::ShortageCleared(shortage) => shortage_cleared(shortage),
@@ -113,12 +116,7 @@ impl Station {
 
     /// The wording alternates with the part's level, which only an upgrade changes.
     fn upgraded(&self, part: Part) -> &'static str {
-        let level = match part {
-            Part::Reactor => self.reactor.level,
-            Part::Service(service) => self
-                .online_service(service)
-                .map_or(tuning::STARTING_LEVEL, |online| online.level),
-        };
+        let level = self.level(part).unwrap_or(tuning::STARTING_LEVEL);
         let wordings = match part {
             Part::Reactor => [
                 "The reactor has been upgraded. Its hum is lower now. I have decided to find it soothing.",

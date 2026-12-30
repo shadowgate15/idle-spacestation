@@ -5,8 +5,9 @@ mod common;
 use game::{Cause, Part, Service, Station, Status};
 
 use common::{
-    assign, limit_power, new_station, operation, settle, staff, upgrade, with_cooling_online,
-    with_fabrication_online, with_headcount, with_life_support_online, with_materials,
+    assign, limit_power, new_station, operation, settle, staff, staff_fully, upgrade,
+    with_cooling_online, with_fabrication_half_staffed, with_fabrication_online, with_headcount,
+    with_life_support_online, with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -50,10 +51,9 @@ fn a_service_short_of_crew_is_named_with_its_cause() {
 
 #[test]
 fn it_is_worded_more_strongly_when_the_service_is_badly_short() {
-    let mut station = with_fabrication_online();
-    let badly_short = station.view().headline;
+    let badly_short = with_fabrication_online().view().headline;
 
-    assign(&mut station, FABRICATION, 1).unwrap();
+    let station = with_fabrication_half_staffed();
 
     assert_eq!(operation(&station, FABRICATION).status, Status::Strained);
     assert_ne!(station.view().headline, badly_short);
@@ -63,7 +63,7 @@ fn it_is_worded_more_strongly_when_the_service_is_badly_short() {
 #[test]
 fn with_every_online_service_running_fully_it_names_no_problem() {
     let mut station = with_fabrication_online();
-    assign(&mut station, FABRICATION, 2).unwrap();
+    staff_fully(&mut station, FABRICATION);
 
     assert_names(&station, &[]);
     assert_ne!(station.view().headline, new_station().view().headline);
@@ -77,9 +77,11 @@ fn assert_cause(station: &Station, service: Service, cause: Cause) {
 #[test]
 fn a_shortage_of_power_is_named() {
     let mut station = with_materials(&with_fabrication_online(), 1e6);
-    assign(&mut station, FABRICATION, 2).unwrap();
+    staff_fully(&mut station, FABRICATION);
     while operation(&station, FABRICATION).cause != Some(Cause::Power) {
         upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+        // Anyone left over goes to meet the new need.
+        _ = assign(&mut station, FABRICATION, u64::MAX);
     }
 
     assert_names(&station, &["Fabrication", "needs power", "power"]);
@@ -99,7 +101,7 @@ fn the_worst_off_of_several_services_is_named() {
 #[test]
 fn a_service_held_by_the_players_limit_is_not_called_short() {
     let mut station = with_fabrication_online();
-    assign(&mut station, FABRICATION, 2).unwrap();
+    staff_fully(&mut station, FABRICATION);
     for percent in [90, 50, 0] {
         limit_power(&mut station, FABRICATION, percent).unwrap();
 
@@ -111,8 +113,7 @@ fn a_service_held_by_the_players_limit_is_not_called_short() {
 
 #[test]
 fn both_causes_are_named_when_they_are_equal() {
-    let mut station = with_fabrication_online();
-    assign(&mut station, FABRICATION, 1).unwrap();
+    let mut station = with_fabrication_half_staffed();
     limit_power(&mut station, FABRICATION, 50).unwrap();
     assert_cause(&station, FABRICATION, Cause::PowerLimitAndCrew);
     assert_names(
@@ -171,8 +172,7 @@ fn a_service_short_of_crew_is_said_to_need_whichever_of_room_and_crew_holds_it_b
     assert_cause(&station, FABRICATION, Cause::Crew);
 
     // As the only service that isn't running fully, the headline is about it.
-    let mut station = with_headcount(&with_fabrication_online(), 12);
-    assign(&mut station, FABRICATION, 1).unwrap();
+    let station = with_headcount(&with_fabrication_half_staffed(), 12);
     assert!(station.view().crew.effectiveness < 0.5);
     assert_names(&station, &["Fabrication", "room", "crew"]);
     assert!(!station.view().headline.contains("needs crew"));

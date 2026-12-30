@@ -6,6 +6,7 @@ use game::{BalanceView, Service, ServiceCondition, Status, View};
 use crate::format;
 use crate::game_state::use_game;
 use crate::service_block::describe;
+use crate::status_line::{status_word, StatusSymbol};
 
 const SHAPE_CSS: Asset = asset!("/assets/styling/shape.css");
 
@@ -30,6 +31,10 @@ const RAY_GAP: f64 = 6.0;
 /// In pixels.
 const CONTOUR_WIDTH: f64 = 1.2;
 const CONTOURS: u32 = 4;
+
+/// The symbol of a service that is badly short, as text that can follow the ring. The last
+/// character asks for a plain symbol rather than a colored emoji.
+const BADLY_SHORT_SYMBOL: &str = "\u{26A0}\u{FE0E}";
 
 /// The direction each service owns, which is that of its block. In degrees clockwise from the
 /// right. The lower right, at 45, is kept free for a fourth service.
@@ -109,7 +114,10 @@ pub fn Shape() -> Element {
                     div { class: "shape-balance",
                         p { "Balance" }
                         p { class: "shape-balance-level", "{format::percent(balance.level)}" }
-                        p { "{describe_balance(balance.status)}" }
+                        p { class: "shape-balance-status",
+                            StatusSymbol { status: balance.status }
+                            "{describe_balance(balance.status)}"
+                        }
                     }
                 } else {
                     p { class: "shape-dormant", "Nothing online yet" }
@@ -126,6 +134,8 @@ fn Labels(figure: Figure, ring: f64) -> Element {
     // from left to right.
     let upper = ring + 9.0;
     let lower = ring + 19.0;
+    // Above or below that is a second line, for a service that is badly short.
+    let outer = |radius: f64| radius + 17.0;
 
     rsx! {
         g { class: "shape-labels",
@@ -136,6 +146,14 @@ fn Labels(figure: Figure, ring: f64) -> Element {
             path {
                 id: "shape-lower-arc",
                 d: "M{-lower} 0A{lower} {lower} 0 0 0 {lower} 0",
+            }
+            path {
+                id: "shape-upper-outer-arc",
+                d: "M{-outer(upper)} 0A{outer(upper)} {outer(upper)} 0 0 1 {outer(upper)} 0",
+            }
+            path {
+                id: "shape-lower-outer-arc",
+                d: "M{-outer(lower)} 0A{outer(lower)} {outer(lower)} 0 0 0 {outer(lower)} 0",
             }
             for (service, running) in figure.services.iter() {
                 text {
@@ -149,6 +167,13 @@ fn Labels(figure: Figure, ring: f64) -> Element {
                         href: if direction(*service) < 0.0 { "#shape-upper-arc" } else { "#shape-lower-arc" },
                         start_offset: "{(180.0 - direction(*service).abs()) / 1.8}%",
                         "{label(*service, running.as_ref())}"
+                    }
+                    if running.is_some_and(|running| running.status == Status::BadlyShort) {
+                        textPath {
+                            href: if direction(*service) < 0.0 { "#shape-upper-outer-arc" } else { "#shape-lower-outer-arc" },
+                            start_offset: "{(180.0 - direction(*service).abs()) / 1.8}%",
+                            "{BADLY_SHORT_SYMBOL} {status_word(Status::BadlyShort)}"
+                        }
                     }
                 }
             }
@@ -306,8 +331,7 @@ fn label(service: Service, running: Option<&Running>) -> String {
 fn describe_balance(status: Status) -> &'static str {
     match status {
         Status::Healthy => "Balanced",
-        Status::Strained => "Strained",
-        Status::BadlyShort => "Badly short",
+        Status::Strained | Status::BadlyShort => status_word(status),
     }
 }
 
