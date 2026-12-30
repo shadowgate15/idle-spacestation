@@ -103,6 +103,7 @@ fn saves_already_written_by_this_version_still_load() {
     assert_eq!(view.materials.stock, 41.25);
     assert_eq!(operation(&station, FABRICATION).crew, 1);
     assert_eq!(operation(&station, FABRICATION).level, 3);
+    assert_eq!(operation(&station, FABRICATION).power_limit.percent(), 60);
     assert_eq!(
         view.service(Service::Cooling).unwrap().condition,
         ServiceCondition::Offered
@@ -128,6 +129,15 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
         ("/station/headcount", json!(-1)),
         ("/station/headcount", json!(u64::MAX)),
         ("/station/services/Fabrication/Online/crew", json!(u64::MAX)),
+        // Limits are set in even steps, up to the whole need.
+        (
+            "/station/services/Fabrication/Online/power_limit",
+            json!(55),
+        ),
+        (
+            "/station/services/Fabrication/Online/power_limit",
+            json!(110),
+        ),
         // Services are offered in order, starting with fabrication.
         ("/station/services", json!({})),
         ("/station/services", json!({ "Cooling": "Offered" })),
@@ -148,12 +158,15 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
 
 #[test]
 fn a_save_with_more_crew_at_work_than_aboard_is_reported_as_unreadable() {
-    let online = json!({ "Online": { "level": 1, "crew": 1 } });
+    let online = json!({ "Online": { "level": 1, "crew": 1, "power_limit": 100 } });
     let text = current_save_with(&[
         ("/station/headcount", json!(2)),
         (
             "/station/services",
-            json!({ "Fabrication": { "Online": { "level": 1, "crew": 2 } }, "Cooling": online }),
+            json!({
+                "Fabrication": { "Online": { "level": 1, "crew": 2, "power_limit": 100 } },
+                "Cooling": online,
+            }),
         ),
     ]);
 

@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     action::Refusal,
     efficiency::{Cause, NeedsMet, Status},
+    power::PowerLimit,
     station::Station,
     tuning,
     upgrade::{Part, UpgradeView},
@@ -41,6 +42,7 @@ pub(crate) struct OnlineService {
     pub(crate) level: u64,
     /// The crew assigned to it.
     pub(crate) crew: u64,
+    pub(crate) power_limit: PowerLimit,
 }
 
 /// What the player can know about a service they have been offered.
@@ -67,6 +69,7 @@ pub struct Operation {
     pub level: u64,
     /// The crew assigned to it.
     pub crew: u64,
+    pub power_limit: PowerLimit,
     /// In kW.
     pub power_drawn: f64,
     /// From 0 to 1.
@@ -85,6 +88,7 @@ impl Station {
                 *state = ServiceState::Online(OnlineService {
                     level: tuning::STARTING_LEVEL,
                     crew: 0,
+                    power_limit: PowerLimit::FULL,
                 });
                 Ok(())
             }
@@ -157,7 +161,8 @@ impl Station {
 
     pub(crate) fn needs_met(&self, service: Service, online: &OnlineService) -> NeedsMet {
         NeedsMet {
-            power: self.power_met(),
+            power_share: self.power_share(),
+            power_limit: online.power_limit.fraction(),
             crew: self.crew_met(service, online),
         }
     }
@@ -167,6 +172,7 @@ impl Station {
         Operation {
             level: online.level,
             crew: online.crew,
+            power_limit: online.power_limit,
             power_drawn: self.power_drawn(service, online),
             efficiency: needs_met.efficiency(),
             cause: needs_met.cause(),

@@ -2,7 +2,7 @@
 
 use std::{error::Error, fmt};
 
-use crate::{service::Service, station::Station, upgrade::Part};
+use crate::{power::PowerLimit, service::Service, station::Station, upgrade::Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {
@@ -18,6 +18,11 @@ pub enum Action {
     RemoveCrew {
         service: Service,
         count: u64,
+    },
+    /// Sets the most power an online service may draw.
+    LimitPower {
+        service: Service,
+        limit: PowerLimit,
     },
     /// Raises the reactor or an online service by one level.
     Upgrade {
@@ -61,6 +66,7 @@ impl Station {
             Action::BringOnline { service } => self.bring_online(service),
             Action::AssignCrew { service, count } => self.assign_crew(service, count),
             Action::RemoveCrew { service, count } => self.remove_crew(service, count),
+            Action::LimitPower { service, limit } => self.limit_power(service, limit),
             Action::Upgrade { part } => self.upgrade(part),
         }?;
         self.offer_services();

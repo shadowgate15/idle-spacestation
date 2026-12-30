@@ -5,7 +5,9 @@
 
 use std::time::Duration;
 
-use game::{Action, Operation, Part, Refusal, Service, ServiceCondition, Station, UpgradeView};
+use game::{
+    Action, Operation, Part, PowerLimit, Refusal, Service, ServiceCondition, Station, UpgradeView,
+};
 
 pub fn new_station() -> Station {
     Station::new("Long Patience")
@@ -88,4 +90,23 @@ pub fn with_cooling_online() -> Station {
     bring_online(&mut station, Service::Cooling).unwrap();
     settle(&mut station);
     station
+}
+
+/// Services want more than the reactor can give, though cooling is fully staffed.
+pub fn in_a_shortage() -> Station {
+    let mut station = with_cooling_online();
+    remove(&mut station, Service::Fabrication, 1).unwrap();
+    assign(&mut station, Service::Cooling, 1).unwrap();
+    settle(&mut station);
+    while station.view().power.shortfall == 0.0 {
+        save_up_for(&mut station, Part::Service(Service::Fabrication));
+        upgrade(&mut station, Part::Service(Service::Fabrication)).unwrap();
+        settle(&mut station);
+    }
+    station
+}
+
+pub fn limit_power(station: &mut Station, service: Service, percent: u8) -> Result<(), Refusal> {
+    let limit = PowerLimit::from_percent(percent).unwrap();
+    station.apply(Action::LimitPower { service, limit })
 }

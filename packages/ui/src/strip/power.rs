@@ -10,24 +10,23 @@ use crate::upgrade_button::UpgradeButton;
 pub fn Power() -> Element {
     let game = use_game();
     let view = game.view();
+    let shown = format::compare_power(view.power.generated, view.power.wanted);
 
     rsx! {
         section {
             h3 { class: "strip-title", "Power" }
             if view.power.wanted > 0.0 {
-                p {
-                    "{format::power(view.power.generated)} generated, {format::power(view.power.wanted)} wanted"
-                }
+                p { "{shown.generated} generated, {shown.wanted} wanted" }
                 if view.power.shortfall > 0.0 {
                     p {
-                        strong { "{format::power_short(view.power.shortfall)} short" }
+                        strong { "{shown.gap} short" }
                     }
                 } else {
-                    p { "{format::power(view.power.spare)} to spare" }
+                    p { "{shown.gap} to spare" }
                 }
             } else {
-                p { "{format::power(view.power.generated)} generated, none wanted" }
-                p { "{format::power(view.power.spare)} to spare" }
+                p { "{shown.generated} generated, none wanted" }
+                p { "{shown.gap} to spare" }
             }
             UpgradeButton { part: Part::Reactor, upgrade: view.reactor.upgrade.clone() }
         }

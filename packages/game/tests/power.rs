@@ -7,25 +7,12 @@ use std::time::Duration;
 use game::{Cause, Part, Service, ServiceCondition, Station, Status};
 
 use common::{
-    assign, new_station, operation, remove, save_up_for, settle, upgrade, with_cooling_online,
+    assign, in_a_shortage, new_station, operation, remove, save_up_for, settle, upgrade,
+    with_cooling_online,
 };
 
 const COOLING: Service = Service::Cooling;
 const FABRICATION: Service = Service::Fabrication;
-
-/// Services want more than the reactor can give, though cooling is fully staffed.
-fn in_a_shortage() -> Station {
-    let mut station = with_cooling_online();
-    remove(&mut station, FABRICATION, 1).unwrap();
-    assign(&mut station, COOLING, 1).unwrap();
-    settle(&mut station);
-    while station.view().power.shortfall == 0.0 {
-        save_up_for(&mut station, Part::Service(FABRICATION));
-        upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
-        settle(&mut station);
-    }
-    station
-}
 
 fn assert_close(actual: f64, expected: f64) {
     assert!(
