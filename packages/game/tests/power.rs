@@ -7,19 +7,12 @@ use std::time::Duration;
 use game::{Cause, Part, Service, ServiceCondition, Station, Status};
 
 use common::{
-    assign, in_a_shortage, new_station, operation, remove, save_up_for, settle, upgrade,
-    with_cooling_online, with_materials,
+    assert_close, assign, in_a_shortage, new_station, operation, remove, save_up_for, settle,
+    upgrade, with_cooling_online, with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
 const FABRICATION: Service = Service::Fabrication;
-
-fn assert_close(actual: f64, expected: f64) {
-    assert!(
-        (actual - expected).abs() < 1e-9,
-        "{actual} is not {expected}"
-    );
-}
 
 /// How well an online service's needs for power and crew are met, from what the player can see.
 fn needs_met(station: &Station, service: Service) -> (f64, f64) {

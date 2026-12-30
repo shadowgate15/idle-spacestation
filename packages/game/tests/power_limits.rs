@@ -5,19 +5,12 @@ mod common;
 use game::{Cause, Part, PowerLimit, Refusal, Service, Status};
 
 use common::{
-    assign, in_a_shortage, limit_power, new_station, operation, save_up_for, settle, upgrade,
-    with_fabrication_half_staffed, with_fabrication_online,
+    assert_close, assign, in_a_shortage, limit_power, new_station, operation, save_up_for, settle,
+    upgrade, with_fabrication_half_staffed, with_fabrication_online,
 };
 
 const COOLING: Service = Service::Cooling;
 const FABRICATION: Service = Service::Fabrication;
-
-fn assert_close(actual: f64, expected: f64) {
-    assert!(
-        (actual - expected).abs() < 1e-9,
-        "{actual} is not {expected}"
-    );
-}
 
 #[test]
 fn a_limit_is_a_step_of_ten_percent_up_to_all_of_the_need() {

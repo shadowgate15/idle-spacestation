@@ -7,8 +7,8 @@ use std::time::Duration;
 use game::{Gain, Part, Refusal, Resource, Service, Station};
 
 use common::{
-    assign, level, new_station, next_upgrade, operation, save_up_for, settle, upgrade,
-    with_fabrication_online, with_materials,
+    assert_close, assign, level, new_station, next_upgrade, operation, save_up_for, settle,
+    upgrade, with_fabrication_online, with_materials,
 };
 
 const FABRICATION: Service = Service::Fabrication;
@@ -43,14 +43,6 @@ fn an_upgrade_takes_its_cost_and_applies_at_once() {
         assert_eq!(station.view().materials.stock, stock - cost);
         assert_eq!(level(&station, part), before + 1);
     }
-}
-
-fn assert_close(actual: f64, expected: f64) {
-    let tolerance = 1e-9 * expected.abs().max(1.0);
-    assert!(
-        (actual - expected).abs() < tolerance,
-        "{actual} is not {expected}"
-    );
 }
 
 #[test]

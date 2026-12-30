@@ -10,6 +10,15 @@ use game::{
     Station, UpgradeView,
 };
 
+/// Asserts that two amounts are the same but for rounding.
+pub fn assert_close(actual: f64, expected: f64) {
+    let tolerance = 1e-9 * expected.abs().max(1.0);
+    assert!(
+        (actual - expected).abs() < tolerance,
+        "{actual} is not {expected}"
+    );
+}
+
 pub fn new_station() -> Station {
     Station::new("Long Patience")
 }
