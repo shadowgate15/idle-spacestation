@@ -18,6 +18,11 @@ impl Station {
         }
     }
 
+    /// Adds what fabrication makes in one time step.
+    pub(crate) fn make_materials(&mut self) {
+        self.materials += self.materials_rate() * tuning::TIME_STEP.as_secs_f64();
+    }
+
     fn materials_rate(&self) -> f64 {
         tuning::FABRICATION_RATE * self.efficiency(Service::Fabrication)
     }

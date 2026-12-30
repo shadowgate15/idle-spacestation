@@ -1,6 +1,6 @@
 //! The station itself. Each rule lives beside the part of the station it concerns.
 
-use std::collections::BTreeMap;
+use std::{collections::BTreeMap, time::Duration};
 
 use crate::{
     reactor::Reactor,
@@ -17,6 +17,8 @@ pub struct Station {
     pub(crate) materials: f64,
     /// Only the services offered so far.
     pub(crate) services: BTreeMap<Service, ServiceState>,
+    /// Time that has passed but doesn't yet fill a whole step.
+    pub(crate) pending_time: Duration,
 }
 
 impl Station {
@@ -28,6 +30,7 @@ impl Station {
             headcount: tuning::STARTING_CREW,
             materials: tuning::STARTING_MATERIALS,
             services: BTreeMap::from([(Service::Fabrication, ServiceState::Offered)]),
+            pending_time: Duration::ZERO,
         }
     }
 }

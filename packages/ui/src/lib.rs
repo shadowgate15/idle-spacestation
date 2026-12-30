@@ -1,7 +1,10 @@
 //! This crate contains all shared UI for the workspace.
 
 mod action_button;
+mod clock;
 mod crew_control;
+#[cfg(debug_assertions)]
+mod fast_forward;
 mod format;
 mod game_state;
 mod headline;
@@ -11,4 +14,5 @@ mod shape;
 mod status_line;
 mod strip;
 
+pub use clock::{use_clock_provider, Clock, Stopwatch};
 pub use screen::GameScreen;
