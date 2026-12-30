@@ -48,11 +48,14 @@ fn recover(station: &mut Station, patience: Duration) -> Option<Duration> {
         if !wait(station, MINUTE / 2) {
             return None;
         }
-        while !is_thriving(station) && station.view().crew.next_arrival.is_some() {
+        // Until nobody else arrives, and those who did have settled in.
+        let mut headcount = 0;
+        while !is_thriving(station) && station.view().crew.headcount != headcount {
+            headcount = station.view().crew.headcount;
+            staff(station, &needs_first.map(|service| (service, EVERYONE)));
             if !wait(station, MINUTE / 2) {
                 return None;
             }
-            staff(station, &needs_first.map(|service| (service, EVERYONE)));
         }
         if is_thriving(station) {
             return Some(taken);

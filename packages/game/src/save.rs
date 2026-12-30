@@ -1,6 +1,6 @@
 //! Turning a station into text to be stored, and back.
 
-use std::{collections::BTreeSet, error::Error, fmt};
+use std::{collections::BTreeSet, error::Error, fmt, time::Duration};
 
 use serde::{Deserialize, Serialize};
 
@@ -17,6 +17,10 @@ use crate::{
 /// Which saves this build can read. Raise it whenever a save written by an earlier build no longer
 /// loads, so that the player is told the save is from another version and not that it is damaged.
 const VERSION: u64 = 5;
+
+/// The longest that any build has had crew take to arrive. A save may hold up to this, and loading
+/// brings it down to what this build allows.
+const LONGEST_ARRIVAL_INTERVAL: Duration = Duration::from_secs(30);
 
 /// The part of a save that every version can read.
 #[derive(Deserialize)]
@@ -78,6 +82,7 @@ impl Station {
         if !station.is_possible() {
             return Err(LoadError::Unreadable);
         }
+        station.next_arrival_in = station.next_arrival_in.min(tuning::ARRIVAL_INTERVAL);
         // An earlier build may have saved it before making an offer that this one would have made.
         station.offer_services();
         Ok(station)
@@ -110,7 +115,7 @@ impl Station {
             && reactor.is_possible()
             // Nobody dies or leaves.
             && (tuning::STARTING_CREW..=tuning::HIGHEST_COUNT).contains(headcount)
-            && *next_arrival_in <= tuning::ARRIVAL_INTERVAL
+            && *next_arrival_in <= LONGEST_ARRIVAL_INTERVAL
             && crew_at_work.is_some_and(|at_work| at_work <= *headcount)
             && (0.0..=f64::MAX).contains(materials)
             // Earlier builds offered the other two in another order, so either may be missing.

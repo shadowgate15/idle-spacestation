@@ -223,8 +223,9 @@ fn staff_all(station: &mut Station) {
 fn await_crew(station: &mut Station) {
     loop {
         staff_all(station);
+        let headcount = station.view().crew.headcount;
         settle(station);
-        if is_thriving(station) || station.view().crew.next_arrival.is_none() {
+        if is_thriving(station) || station.view().crew.headcount == headcount {
             return;
         }
     }

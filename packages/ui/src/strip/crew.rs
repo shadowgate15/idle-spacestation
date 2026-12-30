@@ -3,7 +3,7 @@ use dioxus::prelude::*;
 use crate::format;
 use crate::game_state::use_game;
 
-/// Headcount, room, unassigned crew and the next arrival, and how far a lack of room slows them.
+/// Headcount, room, unassigned crew and the next arrivals, and how far a lack of room slows them.
 #[component]
 pub fn Crew() -> Element {
     let game = use_game();
@@ -27,7 +27,7 @@ pub fn Crew() -> Element {
                 }
             }
             if let Some(due) = view.crew.next_arrival {
-                p { "Next arrival in {format::countdown(due)}" }
+                p { "{format::headcount(view.crew.arriving)} due in {format::countdown(due)}" }
             } else {
                 p { "No room for arrivals" }
             }

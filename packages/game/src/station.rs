@@ -20,7 +20,7 @@ pub struct Station {
     pub(crate) name: String,
     pub(crate) reactor: Reactor,
     pub(crate) headcount: u64,
-    /// How much longer the next crew member takes to arrive, not counting time without room.
+    /// How much longer the next crew take to arrive, not counting time without room.
     pub(crate) next_arrival_in: Duration,
     pub(crate) materials: f64,
     /// Only the services offered so far.

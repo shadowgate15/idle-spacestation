@@ -87,7 +87,7 @@ fn room_follows_life_supports_efficiency() {
 }
 
 #[test]
-fn crew_arrive_one_at_a_time_when_shown_and_stay_unassigned() {
+fn everyone_there_is_room_for_arrives_together_when_shown_and_stays_unassigned() {
     let mut station = with_room();
     // Until power has settled, there may not be room yet.
     station.advance(5 * SECOND);
@@ -95,16 +95,36 @@ fn crew_arrive_one_at_a_time_when_shown_and_stay_unassigned() {
     let before = station.view().crew;
     let due = before.next_arrival.unwrap();
     assert!(due > SECOND);
+    assert!(before.arriving > 1);
     station.advance(due - SECOND);
     assert_eq!(station.view().crew.headcount, before.headcount);
     assert_eq!(station.view().crew.next_arrival, Some(SECOND));
     station.advance(SECOND);
 
     let after = station.view().crew;
-    assert_eq!(after.headcount, before.headcount + 1);
-    assert_eq!(after.unassigned, before.unassigned + 1);
-    // The next one has the whole wait ahead of them.
-    assert!(after.next_arrival.unwrap() >= due);
+    assert_eq!(after.headcount, before.headcount + before.arriving);
+    assert_eq!(after.unassigned, before.unassigned + before.arriving);
+    assert_eq!(after.headcount, after.room as u64);
+    assert_eq!((after.next_arrival, after.arriving), (None, 0));
+}
+
+#[test]
+fn a_later_group_has_the_whole_wait_ahead_of_it() {
+    let mut station = with_materials(&with_room(), 1e9);
+    let whole = station.view().crew.next_arrival;
+    station.advance(LONG_ENOUGH_FOR_ANYONE);
+
+    for part in [
+        Part::Reactor,
+        Part::Service(COOLING),
+        Part::Service(LIFE_SUPPORT),
+    ] {
+        upgrade(&mut station, part).unwrap();
+    }
+    staff(&mut station, &[(LIFE_SUPPORT, 9), (COOLING, 9)]);
+
+    assert!(station.view().crew.arriving > 0);
+    assert_eq!(station.view().crew.next_arrival, whole);
 }
 
 #[test]
@@ -138,7 +158,7 @@ fn without_room_arrivals_wait_and_nobody_leaves() {
 #[test]
 fn an_arrival_interrupted_by_a_lack_of_room_carries_on_from_where_it_was() {
     let mut station = with_room();
-    station.advance(15 * SECOND);
+    station.advance(5 * SECOND);
     let due = station.view().crew.next_arrival.unwrap();
 
     remove(&mut station, LIFE_SUPPORT, 1).unwrap();

@@ -22,15 +22,16 @@ pub(crate) const OUTPUT_SETTLED_WITHIN: f64 = 0.001;
 /// A longer gap between two measurements of time means the computer was asleep.
 pub(crate) const LONGEST_AWAKE_GAP: Duration = Duration::from_secs(120);
 
-/// Where levels and headcount stop rising. They rise one at a time, so play never gets near it, but
-/// an edited save can. Up to here they are exact as `f64`, and arithmetic on them can't overflow.
+/// Where levels and headcount stop rising. They rise a little at a time, so play never gets near it,
+/// but an edited save can. Up to here they are exact as `f64`, and arithmetic on them can't overflow.
 pub(crate) const HIGHEST_COUNT: u64 = 1 << f64::MANTISSA_DIGITS;
 
 pub(crate) const STARTING_CREW: u64 = 2;
 /// The crew that emergency reserves always support, whatever life support does.
 pub(crate) const EMERGENCY_RESERVES_ROOM: f64 = 2.0;
-/// How long each crew member takes to arrive while there is room.
-pub(crate) const ARRIVAL_INTERVAL: Duration = Duration::from_secs(30);
+/// How long crew take to arrive once there is room. Everyone there is room for arrives together, so
+/// that a player who can afford an upgrade doesn't wait long for the crew to run it.
+pub(crate) const ARRIVAL_INTERVAL: Duration = Duration::from_secs(15);
 
 pub(crate) const STARTING_MATERIALS: f64 = 5.0;
 
@@ -97,9 +98,9 @@ pub(crate) fn power_needed(service: Service, level: u64) -> f64 {
     grown(base, level, POWER_GROWTH)
 }
 
-/// The crew a service needs to run fully. Each level adds as many as the first one needs, which is
-/// few because crew arrive one at a time. Fabrication needs the most, so that the room from a life
-/// support upgrade is used up within two of its upgrades.
+/// The crew a service needs to run fully. Each level adds as many as the first one needs.
+/// Fabrication needs the most, so that the room from a life support upgrade is used up within two of
+/// its upgrades.
 pub(crate) fn crew_needed(service: Service, level: u64) -> u64 {
     let base = match service {
         Service::Fabrication => 2,
@@ -136,7 +137,7 @@ pub(crate) const SHORTAGE_NOTICED_BELOW: f64 = 0.95;
 /// How long a shortage must have started or cleared for before the station remarks on it.
 pub(crate) const SHORTAGE_NOTICED_AFTER: Duration = Duration::from_secs(5);
 
-/// The headcount that the log marks as a milestone.
+/// The headcount that the log marks as a milestone once the station reaches or passes it.
 pub(crate) const CREW_MILESTONE: u64 = 50;
 
 /// How close together a service's needs must be met for it to be equally short on both.

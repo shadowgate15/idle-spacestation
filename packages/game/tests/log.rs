@@ -145,7 +145,18 @@ fn with_room_for_arrivals(headcount: u64) -> Station {
     station
 }
 
-/// Advances until the next crew member has arrived.
+/// Another life support upgrade makes room for more crew, run by some of those
+/// aboard, with the power for it.
+fn make_more_room(station: &mut Station) {
+    upgrade(station, Part::Service(LIFE_SUPPORT)).unwrap();
+    while station.view().power.shortfall > 0.0 {
+        upgrade(station, Part::Reactor).unwrap();
+        station.advance(Duration::from_secs(3));
+    }
+    assign(station, LIFE_SUPPORT, u64::MAX).unwrap();
+}
+
+/// Advances until the next crew have arrived.
 fn await_arrival(station: &mut Station) {
     let headcount = station.view().crew.headcount;
     while station.view().crew.headcount == headcount {
@@ -159,20 +170,22 @@ fn aboard(station: &Station) -> String {
 }
 
 #[test]
-fn arrivals_share_one_line_that_keeps_up_with_the_headcount() {
-    let mut station = with_room_for_arrivals(30);
-    await_arrival(&mut station);
-    let first = newest(&station);
-    assert!(first.starts_with(&aboard(&station)), "{first}");
+fn arrivals_share_one_line_that_keeps_up_with_the_headcount_and_varies() {
+    let mut station = with_room_for_arrivals(60);
+    let mut last = String::new();
+    for _ in 0..6 {
+        make_more_room(&mut station);
+        let mut lines = added(&mut station, await_arrival);
+        lines.retain(|line| line.contains("aboard."));
 
-    await_arrival(&mut station);
-
-    let lines = log(&station);
-    assert!(lines.iter().any(|line| line.starts_with(&aboard(&station))));
-    assert_eq!(
-        lines.iter().filter(|line| line.contains("aboard")).count(),
-        1
-    );
+        // However many arrive together, they get one line.
+        assert_eq!(lines.len(), 1, "{lines:?}");
+        assert!(lines[0].starts_with(&aboard(&station)), "{lines:?}");
+        let remark = lines[0].split_once(". ").unwrap().1.to_string();
+        assert_ne!(remark, last);
+        last = remark;
+        assert_eq!(count(&station, "aboard."), 1);
+    }
 }
 
 const A_WHILE: Duration = Duration::from_secs(60);
@@ -354,17 +367,17 @@ fn balance_without_all_three_services_is_not_the_milestone() {
 }
 
 #[test]
-fn the_fiftieth_crew_member_is_marked_only_once() {
+fn passing_fifty_crew_is_marked_only_once_even_by_a_group_that_skips_it() {
     let mut station = with_room_for_arrivals(48);
-    await_arrival(&mut station);
     assert_eq!(count(&station, "complaints list"), 0);
 
     await_arrival(&mut station);
-    assert_eq!(station.view().crew.headcount, 50);
+    assert!(station.view().crew.headcount > 50);
     assert!(newest(&station).contains("complaints list"));
 
+    make_more_room(&mut station);
     await_arrival(&mut station);
-    assert!(newest(&station).starts_with("51 aboard"));
+    assert!(newest(&station).starts_with(&aboard(&station)));
     assert_eq!(count(&station, "complaints list"), 1);
 }
 
