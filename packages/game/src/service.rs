@@ -23,7 +23,13 @@ pub enum Service {
 }
 
 impl Service {
+    /// In the order they are offered, which is also the order they are declared and so sorted in.
     pub(crate) const ALL: [Self; 3] = [Self::Fabrication, Self::Cooling, Self::LifeSupport];
+
+    /// The service that is always offered before this one.
+    pub(crate) fn offered_after(self) -> Option<Self> {
+        Self::ALL.into_iter().rfind(|&earlier| earlier < self)
+    }
 
     pub const fn name(self) -> &'static str {
         match self {

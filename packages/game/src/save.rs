@@ -113,7 +113,7 @@ impl Station {
             && services.contains_key(&Service::Fabrication)
             && services.iter().all(|(&service, state)| {
                 state.is_possible(service)
-                    && offered_after(service).is_none_or(|earlier| services.contains_key(&earlier))
+                    && service.offered_after().is_none_or(|earlier| services.contains_key(&earlier))
             })
             && *pending_time < tuning::TIME_STEP
             && shortages.values().all(ShortageWatch::is_possible)
@@ -180,13 +180,4 @@ impl ServiceState {
 
 fn is_possible_level(level: u64) -> bool {
     (tuning::STARTING_LEVEL..=tuning::HIGHEST_COUNT).contains(&level)
-}
-
-/// The service that is always offered before this one.
-fn offered_after(service: Service) -> Option<Service> {
-    match service {
-        Service::Fabrication => None,
-        Service::Cooling => Some(Service::Fabrication),
-        Service::LifeSupport => Some(Service::Cooling),
-    }
 }
