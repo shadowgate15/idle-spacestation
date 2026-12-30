@@ -18,6 +18,18 @@ pub enum Status {
     BadlyShort,
 }
 
+impl Status {
+    pub(crate) fn at(efficiency: f64) -> Self {
+        if efficiency >= 1.0 {
+            Status::Healthy
+        } else if efficiency >= tuning::STRAINED_FROM {
+            Status::Strained
+        } else {
+            Status::BadlyShort
+        }
+    }
+}
+
 /// How much of each need a service is getting, from 0 to 1.
 pub(crate) struct NeedsMet {
     pub(crate) power: f64,
@@ -43,13 +55,6 @@ impl NeedsMet {
     }
 
     pub(crate) fn status(&self) -> Status {
-        let efficiency = self.efficiency();
-        if efficiency >= 1.0 {
-            Status::Healthy
-        } else if efficiency >= tuning::STRAINED_FROM {
-            Status::Strained
-        } else {
-            Status::BadlyShort
-        }
+        Status::at(self.efficiency())
     }
 }
