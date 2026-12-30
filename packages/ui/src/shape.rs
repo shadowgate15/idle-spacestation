@@ -6,7 +6,7 @@ use game::{BalanceView, Service, ServiceCondition, Status, View};
 use crate::format;
 use crate::game_state::use_game;
 use crate::service_block::describe;
-use crate::status_line::StatusSymbol;
+use crate::status_line::{status_word, StatusSymbol};
 
 const SHAPE_CSS: Asset = asset!("/assets/styling/shape.css");
 
@@ -172,7 +172,7 @@ fn Labels(figure: Figure, ring: f64) -> Element {
                         textPath {
                             href: if direction(*service) < 0.0 { "#shape-upper-outer-arc" } else { "#shape-lower-outer-arc" },
                             start_offset: "{(180.0 - direction(*service).abs()) / 1.8}%",
-                            "{BADLY_SHORT_SYMBOL} Badly short"
+                            "{BADLY_SHORT_SYMBOL} {status_word(Status::BadlyShort)}"
                         }
                     }
                 }
@@ -331,8 +331,7 @@ fn label(service: Service, running: Option<&Running>) -> String {
 fn describe_balance(status: Status) -> &'static str {
     match status {
         Status::Healthy => "Balanced",
-        Status::Strained => "Strained",
-        Status::BadlyShort => "Badly short",
+        Status::Strained | Status::BadlyShort => status_word(status),
     }
 }
 

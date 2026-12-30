@@ -3,13 +3,21 @@ use game::Status;
 
 const STATUS_LINE_CSS: Asset = asset!("/assets/styling/status_line.css");
 
+pub fn status_word(status: Status) -> &'static str {
+    match status {
+        Status::Healthy => "Healthy",
+        Status::Strained => "Strained",
+        Status::BadlyShort => "Badly short",
+    }
+}
+
 /// A status shown by symbol, word and color, followed by any detail given as children.
 #[component]
 pub fn StatusLine(status: Status, children: Element) -> Element {
-    let (class, word) = match status {
-        Status::Healthy => ("healthy", "Healthy"),
-        Status::Strained => ("strained", "Strained"),
-        Status::BadlyShort => ("badly-short", "Badly short"),
+    let class = match status {
+        Status::Healthy => "healthy",
+        Status::Strained => "strained",
+        Status::BadlyShort => "badly-short",
     };
 
     rsx! {
@@ -18,7 +26,7 @@ pub fn StatusLine(status: Status, children: Element) -> Element {
         p { class: "status-line {class}",
             StatusSymbol { status }
             span {
-                "{word}"
+                "{status_word(status)}"
                 {children}
             }
         }
