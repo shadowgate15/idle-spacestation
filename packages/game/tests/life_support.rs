@@ -4,12 +4,11 @@ mod common;
 
 use std::time::Duration;
 
-use game::{Cause, Gain, Part, Service, ServiceCondition, Station, View};
+use game::{Cause, Gain, Part, Service, Station, View};
 
 use common::{
     assign, bring_online, limit_power, new_station, operation, remove, settle, staff, upgrade,
-    with_cooling_offered, with_cooling_online, with_headcount, with_life_support_online,
-    with_materials,
+    with_cooling_online, with_headcount, with_life_support_online, with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -24,22 +23,6 @@ fn with_room() -> Station {
     let mut station = with_life_support_online();
     staff(&mut station, &[(LIFE_SUPPORT, 1), (COOLING, 1)]);
     station
-}
-
-#[test]
-fn life_support_is_offered_after_cooling_once_crew_are_short() {
-    let mut station = with_cooling_offered();
-    assert!(station.view().service(LIFE_SUPPORT).is_none());
-
-    bring_online(&mut station, COOLING).unwrap();
-
-    let view = station.view();
-    let needed: u64 = view.services.iter().map(|s| s.crew_needed).sum();
-    assert!(needed > view.crew.headcount);
-    let life_support = view.service(LIFE_SUPPORT).unwrap();
-    assert_eq!(life_support.condition, ServiceCondition::Offered);
-    assert!(life_support.power_needed > 0.0);
-    assert!(life_support.crew_needed > 0);
 }
 
 #[test]

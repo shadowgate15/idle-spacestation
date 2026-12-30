@@ -8,6 +8,7 @@
     "materials": 41.25,
     "services": {
       "Fabrication": { "Online": { "level": 3, "crew": 1, "power_limit": 60 } },
+      "LifeSupport": "Offered",
       "Cooling": "Offered"
     },
     "pending_time": { "secs": 0, "nanos": 40000000 },

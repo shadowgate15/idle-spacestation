@@ -86,6 +86,14 @@ pub fn next_upgrade(station: &Station, part: Part) -> UpgradeView {
     }
 }
 
+/// Saves written by the game when it still offered cooling before life support, one from each stage
+/// of a station's opening.
+pub const SAVES_WITH_COOLING_FIRST: [&str; 3] = [
+    include_str!("../saves/cooling_first/fabrication_upgraded.json"),
+    include_str!("../saves/cooling_first/cooling_offered.json"),
+    include_str!("../saves/cooling_first/cooling_online.json"),
+];
+
 /// Waits until a part's upgrade is affordable. Something must be making Materials.
 pub fn save_up_for(station: &mut Station, part: Part) {
     while !next_upgrade(station, part).missing.is_empty() {
