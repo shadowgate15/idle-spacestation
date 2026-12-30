@@ -1,0 +1,9 @@
+[package]
+name = "game"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+# `float_roundtrip` makes a loaded amount exactly the one that was saved.
+serde_json = { version = "1", features = ["float_roundtrip"] }

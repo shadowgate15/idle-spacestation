@@ -1,0 +1,178 @@
+//! What the station has to say about what happens to it.
+//!
+//! The log holds events rather than text, so rewording a line doesn't affect saves. Each event has
+//! one line. When it happens again that line moves to the top, so nothing can flood the log and it
+//! never needs trimming.
+
+use serde::{Deserialize, Serialize};
+
+use crate::{service::Service, shortage::Shortage, station::Station, tuning, upgrade::Part};
+
+/// Something the station remarks on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub(crate) enum Event {
+    Woke,
+    FoundCrew,
+    Offered(Service),
+    BroughtOnline(Service),
+    Arrived,
+    ShortageStarted(Shortage),
+    ShortageCleared(Shortage),
+    FirstFullBalance,
+    CrewMilestone,
+    Upgraded(Part),
+}
+
+/// Events in the order they last happened, each at most once.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(transparent)]
+pub(crate) struct Log {
+    pub(crate) events: Vec<Event>,
+}
+
+impl Log {
+    /// What a station has noticed by the time the player joins it.
+    pub(crate) fn new() -> Self {
+        Self {
+            events: vec![
+                Event::Offered(Service::Fabrication),
+                Event::FoundCrew,
+                Event::Woke,
+            ],
+        }
+    }
+
+    /// Records something that is only worth saying the first time.
+    fn record_once(&mut self, event: Event) {
+        if !self.events.contains(&event) {
+            self.events.push(event);
+        }
+    }
+
+    pub(crate) fn record(&mut self, event: Event) {
+        self.events.retain(|&earlier| earlier != event);
+        self.events.push(event);
+    }
+}
+
+impl Station {
+    pub(crate) fn notice_milestones(&mut self) {
+        let is_fully_balanced = Service::ALL.into_iter().all(|service| {
+            self.online_service(service)
+                .is_some_and(|running| self.needs_met(running).efficiency() >= 1.0)
+        });
+        if is_fully_balanced {
+            self.log.record_once(Event::FirstFullBalance);
+        }
+        if self.headcount >= tuning::CREW_MILESTONE {
+            self.log.record_once(Event::CrewMilestone);
+        }
+    }
+
+    /// The log as text, newest first.
+    pub(crate) fn log_lines(&self) -> Vec<String> {
+        let events = self.log.events.iter().rev();
+        events.map(|&event| self.describe(event)).collect()
+    }
+
+    fn describe(&self, event: Event) -> String {
+        match event {
+            Event::Arrived => return self.arrived(),
+            Event::CrewMilestone => {
+                return format!(
+                    "{} crew aboard. I have started a complaints list. It is already full.",
+                    tuning::CREW_MILESTONE
+                )
+            }
+            Event::Woke => {
+                "Power-up complete. I appear to be a space station. This explains the view."
+            }
+            Event::FoundCrew => {
+                "My crew are on emergency reserves. They seem glad one of us is awake."
+            }
+            Event::Offered(service) => offered(service),
+            Event::BroughtOnline(service) => brought_online(service),
+            Event::FirstFullBalance => {
+                "First full balance: every service at 100%. I suspected the gauges. They are fine."
+            }
+            Event::ShortageStarted(shortage) => shortage_started(shortage),
+            Event::ShortageCleared(shortage) => shortage_cleared(shortage),
+            Event::Upgraded(part) => self.upgraded(part),
+        }
+        .to_string()
+    }
+
+    /// Only arrivals change the headcount, so this always describes the latest one.
+    fn arrived(&self) -> String {
+        let wordings = [
+            "I have told the newest that the noise is normal. It is, now.",
+            "The newest asked who is in charge. I said hello.",
+            "The newest would like something to do. I am coming to that.",
+            "The newest has had the tour. It is mostly corridor.",
+        ];
+        let wording = wordings[(self.headcount % wordings.len() as u64) as usize];
+        format!("{} aboard. {wording}", self.headcount)
+    }
+
+    /// The wording alternates with the part's level, which only an upgrade changes.
+    fn upgraded(&self, part: Part) -> &'static str {
+        let level = self.level(part).unwrap_or(tuning::STARTING_LEVEL);
+        let wordings = match part {
+            Part::Reactor => [
+                "The reactor has been upgraded. Its hum is lower now. I have decided to find it soothing.",
+                "The reactor has been upgraded. More power, and more heat to go with it.",
+            ],
+            Part::Service(Service::Fabrication) => [
+                "Fabrication has been upgraded. Its first product was a longer list of requirements.",
+                "Fabrication has been upgraded. It can make more, once it has been given more.",
+            ],
+            Part::Service(Service::Cooling) => [
+                "Cooling has been upgraded. It now wants more power, in order to give me more power.",
+                "Cooling has been upgraded. The reactor has been told not to take it personally.",
+            ],
+            Part::Service(Service::LifeSupport) => [
+                "Life support has been upgraded. It can make room for more crew, and more opinions.",
+                "Life support has been upgraded. More air, and more crew needed to keep it moving.",
+            ],
+        };
+        wordings[(level % wordings.len() as u64) as usize]
+    }
+}
+
+fn offered(service: Service) -> &'static str {
+    match service {
+        Service::Fabrication => "I have found Fabrication. The rest of me is not answering yet.",
+        Service::Cooling => "I have found Cooling. The reactor and I are both relieved.",
+        Service::LifeSupport => "I have found Life support. I will not mention how long that took.",
+    }
+}
+
+fn brought_online(service: Service) -> &'static str {
+    match service {
+        Service::Fabrication => {
+            "Fabrication is online. It has asked for crew, and not for my opinion."
+        }
+        Service::Cooling => "Cooling is online. The reactor may now try harder.",
+        Service::LifeSupport => {
+            "Life support is online. The emergency reserves would like to know when it starts."
+        }
+    }
+}
+
+fn shortage_started(shortage: Shortage) -> &'static str {
+    match shortage {
+        Shortage::Power => {
+            "I am short of power. The reactor is being asked for more than it gives."
+        }
+        Shortage::Crew => "I need more crew than I have. I have counted twice.",
+        Shortage::Room => "I have more crew than room. They are working slowly and standing close.",
+    }
+}
+
+fn shortage_cleared(shortage: Shortage) -> &'static str {
+    match shortage {
+        Shortage::Power => "There is enough power again. I had been trying not to dim the lights.",
+        Shortage::Crew => "I have enough crew for every service now. Where they stand is up to me.",
+        Shortage::Room => "There is room for everyone again. Elbows have resumed normal use.",
+    }
+}

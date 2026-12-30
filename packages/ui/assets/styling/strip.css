@@ -1,0 +1,26 @@
+.strip {
+    grid-area: strip;
+    display: grid;
+    grid-template-columns: 200px 290px 172px 108px minmax(0, 1fr);
+    column-gap: clamp(20px, 2.2vw, 40px);
+    min-height: 132px;
+    padding-top: 11px;
+    border-top: 1.5px solid var(--text);
+    font-size: 13px;
+}
+
+.strip-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.strip-figure {
+    font: 600 31px/1.1 var(--font-display);
+    font-stretch: 90%;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+
+.strip .action-button {
+    margin-top: 6px;
+}

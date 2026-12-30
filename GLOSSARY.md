@@ -9,19 +9,46 @@ A space station with its own power, services and crew. The player is the station
 _Avoid_: Base, outpost, commander
 
 **Power**:
-The shared supply that every service draws on. It is not itself a service.
+The shared supply that every service draws on, measured as a rate rather than an amount: what goes unused is not kept. It is not itself a service.
 _Avoid_: Energy, electricity
+
+**Reactor**:
+The source of a station's power. It is not a service, and its output is held back when cooling falls short.
+_Avoid_: Generator, power plant
+
+**Materials**:
+The stockpiled resource, produced by fabrication, that a station spends to grow.
+_Avoid_: Money, credits, currency, resources
 
 **Service**:
 A station function that consumes power and other inputs to provide something the station needs, such as life support, cooling, fabrication or docking.
 _Avoid_: System, module, building
 
+**Cooling**:
+The service that carries heat away from the reactor so it can reach full output.
+
+**Life support**:
+The service that provides room for crew.
+_Avoid_: Housing, habitat
+
+**Fabrication**:
+The service that produces materials.
+_Avoid_: Factory, mining, production
+
 **Crew**:
 The people aboard a station, counted as a headcount rather than as individuals. They staff services and depend on them.
 _Avoid_: Population, workers, colonists
 
+**Efficiency**:
+How fully a service is running, set by whichever of its needs is worst met.
+_Avoid_: Productivity, uptime
+
+**Upgrade**:
+A permanent, repeatable increase in what one part of a station can do, paid for in materials. It also raises what that part needs from the rest of the station.
+_Avoid_: Research, tech, build
+
 **Balance**:
-The degree to which a station's power, services and crew meet each other's needs. Poor balance makes a station inefficient but never causes loss.
+The degree to which a station's power, services and crew meet each other's needs, expressed as the average efficiency of the services that are online. Poor balance makes a station inefficient but never causes loss.
 
 **Launch**:
 The creation of a new station by an existing one, and the culmination of a station's growth.

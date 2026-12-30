@@ -1,0 +1,37 @@
+.headline {
+    grid-area: headline;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 40px;
+    padding-bottom: 14px;
+}
+
+.headline-text {
+    min-height: 2.24em; /* Two lines, so that a change of wording never moves the controls below. */
+    font: 560 clamp(27px, 2.5vw, 37px)/1.12 var(--font-display);
+    font-stretch: 104%;
+    letter-spacing: -0.015em;
+}
+
+.headline-station {
+    position: relative; /* The settings panel opens below it. */
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    /* Even a name that takes three lines stays within the headline's two. */
+    align-self: flex-start;
+    padding-top: 5px;
+    justify-content: flex-end;
+    gap: 14px;
+    max-width: 372px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.headline-station h1 {
+    min-width: 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-align: right;
+}

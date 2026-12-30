@@ -1,0 +1,22 @@
+/* It borrows the corner kept free for a fourth service. */
+.fast-forward {
+    grid-area: lower-right;
+    display: flex;
+    align-items: center;
+    align-self: end;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-bottom: 12px;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.fast-forward-button {
+    padding: 4px 10px;
+    border: 1.5px dashed var(--control-border);
+    border-radius: 14px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}

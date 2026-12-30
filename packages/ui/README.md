@@ -1,15 +1,17 @@
 # UI
 
-This crate contains all shared components for the workspace. This is a great place to place any UI you would like to use in multiple platforms like a common `Button` or `Navbar` component.
+The game screen shared by every platform. Keep its dependencies platform-neutral.
 
-```
-ui/
-├─ src/
-│  ├─ lib.rs # The entrypoint for the ui crate
-│  ├─ hero.rs # The Hero component that will be used in every platform
-│  ├─ navbar.rs # The Navbar component that will be used in the layout of every platform's router
-```
-
-## Dependencies
-
-Since this crate is shared between multiple platforms, it should not pull in any platform specific dependencies. For example, if you want to use the `web_sys` crate in the web build of your app, you should not add it to this crate. Instead, you should add platform specific dependencies to the [web](../web/Cargo.toml), [desktop](../desktop/Cargo.toml), or [mobile](../mobile/Cargo.toml) crates.
+- `src/screen.rs` places the regions: the headline, a block per service, the central shape and the bottom strip.
+- `src/game_state.rs` holds the station and shares it. Components read `use_game().view()` and send player actions with `apply`; the rules are in `packages/game`.
+- `src/live_station.rs` is the station itself, shared between the interface and saving.
+- `src/clock.rs` is how each platform crate tells the game how much time has passed.
+- `src/shape.rs` works out the central shape's outline from the balance. All easing and drifting is CSS, in `shape.css`, so it runs no code while nothing changes.
+- `src/saving.rs` resumes the station and saves it through the storage each platform crate supplies. Each platform runs the saves itself, so they carry on while Dioxus is stalled. The copy of the game opened last has the save, and any other stops saving.
+- `src/settings.rs` is the panel for the station's name, the appearance and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.
+- `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
+- `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.
+- Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
+- `src/format.rs` writes quantities with their units.
+- `assets/styling/theme.css` defines the color tokens and fonts.
+- `assets/fonts/` holds Anybody and Instrument Sans, complete variable fonts from [Google Fonts](https://github.com/google/fonts) compressed to WOFF2, with their licenses. The folder is bundled whole so the licenses ship with the app.

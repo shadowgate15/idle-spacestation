@@ -1,7 +1,26 @@
 //! This crate contains all shared UI for the workspace.
 
-mod hero;
-pub use hero::Hero;
+mod action_button;
+mod appearance;
+mod clock;
+mod crew_control;
+#[cfg(debug_assertions)]
+mod fast_forward;
+mod format;
+mod game_state;
+mod headline;
+mod live_station;
+mod notice;
+mod power_control;
+mod saving;
+mod screen;
+mod service_block;
+mod settings;
+mod shape;
+mod status_line;
+mod strip;
+mod upgrade_button;
 
-mod navbar;
-pub use navbar::Navbar;
+pub use clock::{use_clock_provider, Clock, Stopwatch};
+pub use saving::{use_storage_provider, Storage, StorageError, StorageKey};
+pub use screen::GameScreen;

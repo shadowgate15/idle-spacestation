@@ -1,0 +1,52 @@
+.service-block.upper-left {
+    grid-area: upper-left;
+}
+
+.service-block.lower-left {
+    grid-area: lower-left;
+    align-self: end;
+    padding-bottom: 14px;
+}
+
+.service-block.upper-right {
+    grid-area: upper-right;
+}
+
+.service-name {
+    font: 700 42px/1 var(--font-display);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    transition: font-stretch 1s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .service-name {
+        transition: none;
+    }
+}
+
+.service-offer {
+    margin: 6px 0 4px;
+    font-size: 15px;
+}
+
+.service-state {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.service-level {
+    color: var(--text-muted);
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.service-needs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 8px 0 6px;
+    font-size: 13px;
+}

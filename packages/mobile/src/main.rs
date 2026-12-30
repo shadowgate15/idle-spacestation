@@ -1,21 +1,10 @@
+mod clock;
+mod storage;
+
+use clock::MobileClock;
 use dioxus::prelude::*;
-
-use ui::Navbar;
-use views::{Blog, Home};
-
-mod views;
-
-#[derive(Debug, Clone, Routable, PartialEq)]
-#[rustfmt::skip]
-enum Route {
-    #[layout(MobileNavbar)]
-    #[route("/")]
-    Home {},
-    #[route("/blog/:id")]
-    Blog { id: i32 },
-}
-
-const MAIN_CSS: Asset = asset!("/assets/main.css");
+use storage::MobileStorage;
+use ui::{use_clock_provider, use_storage_provider, GameScreen};
 
 fn main() {
     dioxus::launch(App);
@@ -23,26 +12,10 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-    // Build cool things ✌️
+    use_clock_provider(MobileClock::start);
+    use_storage_provider(MobileStorage);
 
     rsx! {
-        // Global app resources
-        document::Stylesheet { href: MAIN_CSS }
-
-        Router::<Route> {}
-    }
-}
-
-/// A mobile-specific Router around the shared `Navbar` component
-/// which allows us to use the mobile-specific `Route` enum.
-#[component]
-fn MobileNavbar() -> Element {
-    rsx! {
-        Navbar {
-            Link { to: Route::Home {}, "Home" }
-            Link { to: Route::Blog { id: 1 }, "Blog" }
-        }
-
-        Outlet::<Route> {}
+        GameScreen {}
     }
 }

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "packages/game",
     "packages/ui",
     "packages/web",
     "packages/desktop",
@@ -11,5 +12,10 @@ members = [
 dioxus = { version = "=0.7.10" }
 
 # workspace
+game = { path = "packages/game" }
 ui = { path = "packages/ui" }
 
+
+# The recovery tests play hundreds of stations for hours each, which takes minutes unoptimized.
+[profile.dev.package.game]
+opt-level = 2
