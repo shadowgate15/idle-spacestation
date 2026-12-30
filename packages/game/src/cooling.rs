@@ -14,9 +14,10 @@ pub enum ReactorCooling {
 }
 
 impl Station {
-    /// Whether the station needs more power than the reactor gives without cooling.
+    /// Whether the station needs more power than the reactor gives without cooling. Limits don't
+    /// count: they hide the need rather than meet it.
     pub(crate) fn needs_cooling(&self) -> bool {
-        self.power_wanted() > tuning::reactor_minimum_output(self.reactor.level)
+        self.power_needed() > tuning::reactor_minimum_output(self.reactor.level)
     }
 
     pub(crate) fn reactor_cooling(&self) -> ReactorCooling {

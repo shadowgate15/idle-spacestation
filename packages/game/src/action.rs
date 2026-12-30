@@ -2,10 +2,10 @@
 
 use std::{error::Error, fmt};
 
-use crate::{service::Service, station::Station, upgrade::Part};
+use crate::{power::PowerLimit, service::Service, station::Station, tuning, upgrade::Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Action {
+pub enum Action<'a> {
     BringOnline {
         service: Service,
     },
@@ -19,9 +19,18 @@ pub enum Action {
         service: Service,
         count: u64,
     },
+    /// Sets the most power an online service may draw.
+    LimitPower {
+        service: Service,
+        limit: PowerLimit,
+    },
     /// Raises the reactor or an online service by one level.
     Upgrade {
         part: Part,
+    },
+    /// Gives the station another name, ignoring any space around it.
+    Rename {
+        name: &'a str,
     },
 }
 
@@ -36,6 +45,8 @@ pub enum Refusal {
     NobodyUnassigned,
     NobodyAssigned,
     Unaffordable,
+    NameBlank,
+    NameTooLong,
 }
 
 impl fmt::Display for Refusal {
@@ -48,6 +59,14 @@ impl fmt::Display for Refusal {
             Refusal::NobodyUnassigned => "There are no unassigned crew.",
             Refusal::NobodyAssigned => "It has no crew to remove.",
             Refusal::Unaffordable => "It costs more than there is.",
+            Refusal::NameBlank => "It can't be blank.",
+            Refusal::NameTooLong => {
+                return write!(
+                    f,
+                    "It can't be longer than {} characters.",
+                    tuning::LONGEST_NAME
+                )
+            }
         })
     }
 }
@@ -61,7 +80,9 @@ impl Station {
             Action::BringOnline { service } => self.bring_online(service),
             Action::AssignCrew { service, count } => self.assign_crew(service, count),
             Action::RemoveCrew { service, count } => self.remove_crew(service, count),
+            Action::LimitPower { service, limit } => self.limit_power(service, limit),
             Action::Upgrade { part } => self.upgrade(part),
+            Action::Rename { name } => self.rename(name),
         }?;
         self.offer_services();
         Ok(())

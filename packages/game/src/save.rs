@@ -13,7 +13,7 @@ use crate::{
 
 /// Which saves this build can read. Raise it whenever a save written by an earlier build no longer
 /// loads, so that the player is told the save is from another version and not that it is damaged.
-const VERSION: u64 = 1;
+const VERSION: u64 = 3;
 
 /// Levels and headcount rise one at a time, so play never gets near this. Up to here they are
 /// exact as `f64`, and arithmetic on them can't overflow.
@@ -89,9 +89,11 @@ impl Station {
 impl Station {
     fn is_possible(&self) -> bool {
         let Self {
+            // No rule depends on it, so any text will do.
             name: _,
             reactor,
             headcount,
+            next_arrival_in,
             materials,
             services,
             pending_time,
@@ -104,6 +106,7 @@ impl Station {
         reactor.is_possible()
             // Nobody dies or leaves.
             && (tuning::STARTING_CREW..=HIGHEST_COUNT).contains(headcount)
+            && *next_arrival_in <= tuning::ARRIVAL_INTERVAL
             && crew_at_work.is_some_and(|at_work| at_work <= *headcount)
             && (0.0..=f64::MAX).contains(materials)
             && services.contains_key(&Service::Fabrication)
@@ -137,9 +140,12 @@ impl ServiceState {
     fn is_possible(&self, service: Service) -> bool {
         match self {
             Self::Offered => true,
-            Self::Online(OnlineService { level, crew }) => {
-                is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level)
-            }
+            Self::Online(OnlineService {
+                level,
+                crew,
+                // Only a limit the player can choose can be read.
+                power_limit: _,
+            }) => is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level),
         }
     }
 

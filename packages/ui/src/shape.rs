@@ -1,7 +1,7 @@
 use std::f64::consts::PI;
 
 use dioxus::prelude::*;
-use game::{BalanceView, Cause, Service, ServiceCondition, Status, View};
+use game::{BalanceView, Service, ServiceCondition, Status, View};
 
 use crate::format;
 use crate::game_state::use_game;
@@ -168,7 +168,8 @@ struct Figure {
 struct Running {
     efficiency: f64,
     status: Status,
-    cause: Option<Cause>,
+    /// Its worst-met need in words, or `None` when every need is met.
+    need: Option<&'static str>,
 }
 
 impl Figure {
@@ -179,7 +180,9 @@ impl Figure {
                 ServiceCondition::Online(operation) => Some(Running {
                     efficiency: operation.efficiency,
                     status: operation.status,
-                    cause: operation.cause,
+                    need: operation
+                        .cause
+                        .map(|cause| describe(Some(cause), operation.crew >= view.crew_needed)),
                 }),
             };
             (view.service, running)
@@ -266,7 +269,7 @@ impl Figure {
         };
         let dents: Vec<String> = self
             .online()
-            .filter(|(_, running)| running.cause.is_some())
+            .filter(|(_, running)| running.need.is_some())
             .map(|(service, running)| {
                 format!(
                     "{}, at {}",
@@ -295,8 +298,10 @@ fn label(service: Service, running: Option<&Running>) -> String {
     let name = service.name();
     match running {
         None => format!("{name}, offline"),
-        Some(Running { cause: None, .. }) => name.into(),
-        Some(Running { cause, .. }) => format!("{name} {}", describe(*cause)),
+        Some(Running { need: None, .. }) => name.into(),
+        Some(Running {
+            need: Some(need), ..
+        }) => format!("{name}: {need}"),
     }
 }
 

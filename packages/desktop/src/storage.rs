@@ -60,5 +60,6 @@ fn folder() -> Result<PathBuf, StorageError> {
 fn file_name(key: StorageKey) -> &'static str {
     match key {
         StorageKey::Station => "station.json",
+        StorageKey::Appearance => "appearance.txt",
     }
 }

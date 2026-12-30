@@ -44,6 +44,7 @@ impl Storage for WebStorage {
 fn name(key: StorageKey) -> &'static str {
     match key {
         StorageKey::Station => "idle-spacestation.station",
+        StorageKey::Appearance => "idle-spacestation.appearance",
     }
 }
 

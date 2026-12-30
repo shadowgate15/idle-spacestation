@@ -73,7 +73,7 @@
 }
 
 /* Echoes of the outline that drift outward and fade at both ends. They move about a pixel a
-   second, so ten steps a second look smooth and cost far less than drawing every frame. */
+   second, so five steps a second look smooth and cost far less than drawing every frame. */
 .shape-contour {
     --progress: calc((var(--index) + 0.5) / var(--count));
     --drift: 56s;
@@ -84,8 +84,8 @@
     transform: scale(calc(0.7 + 0.3 * var(--progress)));
     transition: clip-path var(--change);
     animation:
-        shape-drift var(--drift) steps(560) var(--started) infinite,
-        shape-fade calc(var(--drift) / 2) steps(280) var(--started) infinite alternate;
+        shape-drift var(--drift) steps(280) var(--started) infinite,
+        shape-fade calc(var(--drift) / 2) steps(140) var(--started) infinite alternate;
 }
 
 @keyframes shape-drift {
