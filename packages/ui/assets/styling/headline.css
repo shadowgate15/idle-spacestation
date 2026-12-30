@@ -1,0 +1,20 @@
+.headline {
+    grid-area: headline;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 40px;
+    padding-bottom: 34px;
+}
+
+.headline-text {
+    font: 560 clamp(27px, 2.5vw, 37px)/1.12 var(--font-display);
+    font-stretch: 104%;
+    letter-spacing: -0.015em;
+}
+
+.headline-station {
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+}

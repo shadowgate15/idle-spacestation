@@ -7,13 +7,13 @@ The `dioxus` crate and the `dx` CLI are pinned separately, in `Cargo.toml` and `
 ## Where code goes
 
 - **`packages/ui`**: components used by more than one platform. Keep its dependencies platform-neutral.
-- **`packages/{web,desktop,mobile}`**: each platform's entry point, `Route` enum, views, assets and platform-specific dependencies.
+- **`packages/{web,desktop,mobile}`**: each platform's entry point and platform-specific dependencies. They all open `ui`'s `GameScreen`.
 
 ## RSX
 
 - **Loops**: write `for` loops directly in `rsx!` rather than `.map()` iterators.
-- **Navigation**: use `Link { to: Route::Home {}, "Home" }` for in-app links. `ui` has no `Route`, so its components take links as `children` (see `Navbar`).
-- **Stylesheets**: load CSS with `document::Stylesheet { href: MAIN_CSS }`.
+- **Stylesheets**: each component loads its own file from `packages/ui/assets/styling` with `document::Stylesheet { href: HEADLINE_CSS }`. Load order isn't guaranteed, so don't rely on one file overriding another.
+- **Colors**: use the tokens in `theme.css`, the only place colors are defined. `dx` compiles its `light-dark()` into variables set beside each `color-scheme` rule, so set `color-scheme` in a stylesheet, never in an inline style.
 - **Assets**: `asset!("/assets/...")` paths resolve from the crate's own root, not the workspace root.
 
 ## Reactive props

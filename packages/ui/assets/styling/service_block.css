@@ -1,0 +1,25 @@
+.service-block.upper-left {
+    grid-area: upper-left;
+}
+
+.service-block.lower-left {
+    grid-area: lower-left;
+    align-self: end;
+    padding-bottom: 14px;
+}
+
+.service-block.upper-right {
+    grid-area: upper-right;
+}
+
+.service-name {
+    font: 700 42px/1 var(--font-display);
+    font-stretch: 58%;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+
+.service-state {
+    margin-top: 6px;
+    font-size: 15px;
+}
