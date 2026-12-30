@@ -1,0 +1,247 @@
+//! Whatever the player does, the station can always be brought back.
+
+mod common;
+
+use std::time::Duration;
+
+use game::{Action, Part, ReactorCooling, Service, ServiceCondition, Station};
+
+use common::{
+    bring_online, new_station, next_upgrade, operation, save_up_for, settle, staff, upgrade,
+};
+
+const COOLING: Service = Service::Cooling;
+const FABRICATION: Service = Service::Fabrication;
+const LIFE_SUPPORT: Service = Service::LifeSupport;
+const SERVICES: [Service; 3] = [FABRICATION, COOLING, LIFE_SUPPORT];
+const PARTS: [Part; 4] = [
+    Part::Reactor,
+    Part::Service(FABRICATION),
+    Part::Service(COOLING),
+    Part::Service(LIFE_SUPPORT),
+];
+
+const MINUTE: Duration = Duration::from_secs(60);
+/// A first run takes several days of station time, so losing up to one is a setback, not an end.
+const A_DAY: Duration = Duration::from_secs(24 * 3_600);
+const EVERYONE: u64 = u64::MAX;
+
+fn is_online(station: &Station, service: Service) -> bool {
+    matches!(
+        station.view().service(service).map(|view| &view.condition),
+        Some(ServiceCondition::Online(_))
+    )
+}
+
+/// All three services are online and running fully, with room for everyone aboard.
+fn is_thriving(station: &Station) -> bool {
+    SERVICES
+        .into_iter()
+        .all(|service| is_online(station, service) && operation(station, service).efficiency == 1.0)
+        && station.view().crew.effectiveness == 1.0
+}
+
+/// A way of playing that a player could follow from anywhere, by reading the screen: help
+/// whatever is short, and otherwise make the Materials for the upgrade that would help. It
+/// returns how long it took until the station was thriving, or `None` if that took too long.
+fn recover(station: &mut Station, patience: Duration) -> Option<Duration> {
+    let mut taken = Duration::ZERO;
+    let mut wait = |station: &mut Station, time: Duration| {
+        station.advance(time);
+        taken += time;
+        taken <= patience
+    };
+    loop {
+        for service in SERVICES {
+            _ = bring_online(station, service);
+        }
+
+        // Room first, then power, then Materials.
+        let needs_first = [LIFE_SUPPORT, COOLING, FABRICATION];
+        staff(station, &needs_first.map(|service| (service, EVERYONE)));
+        if !wait(station, MINUTE / 2) {
+            return None;
+        }
+        while !is_thriving(station) && station.view().crew.next_arrival.is_some() {
+            if !wait(station, MINUTE / 2) {
+                return None;
+            }
+            staff(station, &needs_first.map(|service| (service, EVERYONE)));
+        }
+        if is_thriving(station) {
+            return Some(taken);
+        }
+
+        let view = station.view();
+        let helpful = if !is_online(station, LIFE_SUPPORT) {
+            // Growth is what brings the next service within reach.
+            Part::Service(FABRICATION)
+        } else if view.power.shortfall == 0.0 {
+            Part::Service(LIFE_SUPPORT)
+        } else if view.reactor.cooling == ReactorCooling::HoldingBack
+            && operation(station, COOLING).efficiency > 0.5
+        {
+            Part::Service(COOLING)
+        } else {
+            Part::Reactor
+        };
+
+        let ways_to_work = [
+            needs_first,
+            [FABRICATION, COOLING, LIFE_SUPPORT],
+            [FABRICATION, LIFE_SUPPORT, COOLING],
+            [COOLING, FABRICATION, LIFE_SUPPORT],
+        ]
+        .map(|order| {
+            let mut tried = station.clone();
+            staff(&mut tried, &order.map(|service| (service, EVERYONE)));
+            settle(&mut tried);
+            (tried.view().materials.rate, order)
+        });
+        let best = ways_to_work
+            .into_iter()
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .unwrap()
+            .1;
+        staff(station, &best.map(|service| (service, EVERYONE)));
+        while !next_upgrade(station, helpful).missing.is_empty() {
+            if !wait(station, MINUTE / 2) {
+                return None;
+            }
+        }
+        upgrade(station, helpful).unwrap();
+    }
+}
+
+/// Repeatable choices, so that a failure can be reproduced from its seed.
+struct Choices(u64);
+
+impl Choices {
+    /// A number below `count`, by xorshift.
+    fn below(&mut self, count: u64) -> u64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 16) % count
+    }
+
+    fn one_of<T: Copy>(&mut self, options: &[T]) -> T {
+        options[self.below(options.len() as u64) as usize]
+    }
+}
+
+/// Plays on carelessly: any action at any time, with a taste for upgrading `favorite`.
+fn play_carelessly(station: &mut Station, seed: u64, favorite: Option<Part>) {
+    // Spreads neighboring seeds apart, and is never 0, which xorshift can't leave.
+    let mut choices = Choices(seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1);
+    for _ in 0..choices.below(150) {
+        let service = choices.one_of(&SERVICES);
+        let count = choices.one_of(&[1, 1, 2, 10]);
+        let part = match favorite {
+            Some(part) if choices.below(4) > 0 => part,
+            _ => choices.one_of(&PARTS),
+        };
+        // Refusals are part of careless play.
+        _ = station.apply(match choices.below(8) {
+            0 => Action::BringOnline { service },
+            1..=3 => Action::AssignCrew { service, count },
+            4 => Action::RemoveCrew { service, count },
+            _ => Action::Upgrade { part },
+        });
+        station.advance(Duration::from_secs(choices.one_of(&[0, 0, 1, 10, 60, 300])));
+    }
+}
+
+/// A station played well until every part has reached `level`.
+fn grown_to(level: u64) -> Station {
+    let mut station = new_station();
+    recover(&mut station, A_DAY).unwrap();
+    for part in PARTS.into_iter().cycle() {
+        let level_of = |part| match part {
+            Part::Reactor => station.view().reactor.level,
+            Part::Service(service) => operation(&station, service).level,
+        };
+        if PARTS.into_iter().all(|part| level_of(part) >= level) {
+            break;
+        }
+        if level_of(part) < level {
+            save_up_for(&mut station, part);
+            upgrade(&mut station, part).unwrap();
+            recover(&mut station, A_DAY).unwrap();
+        }
+    }
+    station
+}
+
+/// How bad things got across a search, so that a search which never meets trouble fails.
+#[derive(Default)]
+struct Trouble {
+    starved_of_power: u32,
+    far_too_little_room: u32,
+    both: u32,
+}
+
+impl Trouble {
+    fn note(&mut self, station: &Station) {
+        let view = station.view();
+        let starved = view.power.generated < view.power.wanted / 3.0;
+        let crowded = view.crew.effectiveness < 0.5;
+        self.starved_of_power += u32::from(starved);
+        self.far_too_little_room += u32::from(crowded);
+        self.both += u32::from(starved && crowded);
+    }
+}
+
+/// Plays carelessly from `start` in many ways, and brings the station back from each.
+fn search_from(start: &Station) -> Trouble {
+    let favorites = [None].into_iter().chain(PARTS.map(Some));
+    let mut trouble = Trouble::default();
+    for favorite in favorites {
+        for seed in 0..60 {
+            let mut station = start.clone();
+            play_carelessly(&mut station, seed, favorite);
+            trouble.note(&station);
+            let left = station.view();
+
+            let taken = recover(&mut station, A_DAY);
+
+            assert!(
+                taken.is_some(),
+                "no recovery from seed {seed}, favoring {favorite:?}: {left:#?}"
+            );
+        }
+    }
+    trouble
+}
+
+#[test]
+fn careless_play_from_the_start_never_leaves_a_station_unable_to_recover() {
+    let trouble = search_from(&new_station());
+
+    assert!(trouble.starved_of_power > 0);
+}
+
+#[test]
+fn careless_play_with_a_small_crew_never_leaves_a_station_unable_to_recover() {
+    let trouble = search_from(&grown_to(2));
+
+    assert!(trouble.starved_of_power > 0);
+    assert!(trouble.far_too_little_room > 0);
+}
+
+#[test]
+fn careless_play_with_a_larger_crew_never_leaves_a_station_unable_to_recover() {
+    let trouble = search_from(&grown_to(6));
+
+    assert!(trouble.far_too_little_room > 0);
+    assert!(trouble.both > 0);
+}
+
+#[test]
+fn a_new_station_can_reach_all_three_services() {
+    let mut station = new_station();
+    let taken = recover(&mut station, A_DAY).unwrap();
+
+    assert!(taken <= Duration::from_secs(1_800), "it took {taken:?}");
+    assert!(station.view().crew.headcount > 2);
+}
