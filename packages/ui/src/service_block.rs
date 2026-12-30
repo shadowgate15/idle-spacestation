@@ -1,34 +1,94 @@
 use dioxus::prelude::*;
+use game::{Action, Cause, Operation, Service, ServiceCondition};
+
+use crate::action_button::ActionButton;
+use crate::crew_control::CrewControl;
+use crate::format;
+use crate::game_state::use_game;
+use crate::status_line::StatusLine;
 
 const SERVICE_BLOCK_CSS: Asset = asset!("/assets/styling/service_block.css");
 
 /// A service's fixed corner of the screen. The lower right is kept free for a fourth service.
-#[derive(Clone, Copy, PartialEq)]
-pub enum Place {
-    UpperLeft,
-    LowerLeft,
-    UpperRight,
-}
-
-impl Place {
-    fn class(self) -> &'static str {
-        match self {
-            Place::UpperLeft => "upper-left",
-            Place::LowerLeft => "lower-left",
-            Place::UpperRight => "upper-right",
-        }
+fn place(service: Service) -> &'static str {
+    match service {
+        Service::Cooling => "upper-left",
+        Service::Fabrication => "lower-left",
+        Service::LifeSupport => "upper-right",
     }
 }
 
-/// One service's name, state and controls.
+fn purpose(service: Service) -> &'static str {
+    match service {
+        Service::Cooling => "Lets the reactor reach full output.",
+        Service::Fabrication => "Makes Materials.",
+        Service::LifeSupport => "Makes room for crew.",
+    }
+}
+
+fn describe(cause: Option<Cause>) -> &'static str {
+    match cause {
+        None => "all needs met",
+        Some(Cause::Power) => "needs power",
+        Some(Cause::Crew) => "needs crew",
+        Some(Cause::PowerAndCrew) => "needs power and crew",
+    }
+}
+
+/// One service's name, state and controls. It shows nothing until the service is offered.
 #[component]
-pub fn ServiceBlock(name: String, place: Place) -> Element {
+pub fn ServiceBlock(service: Service) -> Element {
+    let game = use_game();
+    let mut just_brought_online = use_signal(|| false);
+
+    let view = game.view();
+    let Some(service_view) = view.service(service) else {
+        return rsx! {};
+    };
+    let power_needed = format::power(service_view.power_needed);
+    let crew_needed = service_view.crew_needed;
+
     rsx! {
         document::Stylesheet { href: SERVICE_BLOCK_CSS }
 
-        section { class: "service-block {place.class()}",
-            h2 { class: "service-name", "{name}" }
-            p { class: "service-state", "Offline" }
+        section { class: "service-block {place(service)}",
+            h2 { class: "service-name", "{service.name()}" }
+            match &service_view.condition {
+                ServiceCondition::Offered => rsx! {
+                    p { class: "service-offer", "Offline. {purpose(service)}" }
+                    ActionButton {
+                        onclick: move |_| {
+                            just_brought_online.set(game.apply(Action::BringOnline { service }).is_ok());
+                        },
+                        span { class: "action-button-line",
+                            span { "Bring {service.name()} online" }
+                            span { "Free" }
+                        }
+                        span { class: "action-button-line",
+                            span { "Needs {power_needed}, {crew_needed} crew" }
+                        }
+                    }
+                },
+                ServiceCondition::Online(
+                    Operation { crew, power_drawn, efficiency, cause, status },
+                ) => {
+                    rsx! {
+                        StatusLine { status: *status, ", {format::percent(*efficiency)}: {describe(*cause)}" }
+                        div { class: "service-needs",
+                            CrewControl {
+                                service,
+                                crew: *crew,
+                                crew_needed,
+                                autofocus: just_brought_online(),
+                            }
+                            p {
+                                "Power "
+                                strong { "{format::power(*power_drawn)} of {power_needed}" }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

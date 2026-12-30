@@ -1,0 +1,29 @@
+.action-button {
+    display: block;
+    width: 100%;
+    padding: 8px 18px 9px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--action);
+    color: var(--on-action);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.36;
+    text-align: left;
+    cursor: pointer;
+}
+
+.action-button:hover {
+    background: var(--action-hover);
+}
+
+.action-button-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.action-button-line:first-child {
+    font-size: 14px;
+    font-weight: 650;
+}

@@ -19,7 +19,15 @@
     white-space: nowrap;
 }
 
-.service-state {
-    margin-top: 6px;
+.service-offer {
+    margin: 6px 0 4px;
     font-size: 15px;
+}
+
+.service-needs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin-top: 8px;
+    font-size: 13px;
 }

@@ -1,0 +1,42 @@
+//! Everything the player can know, gathered from each part of the station.
+
+use crate::{
+    crew::CrewView,
+    materials::MaterialsView,
+    power::PowerView,
+    reactor::ReactorView,
+    service::{Service, ServiceView},
+    station::Station,
+};
+
+/// A snapshot of what the player can know about a station.
+#[derive(Clone, Debug, PartialEq)]
+pub struct View {
+    pub name: String,
+    pub reactor: ReactorView,
+    pub power: PowerView,
+    pub crew: CrewView,
+    pub materials: MaterialsView,
+    /// Only the services offered so far, in the order they are offered.
+    pub services: Vec<ServiceView>,
+}
+
+impl View {
+    /// The given service, or `None` if it hasn't been offered yet.
+    pub fn service(&self, service: Service) -> Option<&ServiceView> {
+        self.services.iter().find(|view| view.service == service)
+    }
+}
+
+impl Station {
+    pub fn view(&self) -> View {
+        View {
+            name: self.name.clone(),
+            reactor: self.reactor_view(),
+            power: self.power_view(),
+            crew: self.crew_view(),
+            materials: self.materials_view(),
+            services: self.service_views(),
+        }
+    }
+}

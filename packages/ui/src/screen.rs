@@ -1,7 +1,9 @@
 use dioxus::prelude::*;
+use game::Service;
 
+use crate::game_state::use_game_provider;
 use crate::headline::Headline;
-use crate::service_block::{Place, ServiceBlock};
+use crate::service_block::ServiceBlock;
 use crate::shape::Shape;
 use crate::strip::Strip;
 
@@ -14,6 +16,8 @@ const FONTS: Asset = asset!("/assets/fonts");
 /// The game's only screen. It places the regions; each region owns its contents and styles.
 #[component]
 pub fn GameScreen() -> Element {
+    use_game_provider();
+
     rsx! {
         Fonts {}
         document::Stylesheet { href: THEME_CSS }
@@ -21,10 +25,10 @@ pub fn GameScreen() -> Element {
 
         main { class: "screen",
             Headline {}
-            ServiceBlock { name: "Cooling", place: Place::UpperLeft }
-            ServiceBlock { name: "Fabrication", place: Place::LowerLeft }
+            ServiceBlock { service: Service::Cooling }
+            ServiceBlock { service: Service::Fabrication }
             Shape {}
-            ServiceBlock { name: "Life support", place: Place::UpperRight }
+            ServiceBlock { service: Service::LifeSupport }
             Strip {}
         }
     }

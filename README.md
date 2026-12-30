@@ -48,6 +48,7 @@ The hooks format and lint your code and check that commit messages follow [Conve
 
 ### Workspace layout
 
+- **`packages/game`**: the station's state and every rule, in plain Rust.
 - **`packages/ui`**: the shared game screen, with its styles and fonts.
 - **`packages/web`**, **`packages/desktop`**, **`packages/mobile`**: an entry point per platform that opens the shared screen, plus anything only that platform needs.
 
