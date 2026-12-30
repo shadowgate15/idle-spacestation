@@ -89,6 +89,7 @@ impl Station {
 impl Station {
     fn is_possible(&self) -> bool {
         let Self {
+            // No rule depends on it, so any text will do.
             name: _,
             reactor,
             headcount,

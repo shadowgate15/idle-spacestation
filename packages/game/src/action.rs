@@ -2,10 +2,10 @@
 
 use std::{error::Error, fmt};
 
-use crate::{service::Service, station::Station, upgrade::Part};
+use crate::{service::Service, station::Station, tuning, upgrade::Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Action {
+pub enum Action<'a> {
     BringOnline {
         service: Service,
     },
@@ -23,6 +23,10 @@ pub enum Action {
     Upgrade {
         part: Part,
     },
+    /// Gives the station another name, ignoring any space around it.
+    Rename {
+        name: &'a str,
+    },
 }
 
 /// Why an action isn't allowed. Displays as a sentence for the player, to be shown
@@ -36,6 +40,8 @@ pub enum Refusal {
     NobodyUnassigned,
     NobodyAssigned,
     Unaffordable,
+    NameBlank,
+    NameTooLong,
 }
 
 impl fmt::Display for Refusal {
@@ -48,6 +54,14 @@ impl fmt::Display for Refusal {
             Refusal::NobodyUnassigned => "There are no unassigned crew.",
             Refusal::NobodyAssigned => "It has no crew to remove.",
             Refusal::Unaffordable => "It costs more than there is.",
+            Refusal::NameBlank => "It can't be blank.",
+            Refusal::NameTooLong => {
+                return write!(
+                    f,
+                    "It can't be longer than {} characters.",
+                    tuning::LONGEST_NAME
+                )
+            }
         })
     }
 }
@@ -62,6 +76,7 @@ impl Station {
             Action::AssignCrew { service, count } => self.assign_crew(service, count),
             Action::RemoveCrew { service, count } => self.remove_crew(service, count),
             Action::Upgrade { part } => self.upgrade(part),
+            Action::Rename { name } => self.rename(name),
         }?;
         self.offer_services();
         Ok(())
