@@ -11,6 +11,11 @@ use crate::upgrade_button::UpgradeButton;
 
 const SERVICE_BLOCK_CSS: Asset = asset!("/assets/styling/service_block.css");
 
+/// How wide a service's name is drawn at no efficiency and at full efficiency, in percent of the
+/// font's normal width.
+const NARROWEST_NAME: f64 = 58.0;
+const WIDEST_NAME: f64 = 126.0;
+
 /// A service's fixed corner of the screen. The lower right is kept free for a fourth service.
 fn place(service: Service) -> &'static str {
     match service {
@@ -29,7 +34,7 @@ fn purpose(service: Service) -> &'static str {
 }
 
 /// `is_staffed` means it has all the crew it needs, so any crew shortage is a lack of room.
-fn describe(cause: Option<Cause>, is_staffed: bool) -> &'static str {
+pub(crate) fn describe(cause: Option<Cause>, is_staffed: bool) -> &'static str {
     match cause {
         None => "all needs met",
         Some(Cause::Power) => "needs power",
@@ -55,12 +60,20 @@ pub fn ServiceBlock(service: Service) -> Element {
     };
     let power_needed = format::power(service_view.power_needed);
     let crew_needed = service_view.crew_needed;
+    let efficiency = match &service_view.condition {
+        ServiceCondition::Offered => 0.0,
+        ServiceCondition::Online(operation) => operation.efficiency,
+    };
 
     rsx! {
         document::Stylesheet { href: SERVICE_BLOCK_CSS }
 
         section { class: "service-block {place(service)}",
-            h2 { class: "service-name", "{service.name()}" }
+            h2 {
+                class: "service-name",
+                font_stretch: "{NARROWEST_NAME + efficiency * (WIDEST_NAME - NARROWEST_NAME):.1}%",
+                "{service.name()}"
+            }
             match &service_view.condition {
                 ServiceCondition::Offered => rsx! {
                     p { class: "service-offer", "Offline. {purpose(service)}" }

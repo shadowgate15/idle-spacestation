@@ -1,6 +1,7 @@
 //! Everything the player can know, gathered from each part of the station.
 
 use crate::{
+    balance::BalanceView,
     crew::CrewView,
     materials::MaterialsView,
     power::PowerView,
@@ -17,6 +18,8 @@ pub struct View {
     pub power: PowerView,
     pub crew: CrewView,
     pub materials: MaterialsView,
+    /// `None` when nothing is online.
+    pub balance: Option<BalanceView>,
     /// Only the services offered so far, in the order they are offered.
     pub services: Vec<ServiceView>,
 }
@@ -36,6 +39,7 @@ impl Station {
             power: self.power_view(),
             crew: self.crew_view(),
             materials: self.materials_view(),
+            balance: self.balance_view(),
             services: self.service_views(),
         }
     }

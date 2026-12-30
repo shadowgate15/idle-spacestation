@@ -1,14 +1,32 @@
 .shape {
     grid-area: shape;
     position: relative;
+    container-type: size;
 }
 
-/* Out of flow, so the drawing fits the central area and never stretches it. */
-.shape svg {
+/* A square around the largest ring, leaving room for the labels outside it. `shape.rs` supplies
+   `--ring` and `--narrowest`, which are radii as fractions of half its width, and the outlines
+   `--body`, `--gap` and `--contour`. */
+.shape-figure {
+    --change: 1s ease-out;
+
     position: absolute;
     inset: 0;
+    width: min(100cqw - 8px, 100cqh - 48px);
+    aspect-ratio: 1;
+    margin: auto;
+    container-type: size;
+}
+
+.shape-figure > * {
+    position: absolute;
+    inset: 0;
+}
+
+.shape-figure svg {
     width: 100%;
     height: 100%;
+    overflow: visible;
 }
 
 .shape-ideal {
@@ -18,14 +36,136 @@
     stroke-dasharray: 2 7;
     stroke-linecap: round;
     vector-effect: non-scaling-stroke;
+    transform: scale(var(--ring));
+    transition: transform var(--change);
+}
+
+.shape-rays {
+    stroke: var(--text-muted);
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    /* Stops just short of the ring. */
+    transform: scale(calc(var(--ring) * 0.975));
+    transition:
+        transform var(--change),
+        stroke var(--change);
+}
+
+.shape-rays line {
+    vector-effect: non-scaling-stroke;
+}
+
+.shape-rays.badly-short {
+    stroke: var(--status-short);
+}
+
+/* Hides the inner ends of the rays, to keep them clear of the shape. */
+.shape-gap {
+    background: var(--surface);
+    clip-path: var(--gap);
+    transition: clip-path var(--change);
 }
 
 .shape-body {
-    fill: var(--self);
+    background: var(--self);
+    clip-path: var(--body);
+    transition: clip-path var(--change);
 }
 
-.shape-label {
+/* Echoes of the outline that drift outward and fade at both ends. They move about a pixel a
+   second, so five steps a second look smooth and cost far less than drawing every frame. */
+.shape-contour {
+    --progress: calc((var(--index) + 0.5) / var(--count));
+    --drift: 56s;
+    --started: calc(var(--progress) * var(--drift) * -1);
+
+    background: var(--self-line);
+    clip-path: var(--contour);
+    transform: scale(calc(0.7 + 0.3 * var(--progress)));
+    transition: clip-path var(--change);
+    animation:
+        shape-drift var(--drift) steps(280) var(--started) infinite,
+        shape-fade calc(var(--drift) / 2) steps(140) var(--started) infinite alternate;
+}
+
+@keyframes shape-drift {
+    from {
+        transform: scale(0.7);
+    }
+
+    to {
+        transform: scale(1);
+    }
+}
+
+@keyframes shape-fade {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+.shape-labels {
+    animation: shape-appear var(--change);
+}
+
+@keyframes shape-appear {
+    from {
+        opacity: 0;
+    }
+}
+
+.shape-labels path {
+    fill: none;
+}
+
+.shape-labels text {
     fill: var(--text);
-    font: 600 13px var(--font-display);
+    font-size: 13.5px;
+    font-weight: 600;
     text-anchor: middle;
+}
+
+.shape-labels .offline {
+    fill: var(--text-muted);
+}
+
+.shape-labels .badly-short {
+    fill: var(--status-short);
+}
+
+/* Sized to fit where the shape is narrowest. */
+.shape-balance {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    color: var(--on-self);
+    font-family: var(--font-display);
+    font-size: clamp(12.5px, var(--narrowest) * 50cqw * 0.15, 21px);
+    font-weight: 600;
+    line-height: 1.2;
+    transition: font-size var(--change);
+}
+
+.shape-balance-level {
+    font-size: 4.5em;
+    font-weight: 650;
+    line-height: 0.9;
+    letter-spacing: -0.04em;
+}
+
+.shape-dormant {
+    top: calc(50% + var(--ring) * 10% + 12px);
+    font: 600 17px var(--font-display);
+    text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .shape-figure * {
+        animation: none;
+        transition: none;
+    }
 }

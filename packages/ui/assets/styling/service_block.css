@@ -14,9 +14,15 @@
 
 .service-name {
     font: 700 42px/1 var(--font-display);
-    font-stretch: 58%;
     letter-spacing: -0.02em;
     white-space: nowrap;
+    transition: font-stretch 1s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .service-name {
+        transition: none;
+    }
 }
 
 .service-offer {
