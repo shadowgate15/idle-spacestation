@@ -30,5 +30,7 @@ impl Station {
         self.move_reactor_output();
         self.make_materials();
         self.receive_crew();
+        self.notice_shortages();
+        self.notice_milestones();
     }
 }

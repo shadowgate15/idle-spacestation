@@ -17,7 +17,7 @@ pub fn Headline() -> Element {
 
         header { class: "headline",
             div {
-                p { class: "headline-text", "I am awake. Fabrication is the only part I can reach." }
+                p { class: "headline-text", "{view.headline}" }
                 Notice {}
             }
             div { class: "headline-station",

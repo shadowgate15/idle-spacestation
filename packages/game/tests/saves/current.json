@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "station": {
     "name": "Long Patience",
     "reactor": { "level": 2, "output": 9.5 },
@@ -10,6 +10,8 @@
       "Fabrication": { "Online": { "level": 3, "crew": 1, "power_limit": 60 } },
       "Cooling": "Offered"
     },
-    "pending_time": { "secs": 0, "nanos": 40000000 }
+    "pending_time": { "secs": 0, "nanos": 40000000 },
+    "shortages": { "Crew": { "is_noticed": true, "changed_for": { "secs": 1, "nanos": 0 } } },
+    "log": ["Woke", { "BroughtOnline": "Fabrication" }, { "Offered": "Cooling" }]
   }
 }

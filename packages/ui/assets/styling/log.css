@@ -1,3 +1,11 @@
+/* The rest of the strip sets the height. Older lines scroll instead of making it taller. */
+.log {
+    contain: size;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--control-border) transparent;
+}
+
 .log ol {
     padding: 0;
     list-style: none;

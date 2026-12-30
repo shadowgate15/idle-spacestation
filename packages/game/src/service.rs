@@ -1,10 +1,13 @@
 //! The station's services: which exist, and how each one stands.
 
+use std::collections::btree_map::Entry;
+
 use serde::{Deserialize, Serialize};
 
 use crate::{
     action::Refusal,
     efficiency::{Cause, NeedsMet, Status},
+    log::Event,
     power::PowerLimit,
     station::Station,
     tuning,
@@ -20,6 +23,8 @@ pub enum Service {
 }
 
 impl Service {
+    pub(crate) const ALL: [Self; 3] = [Self::Fabrication, Self::Cooling, Self::LifeSupport];
+
     pub const fn name(self) -> &'static str {
         match self {
             Service::Fabrication => "Fabrication",
@@ -90,6 +95,7 @@ impl Station {
                     crew: 0,
                     power_limit: PowerLimit::FULL,
                 });
+                self.log.record(Event::BroughtOnline(service));
                 Ok(())
             }
             ServiceState::Online(_) => Err(Refusal::AlreadyOnline),
@@ -108,9 +114,10 @@ impl Station {
     }
 
     fn offer(&mut self, service: Service) {
-        self.services
-            .entry(service)
-            .or_insert(ServiceState::Offered);
+        if let Entry::Vacant(unoffered) = self.services.entry(service) {
+            unoffered.insert(ServiceState::Offered);
+            self.log.record(Event::Offered(service));
+        }
     }
 
     /// The services that are online, in the order they are offered.

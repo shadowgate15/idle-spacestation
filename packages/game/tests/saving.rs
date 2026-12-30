@@ -108,6 +108,8 @@ fn saves_already_written_by_this_version_still_load() {
         view.service(Service::Cooling).unwrap().condition,
         ServiceCondition::Offered
     );
+    assert_eq!(view.log.len(), 3);
+    assert!(view.log[0].contains("Cooling"));
 }
 
 #[test]
@@ -148,6 +150,11 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
         // It would take years to catch up on, or more time than there is.
         ("/station/pending_time/secs", json!(4_000_000_000_u64)),
         ("/station/pending_time/secs", json!(u64::MAX)),
+        // The station would already have remarked on it.
+        ("/station/shortages/Crew/changed_for/secs", json!(u64::MAX)),
+        // Something that happens again moves its line rather than adding another.
+        ("/station/log", json!(["Woke", "Woke"])),
+        ("/station/log", json!(["Exploded"])),
     ];
 
     for (field, value) in impossible {
