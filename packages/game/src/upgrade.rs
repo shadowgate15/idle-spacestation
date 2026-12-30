@@ -61,7 +61,7 @@ impl Station {
         };
         self.spend(&tuning::upgrade_cost(part, level))?;
         match part {
-            Part::Reactor => self.reactor.raise_level(),
+            Part::Reactor => self.reactor.level += 1,
             Part::Service(service) => self.online_service_mut(service)?.level += 1,
         }
         Ok(())
