@@ -8,6 +8,7 @@ use game::{Gain, Part, Refusal, Resource, Service, Station};
 
 use common::{
     assign, new_station, next_upgrade, operation, save_up_for, upgrade, with_fabrication_online,
+    with_materials,
 };
 
 const FABRICATION: Service = Service::Fabrication;
@@ -187,7 +188,7 @@ fn costs_rise_faster_than_output() {
 
 #[test]
 fn very_large_values_stay_finite_and_keep_growing() {
-    let mut station = with_fabrication_running().with_materials(1e40);
+    let mut station = with_materials(&with_fabrication_running(), 1e40);
     let figures = |station: &Station| {
         let view = station.view();
         let fabrication = view.service(FABRICATION).unwrap();
@@ -220,7 +221,7 @@ fn very_large_values_stay_finite_and_keep_growing() {
 
     // The stockpile still grows once it is worth about as much as an upgrade.
     let stock = cost(&station, Part::Reactor);
-    let mut station = station.with_materials(stock);
+    let mut station = with_materials(&station, stock);
     station.advance(Duration::from_secs(60));
     assert!(station.view().materials.stock.is_finite());
     assert!(station.view().materials.stock > stock);

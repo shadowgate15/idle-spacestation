@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "station": {
+    "name": "Long Patience",
+    "reactor": { "level": 2, "output": 9.5 },
+    "headcount": 3,
+    "materials": 41.25,
+    "services": {
+      "Fabrication": { "Online": { "level": 3, "crew": 1 } },
+      "Cooling": "Offered"
+    },
+    "pending_time": { "secs": 0, "nanos": 40000000 }
+  }
+}

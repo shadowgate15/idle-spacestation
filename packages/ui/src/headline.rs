@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 
 use crate::game_state::use_game;
+use crate::notice::Notice;
 
 const HEADLINE_CSS: Asset = asset!("/assets/styling/headline.css");
 
@@ -14,7 +15,10 @@ pub fn Headline() -> Element {
         document::Stylesheet { href: HEADLINE_CSS }
 
         header { class: "headline",
-            p { class: "headline-text", "I am awake. Fabrication is the only part I can reach." }
+            div {
+                p { class: "headline-text", "I am awake. Fabrication is the only part I can reach." }
+                Notice {}
+            }
             h1 { class: "headline-station", "{view.name}" }
         }
     }

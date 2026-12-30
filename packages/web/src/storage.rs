@@ -1,0 +1,60 @@
+use ui::{Storage, StorageError, StorageKey};
+use wasm_bindgen::{prelude::Closure, JsCast, JsValue};
+use web_sys::{EventTarget, VisibilityState};
+
+/// Keeps text in the browser's local storage.
+pub struct WebStorage;
+
+impl Storage for WebStorage {
+    fn load(&self, key: StorageKey) -> Result<Option<String>, StorageError> {
+        local_storage()?.get_item(name(key)).map_err(describe)
+    }
+
+    fn save(&self, key: StorageKey, text: &str) -> Result<(), StorageError> {
+        local_storage()?.set_item(name(key), text).map_err(describe)
+    }
+
+    /// A page isn't reliably told that it is closing, so being hidden counts as well.
+    fn on_exit(&self, save: Box<dyn Fn()>) {
+        let window = web_sys::window().expect("the game runs in a window");
+        let document = window.document().expect("a window has a document");
+
+        let save_if_leaving = Closure::<dyn Fn(web_sys::Event)>::new({
+            let document = document.clone();
+            move |event: web_sys::Event| {
+                if event.type_() == "pagehide"
+                    || document.visibility_state() == VisibilityState::Hidden
+                {
+                    save();
+                }
+            }
+        });
+        let targets: [(&EventTarget, &str); 2] =
+            [(&document, "visibilitychange"), (&window, "pagehide")];
+        for (target, event) in targets {
+            target
+                .add_event_listener_with_callback(event, save_if_leaving.as_ref().unchecked_ref())
+                .expect("listening for an event can't fail");
+        }
+        // The listeners last as long as the page.
+        save_if_leaving.forget();
+    }
+}
+
+fn name(key: StorageKey) -> &'static str {
+    match key {
+        StorageKey::Station => "idle-spacestation.station",
+    }
+}
+
+fn local_storage() -> Result<web_sys::Storage, StorageError> {
+    web_sys::window()
+        .ok_or("there is no window")?
+        .local_storage()
+        .map_err(describe)?
+        .ok_or_else(|| "this browser has no local storage".into())
+}
+
+fn describe(error: JsValue) -> StorageError {
+    format!("{error:?}").into()
+}

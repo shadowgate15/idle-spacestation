@@ -1,0 +1,19 @@
+.notice {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding-top: 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.notice-dismiss {
+    padding: 2px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 14px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
