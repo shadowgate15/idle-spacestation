@@ -1,0 +1,118 @@
+/* It opens over the game, which keeps running and stays usable around it. */
+.settings {
+    position: absolute;
+    z-index: 1;
+    top: calc(100% + 10px);
+    right: 0;
+    display: grid;
+    justify-items: start;
+    gap: 16px;
+    width: 372px;
+    padding: 18px 20px 20px;
+    border: 1.5px solid var(--text);
+    border-radius: 22px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 450;
+}
+
+.settings > * {
+    width: 100%;
+}
+
+.settings > .settings-button {
+    width: auto;
+}
+
+.settings-title {
+    display: block;
+    padding: 0;
+    margin-bottom: 6px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.settings-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.settings-button {
+    padding: 4px 14px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 16px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.settings-button:hover {
+    background: var(--action);
+    color: var(--on-action);
+}
+
+.settings-name {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 10px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+}
+
+/* Keeps its height when empty, so a message doesn't move the controls. */
+.settings-outcome {
+    min-height: 1.35em;
+    margin-top: 5px;
+    font-size: 13px;
+}
+
+.settings-appearance {
+    min-width: 0;
+    padding: 0;
+    border: 0;
+}
+
+.settings-appearance .settings-row {
+    gap: 20px;
+}
+
+.settings-appearance label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+}
+
+.settings-appearance input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--control);
+}
+
+.settings-confirm {
+    margin-top: 12px;
+}
+
+.settings-confirm p {
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+
+.settings-replace {
+    border-color: var(--status-short);
+    color: var(--status-short);
+}
+
+.settings-replace:hover {
+    background: var(--status-short);
+    color: var(--surface);
+}
