@@ -123,7 +123,10 @@ impl Reactor {
 
         let Self { level, output } = self;
         is_possible_level(*level) && {
-            let minimum = tuning::reactor_minimum_output(*level) * (1.0 - TOLERANCE);
+            // Output takes time to reach the minimum of a new level, and several levels can be
+            // bought at once, so only the first level's minimum is certain.
+            let minimum =
+                tuning::reactor_minimum_output(tuning::STARTING_LEVEL) * (1.0 - TOLERANCE);
             let capacity = tuning::reactor_capacity(*level) * (1.0 + TOLERANCE);
             (minimum..=capacity).contains(output)
         }

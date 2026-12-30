@@ -62,7 +62,9 @@ impl Station {
             Action::AssignCrew { service, count } => self.assign_crew(service, count),
             Action::RemoveCrew { service, count } => self.remove_crew(service, count),
             Action::Upgrade { part } => self.upgrade(part),
-        }
+        }?;
+        self.offer_services();
+        Ok(())
     }
 
     /// Whether an action is allowed now, without carrying it out.

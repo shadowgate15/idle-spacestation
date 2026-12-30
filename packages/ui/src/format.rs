@@ -12,6 +12,12 @@ pub fn power(kilowatts: f64) -> String {
     format!("{figure} {unit}")
 }
 
+/// Power still to be found, in kW. However small it is, it never reads as nothing.
+pub fn power_short(kilowatts: f64) -> String {
+    const SMALLEST_SHOWN: f64 = 0.1;
+    power(kilowatts.max(SMALLEST_SHOWN))
+}
+
 /// A whole amount, rounded down so it never shows more than there is.
 pub fn amount(value: f64) -> String {
     whole(value, f64::floor)
@@ -29,10 +35,10 @@ pub fn headcount(people: u64) -> String {
 
 pub fn rate(per_second: f64) -> String {
     if per_second < 100.0 {
-        format!("+{per_second:.2} / s")
+        format!("{per_second:.2} / s")
     } else {
         let (figure, unit) = scaled(per_second, &AMOUNT_UNITS, f64::round);
-        format!("+{figure}{unit} / s")
+        format!("{figure}{unit} / s")
     }
 }
 

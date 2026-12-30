@@ -7,8 +7,8 @@ use std::time::Duration;
 use game::{Gain, Part, Refusal, Resource, Service, Station};
 
 use common::{
-    assign, new_station, next_upgrade, operation, save_up_for, upgrade, with_fabrication_online,
-    with_materials,
+    assign, new_station, next_upgrade, operation, save_up_for, settle, upgrade,
+    with_fabrication_online, with_materials,
 };
 
 const FABRICATION: Service = Service::Fabrication;
@@ -134,6 +134,7 @@ fn a_reactor_upgrade_raises_its_capacity_and_more_slowly_its_minimum_output() {
 
     for _ in 0..5 {
         save_up_for(&mut station, Part::Reactor);
+        settle(&mut station);
         let shown = next_upgrade(&station, Part::Reactor);
         let Gain::Reactor {
             capacity,
@@ -145,6 +146,7 @@ fn a_reactor_upgrade_raises_its_capacity_and_more_slowly_its_minimum_output() {
         let before = station.view().reactor;
 
         upgrade(&mut station, Part::Reactor).unwrap();
+        settle(&mut station);
 
         let after = station.view().reactor;
         assert_close(after.capacity, before.capacity + capacity);
@@ -211,6 +213,7 @@ fn very_large_values_stay_finite_and_keep_growing() {
                 upgrade(&mut station, part).unwrap();
             }
         }
+        settle(&mut station);
         let after = figures(&station);
         for (after, before) in after.into_iter().zip(before) {
             assert!(after.is_finite());

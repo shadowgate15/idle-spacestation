@@ -7,7 +7,10 @@ use std::time::Duration;
 use game::{LoadError, Part, Service, ServiceCondition, Station};
 use serde_json::{json, Value};
 
-use common::{assign, operation, save_up_for, upgrade, with_fabrication_online};
+use common::{
+    assign, operation, remove, save_up_for, settle, upgrade, with_cooling_online,
+    with_fabrication_online, with_materials,
+};
 
 const FABRICATION: Service = Service::Fabrication;
 
@@ -34,6 +37,29 @@ fn a_loaded_station_is_as_it_was_left_and_carries_on_the_same() {
         station.advance(Duration::from_millis(12_345));
     }
     assert_eq!(resumed.view(), left.view());
+}
+
+#[test]
+fn a_station_whose_output_is_still_changing_can_be_resumed() {
+    let mut rising = with_cooling_online();
+    remove(&mut rising, FABRICATION, 1).unwrap();
+    assign(&mut rising, Service::Cooling, 1).unwrap();
+    rising.advance(Duration::from_millis(200));
+    // The minimum output of a reactor just upgraded is above what it gives yet.
+    let mut just_upgraded = with_materials(&with_fabrication_online(), 1e6);
+    for _ in 0..3 {
+        upgrade(&mut just_upgraded, Part::Reactor).unwrap();
+    }
+
+    for mut left in [rising, just_upgraded] {
+        let mut resumed = Station::load(&left.save()).unwrap();
+
+        assert_eq!(resumed.view(), left.view());
+        for station in [&mut left, &mut resumed] {
+            settle(station);
+        }
+        assert_eq!(resumed.view(), left.view());
+    }
 }
 
 #[test]

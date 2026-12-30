@@ -64,3 +64,28 @@ pub fn save_up_for(station: &mut Station, part: Part) {
         station.advance(Duration::from_secs(10));
     }
 }
+
+/// Long enough for the reactor's output, and everything that depends on it, to stop changing.
+pub fn settle(station: &mut Station) {
+    station.advance(Duration::from_secs(60));
+}
+
+/// Fabrication has grown until it needs more than the reactor gives without cooling.
+pub fn with_cooling_offered() -> Station {
+    let mut station = with_fabrication_online();
+    assign(&mut station, Service::Fabrication, 10).unwrap();
+    while station.view().service(Service::Cooling).is_none() {
+        let part = Part::Service(Service::Fabrication);
+        save_up_for(&mut station, part);
+        upgrade(&mut station, part).unwrap();
+    }
+    station
+}
+
+/// Cooling is online with nobody assigned, and every other service is as it was.
+pub fn with_cooling_online() -> Station {
+    let mut station = with_cooling_offered();
+    bring_online(&mut station, Service::Cooling).unwrap();
+    settle(&mut station);
+    station
+}

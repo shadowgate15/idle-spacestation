@@ -15,9 +15,19 @@ pub fn Power() -> Element {
         section {
             h3 { class: "strip-title", "Power" }
             if view.power.wanted > 0.0 {
-                p { "{format::power(view.power.wanted)} wanted" }
+                p {
+                    "{format::power(view.power.generated)} generated, {format::power(view.power.wanted)} wanted"
+                }
+                if view.power.shortfall > 0.0 {
+                    p {
+                        strong { "{format::power_short(view.power.shortfall)} short" }
+                    }
+                } else {
+                    p { "{format::power(view.power.spare)} to spare" }
+                }
             } else {
-                p { "Nothing is asking for power" }
+                p { "{format::power(view.power.generated)} generated, none wanted" }
+                p { "{format::power(view.power.spare)} to spare" }
             }
             UpgradeButton { part: Part::Reactor, upgrade: view.reactor.upgrade.clone() }
         }
