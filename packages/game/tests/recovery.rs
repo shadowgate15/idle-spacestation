@@ -271,6 +271,28 @@ fn a_station_saved_before_services_needed_more_still_loads_and_can_thrive() {
     }
 }
 
+/// Saves written when crew arrived one at a time, up to 30 seconds apart, and when cooling and life
+/// support each ran fully with one crew member fewer. All their crew were at work.
+const SAVES_BEFORE_CREW_CAME_IN_GROUPS: [&str; 3] = [
+    include_str!("saves/before_crew_groups/well_played_for_five_minutes.json"),
+    include_str!("saves/before_crew_groups/well_played_for_an_hour.json"),
+    include_str!("saves/before_crew_groups/only_fabrication_for_an_hour.json"),
+];
+
+#[test]
+fn a_station_saved_before_crew_came_in_groups_still_runs_and_can_thrive() {
+    for save in SAVES_BEFORE_CREW_CAME_IN_GROUPS {
+        let mut station = Station::load(save).unwrap();
+        settle(&mut station);
+        let untouched = station.view();
+        assert!(untouched.materials.rate > 0.0, "{untouched:#?}");
+
+        let taken = recover(&mut station, AN_HOUR);
+
+        assert!(taken.is_some(), "no recovery from {untouched:#?}");
+    }
+}
+
 /// Stations whose services have just come within reach, after each way of growing that far. Any of
 /// those offered may be online, and the first two crew may be anywhere. All Materials have been spent.
 fn openings() -> Vec<Station> {

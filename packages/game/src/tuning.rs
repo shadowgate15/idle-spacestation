@@ -73,7 +73,7 @@ pub(crate) fn reactor_capacity(level: u64) -> f64 {
 
 /// Materials made each second when fabrication runs fully.
 pub(crate) fn fabrication_rate(level: u64) -> f64 {
-    grown(0.6, level, FABRICATION_GROWTH)
+    grown(0.65, level, FABRICATION_GROWTH)
 }
 
 /// The reactor output that cooling allows above the minimum when it runs fully.
@@ -91,23 +91,24 @@ pub(crate) fn life_support_room(level: u64) -> f64 {
 /// Fabrication's first upgrade must fit within the reactor's first minimum output.
 pub(crate) fn power_needed(service: Service, level: u64) -> f64 {
     let base = match service {
-        Service::Fabrication => 2.5,
+        Service::Fabrication => 2.55,
         Service::Cooling => 3.0,
-        Service::LifeSupport => 2.25,
+        Service::LifeSupport => 2.0,
     };
     grown(base, level, POWER_GROWTH)
 }
 
-/// The crew a service needs to run fully. Each level adds as many as the first one needs.
-/// Fabrication needs the most, so that the room from a life support upgrade is used up within two of
-/// its upgrades.
+/// The crew a service needs to run fully. Fabrication needs the most, so that the room from a life
+/// support upgrade is used up within two of its upgrades.
+///
+/// An upgrade raises what a service gives by at least as much as it raises the crew it needs, so a
+/// service never gives less for being upgraded before the crew for it arrive. Each crew member at
+/// life support makes room for four at every level.
 pub(crate) fn crew_needed(service: Service, level: u64) -> u64 {
-    let base = match service {
-        Service::Fabrication => 2,
-        Service::Cooling => 1,
-        Service::LifeSupport => 1,
-    };
-    base * level
+    match service {
+        Service::Fabrication => 2 * level,
+        Service::Cooling | Service::LifeSupport => level + 1,
+    }
 }
 
 /// What it costs to take a part on from `level`, in whole amounts. Life support costs least,

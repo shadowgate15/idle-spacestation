@@ -134,16 +134,14 @@ pub fn with_cooling_online() -> Station {
 /// Services want more than the reactor can give, though cooling is fully staffed. Cooling gets so
 /// little that it holds the reactor back.
 pub fn in_a_shortage() -> Station {
-    let mut station = with_cooling_online();
-    staff(
-        &mut station,
-        &[(Service::Cooling, 1), (Service::Fabrication, u64::MAX)],
-    );
+    // Cooling needs everyone aboard, so nobody is left to make the Materials.
+    let mut station = with_materials(&with_cooling_online(), 1e6);
+    _ = remove(&mut station, Service::Fabrication, u64::MAX);
+    staff_fully(&mut station, Service::Cooling);
     settle(&mut station);
     while station.view().power.shortfall == 0.0
         || station.view().reactor.cooling != ReactorCooling::HoldingBack
     {
-        save_up_for(&mut station, Part::Service(Service::Fabrication));
         upgrade(&mut station, Part::Service(Service::Fabrication)).unwrap();
         settle(&mut station);
     }
@@ -214,7 +212,7 @@ pub fn is_thriving(station: &Station) -> bool {
 
 /// Gives every service all the crew it needs, as far as there are crew, those who make room and
 /// power first.
-fn staff_all(station: &mut Station) {
+pub fn staff_all(station: &mut Station) {
     let needs_first = [Service::LifeSupport, Service::Cooling, Service::Fabrication];
     staff(station, &needs_first.map(|service| (service, u64::MAX)));
 }

@@ -2,11 +2,14 @@
 
 mod common;
 
+use std::time::Duration;
+
 use game::{Part, Service, Station};
 
 use common::{
     at_its_best_after, best_next, crew_needed, grow, is_thriving, level, needed_before_fabrication,
-    next_upgrade, settle, staff, with_everything_online, with_service_at, SERVICES,
+    next_upgrade, settle, staff, staff_all, upgrade, with_everything_online, with_service_at,
+    SERVICES,
 };
 
 const FABRICATION: Part = Part::Service(Service::Fabrication);
@@ -142,4 +145,40 @@ fn cooling_or_life_support_at_half_the_level_of_fabrication_holds_the_station_ba
             );
         }
     }
+}
+
+/// In a playtest, a player who could afford an upgrade waited minutes for the crew to run it.
+#[test]
+fn a_player_who_can_afford_an_upgrade_hardly_waits_for_crew_there_is_room_for() {
+    const SECOND: Duration = Duration::from_secs(1);
+    let mut station = with_everything_online();
+    let (mut played, mut waited, mut longest) = (0, 0, 0);
+    while level(&station, FABRICATION) < 25 {
+        let next = best_next(&station);
+        let mut waited_now = 0;
+        loop {
+            staff_all(&mut station);
+            let offer = next_upgrade(&station, next);
+            let needed: u64 = SERVICES
+                .map(|service| crew_needed(&station, service))
+                .iter()
+                .sum();
+            let crew = station.view().crew;
+            let affordable = offer.missing.is_empty();
+            let more_are_coming = crew.next_arrival.is_some();
+            if affordable && (crew.headcount >= needed + offer.added_needs.crew || !more_are_coming)
+            {
+                break;
+            }
+            waited_now += u32::from(affordable);
+            played += 1;
+            station.advance(SECOND);
+        }
+        waited += waited_now;
+        longest = longest.max(waited_now);
+        upgrade(&mut station, next).unwrap();
+    }
+
+    assert!(longest <= 20, "waited {longest} s at once");
+    assert!(waited * 50 < played, "waited {waited} s of {played} s");
 }
