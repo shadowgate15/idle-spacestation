@@ -1,9 +1,11 @@
 use dioxus::prelude::*;
+use game::Part;
 
 use crate::format;
 use crate::game_state::use_game;
+use crate::upgrade_button::UpgradeButton;
 
-/// Power generated against power wanted.
+/// Power generated against power wanted, and the reactor upgrade that would provide more.
 #[component]
 pub fn Power() -> Element {
     let game = use_game();
@@ -17,6 +19,7 @@ pub fn Power() -> Element {
             } else {
                 p { "Nothing is asking for power" }
             }
+            UpgradeButton { part: Part::Reactor, upgrade: view.reactor.upgrade.clone() }
         }
     }
 }

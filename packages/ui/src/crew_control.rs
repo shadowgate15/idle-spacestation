@@ -1,9 +1,13 @@
 use dioxus::prelude::*;
 use game::{Action, Service};
 
+use crate::format;
 use crate::game_state::use_game;
 
 const CREW_CONTROL_CSS: Asset = asset!("/assets/styling/crew_control.css");
+
+/// Services that need more crew than this show only the count.
+const MOST_DOTS: u64 = 10;
 
 /// Assigns and removes a service's crew. `autofocus` moves the keyboard here when it appears.
 #[component]
@@ -27,7 +31,7 @@ pub fn CrewControl(service: Service, crew: u64, crew_needed: u64, autofocus: boo
             "aria-label": "Crew for {name}",
             p {
                 "Crew "
-                strong { "{crew} of {crew_needed}" }
+                strong { "{format::headcount(crew)} of {format::headcount(crew_needed)}" }
             }
             div { class: "crew-control-steps",
                 button {
@@ -52,9 +56,14 @@ pub fn CrewControl(service: Service, crew: u64, crew_needed: u64, autofocus: boo
                     },
                     "+"
                 }
-                span { class: "crew-control-dots", "aria-hidden": true,
-                    for place in 0..crew_needed {
-                        span { key: "{place}", class: if place < crew { "filled" } }
+                if crew_needed <= MOST_DOTS {
+                    span { class: "crew-control-dots", "aria-hidden": true,
+                        for place in 0..crew_needed {
+                            span {
+                                key: "{place}",
+                                class: if place < crew { "filled" },
+                            }
+                        }
                     }
                 }
             }

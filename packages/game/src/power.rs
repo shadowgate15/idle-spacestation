@@ -1,6 +1,10 @@
 //! The power services ask for, and how it is shared between them.
 
-use crate::{service::Service, station::Station, tuning};
+use crate::{
+    service::{OnlineService, Service},
+    station::Station,
+    tuning,
+};
 
 /// What the player can know about power, in kW.
 #[derive(Clone, Debug, PartialEq)]
@@ -17,8 +21,8 @@ impl Station {
     }
 
     /// The power an online service draws, in kW. Being short on crew doesn't reduce it.
-    pub(crate) fn power_drawn(&self, service: Service) -> f64 {
-        tuning::power_needed(service) * self.power_met()
+    pub(crate) fn power_drawn(&self, service: Service, online: &OnlineService) -> f64 {
+        tuning::power_needed(service, online.level) * self.power_met()
     }
 
     /// How much of an online service's need for power is met, from 0 to 1.
@@ -33,7 +37,7 @@ impl Station {
 
     fn power_wanted(&self) -> f64 {
         self.online_services()
-            .map(|(service, _)| tuning::power_needed(service))
+            .map(|(service, online)| tuning::power_needed(service, online.level))
             .sum()
     }
 }

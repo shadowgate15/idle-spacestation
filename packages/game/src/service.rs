@@ -7,6 +7,7 @@ use crate::{
     efficiency::{Cause, NeedsMet, Status},
     station::Station,
     tuning,
+    upgrade::{Part, UpgradeView},
 };
 
 /// A station function that consumes power and crew to provide something the station needs.
@@ -34,9 +35,10 @@ pub(crate) enum ServiceState {
     Online(OnlineService),
 }
 
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct OnlineService {
+    pub(crate) level: u64,
     /// The crew assigned to it.
     pub(crate) crew: u64,
 }
@@ -62,6 +64,7 @@ pub enum ServiceCondition {
 /// How an online service is running.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Operation {
+    pub level: u64,
     /// The crew assigned to it.
     pub crew: u64,
     /// In kW.
@@ -71,6 +74,7 @@ pub struct Operation {
     /// The worst-met need, or `None` when every need is met.
     pub cause: Option<Cause>,
     pub status: Status,
+    pub upgrade: UpgradeView,
 }
 
 impl Station {
@@ -78,7 +82,10 @@ impl Station {
         let state = self.services.get_mut(&service).ok_or(Refusal::NotOffered)?;
         match state {
             ServiceState::Offered => {
-                *state = ServiceState::Online(OnlineService::default());
+                *state = ServiceState::Online(OnlineService {
+                    level: tuning::STARTING_LEVEL,
+                    crew: 0,
+                });
                 Ok(())
             }
             ServiceState::Online(_) => Err(Refusal::AlreadyOnline),
@@ -109,29 +116,33 @@ impl Station {
     pub(crate) fn service_views(&self) -> Vec<ServiceView> {
         self.services
             .iter()
-            .map(|(&service, state)| ServiceView {
-                service,
-                power_needed: tuning::power_needed(service),
-                crew_needed: tuning::crew_needed(service),
-                condition: match state {
-                    ServiceState::Offered => ServiceCondition::Offered,
-                    ServiceState::Online(online) => {
-                        ServiceCondition::Online(self.operation(service, online))
-                    }
-                },
+            .map(|(&service, state)| {
+                let (level, condition) = match state {
+                    ServiceState::Offered => (tuning::STARTING_LEVEL, ServiceCondition::Offered),
+                    ServiceState::Online(online) => (
+                        online.level,
+                        ServiceCondition::Online(self.operation(service, online)),
+                    ),
+                };
+                ServiceView {
+                    service,
+                    power_needed: tuning::power_needed(service, level),
+                    crew_needed: tuning::crew_needed(service, level),
+                    condition,
+                }
             })
             .collect()
     }
 
-    /// How fully a service runs, from 0 to 1. It is 0 for a service that isn't online.
-    pub(crate) fn efficiency(&self, service: Service) -> f64 {
+    /// The given service, or `None` when it isn't online.
+    pub(crate) fn online_service(&self, service: Service) -> Option<&OnlineService> {
         match self.services.get(&service) {
-            None | Some(ServiceState::Offered) => 0.0,
-            Some(ServiceState::Online(online)) => self.needs_met(service, online).efficiency(),
+            None | Some(ServiceState::Offered) => None,
+            Some(ServiceState::Online(online)) => Some(online),
         }
     }
 
-    fn needs_met(&self, service: Service, online: &OnlineService) -> NeedsMet {
+    pub(crate) fn needs_met(&self, service: Service, online: &OnlineService) -> NeedsMet {
         NeedsMet {
             power: self.power_met(),
             crew: self.crew_met(service, online),
@@ -141,11 +152,13 @@ impl Station {
     fn operation(&self, service: Service, online: &OnlineService) -> Operation {
         let needs_met = self.needs_met(service, online);
         Operation {
+            level: online.level,
             crew: online.crew,
-            power_drawn: self.power_drawn(service),
+            power_drawn: self.power_drawn(service, online),
             efficiency: needs_met.efficiency(),
             cause: needs_met.cause(),
             status: needs_met.status(),
+            upgrade: self.upgrade_view(Part::Service(service), online.level),
         }
     }
 }

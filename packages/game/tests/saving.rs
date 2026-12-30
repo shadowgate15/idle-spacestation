@@ -4,10 +4,10 @@ mod common;
 
 use std::time::Duration;
 
-use game::{LoadError, Service, ServiceCondition, Station};
+use game::{LoadError, Part, Service, ServiceCondition, Station};
 use serde_json::{json, Value};
 
-use common::{assign, operation, with_fabrication_online};
+use common::{assign, operation, save_up_for, upgrade, with_fabrication_online};
 
 const FABRICATION: Service = Service::Fabrication;
 
@@ -15,6 +15,10 @@ const FABRICATION: Service = Service::Fabrication;
 fn a_station_in_play() -> Station {
     let mut station = with_fabrication_online();
     assign(&mut station, FABRICATION, 1).unwrap();
+    for part in [Part::Reactor, Part::Service(FABRICATION)] {
+        save_up_for(&mut station, part);
+        upgrade(&mut station, part).unwrap();
+    }
     station.advance(Duration::from_millis(98_765));
     station
 }
@@ -66,11 +70,13 @@ fn saves_already_written_by_this_version_still_load() {
 
     let view = station.view();
     assert_eq!(view.name, "Long Patience");
-    assert_eq!(view.reactor.output, 6.5);
+    assert_eq!(view.reactor.output, 9.5);
+    assert_eq!(view.reactor.level, 2);
     assert_eq!(view.crew.headcount, 3);
     assert_eq!(view.crew.unassigned, 2);
     assert_eq!(view.materials.stock, 41.25);
     assert_eq!(operation(&station, FABRICATION).crew, 1);
+    assert_eq!(operation(&station, FABRICATION).level, 3);
     assert_eq!(
         view.service(Service::Cooling).unwrap().condition,
         ServiceCondition::Offered
@@ -84,9 +90,17 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
         ("/station/materials", json!(null)),
         ("/station/reactor/output", json!(-1.0)),
         ("/station/reactor/output", json!(1e300)),
+        ("/station/reactor/level", json!(0)),
+        ("/station/reactor/level", json!(u64::MAX)),
+        ("/station/services/Fabrication/Online/level", json!(0)),
+        (
+            "/station/services/Fabrication/Online/level",
+            json!(u64::MAX),
+        ),
         // Nobody ever leaves, so the first crew are always aboard.
         ("/station/headcount", json!(0)),
         ("/station/headcount", json!(-1)),
+        ("/station/headcount", json!(u64::MAX)),
         ("/station/services/Fabrication/Online/crew", json!(u64::MAX)),
         // Services are offered in order, starting with fabrication.
         ("/station/services", json!({})),
@@ -108,12 +122,12 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
 
 #[test]
 fn a_save_with_more_crew_at_work_than_aboard_is_reported_as_unreadable() {
-    let online = json!({ "Online": { "crew": 1 } });
+    let online = json!({ "Online": { "level": 1, "crew": 1 } });
     let text = current_save_with(&[
         ("/station/headcount", json!(2)),
         (
             "/station/services",
-            json!({ "Fabrication": { "Online": { "crew": 2 } }, "Cooling": online }),
+            json!({ "Fabrication": { "Online": { "level": 1, "crew": 2 } }, "Cooling": online }),
         ),
     ]);
 

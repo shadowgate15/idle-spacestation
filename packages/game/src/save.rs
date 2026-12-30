@@ -15,6 +15,10 @@ use crate::{
 /// loads, so that the player is told the save is from another version and not that it is damaged.
 const VERSION: u64 = 1;
 
+/// Levels and headcount rise one at a time, so play never gets near this. Up to here they are
+/// exact as `f64`, and arithmetic on them can't overflow.
+const HIGHEST_COUNT: u64 = 1 << f64::MANTISSA_DIGITS;
+
 /// The part of a save that every version can read.
 #[derive(Deserialize)]
 struct Header {
@@ -99,7 +103,7 @@ impl Station {
 
         reactor.is_possible()
             // Nobody dies or leaves.
-            && *headcount >= tuning::STARTING_CREW
+            && (tuning::STARTING_CREW..=HIGHEST_COUNT).contains(headcount)
             && crew_at_work.is_some_and(|at_work| at_work <= *headcount)
             && (0.0..=f64::MAX).contains(materials)
             && services.contains_key(&Service::Fabrication)
@@ -113,8 +117,16 @@ impl Station {
 
 impl Reactor {
     fn is_possible(&self) -> bool {
-        let Self { output } = self;
-        (tuning::REACTOR_MINIMUM_OUTPUT..=tuning::REACTOR_CAPACITY).contains(output)
+        /// Growth is worked out with `powf`, whose last digits can differ between systems, so a
+        /// save from elsewhere may be this fraction outside the limits.
+        const TOLERANCE: f64 = 1e-9;
+
+        let Self { level, output } = self;
+        is_possible_level(*level) && {
+            let minimum = tuning::reactor_minimum_output(*level) * (1.0 - TOLERANCE);
+            let capacity = tuning::reactor_capacity(*level) * (1.0 + TOLERANCE);
+            (minimum..=capacity).contains(output)
+        }
     }
 }
 
@@ -122,7 +134,9 @@ impl ServiceState {
     fn is_possible(&self, service: Service) -> bool {
         match self {
             Self::Offered => true,
-            Self::Online(OnlineService { crew }) => *crew <= tuning::crew_needed(service),
+            Self::Online(OnlineService { level, crew }) => {
+                is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level)
+            }
         }
     }
 
@@ -132,6 +146,10 @@ impl ServiceState {
             Self::Online(online) => online.crew,
         }
     }
+}
+
+fn is_possible_level(level: u64) -> bool {
+    (tuning::STARTING_LEVEL..=HIGHEST_COUNT).contains(&level)
 }
 
 /// The service that is always offered before this one.

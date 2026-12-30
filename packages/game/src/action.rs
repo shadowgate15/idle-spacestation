@@ -2,7 +2,7 @@
 
 use std::{error::Error, fmt};
 
-use crate::{service::Service, station::Station};
+use crate::{service::Service, station::Station, upgrade::Part};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action {
@@ -19,6 +19,10 @@ pub enum Action {
         service: Service,
         count: u64,
     },
+    /// Raises the reactor or an online service by one level.
+    Upgrade {
+        part: Part,
+    },
 }
 
 /// Why an action isn't allowed. Displays as a sentence for the player, to be shown
@@ -31,6 +35,7 @@ pub enum Refusal {
     FullyStaffed,
     NobodyUnassigned,
     NobodyAssigned,
+    Unaffordable,
 }
 
 impl fmt::Display for Refusal {
@@ -42,6 +47,7 @@ impl fmt::Display for Refusal {
             Refusal::FullyStaffed => "It has all the crew it needs.",
             Refusal::NobodyUnassigned => "There are no unassigned crew.",
             Refusal::NobodyAssigned => "It has no crew to remove.",
+            Refusal::Unaffordable => "It costs more than there is.",
         })
     }
 }
@@ -55,6 +61,7 @@ impl Station {
             Action::BringOnline { service } => self.bring_online(service),
             Action::AssignCrew { service, count } => self.assign_crew(service, count),
             Action::RemoveCrew { service, count } => self.remove_crew(service, count),
+            Action::Upgrade { part } => self.upgrade(part),
         }
     }
 
