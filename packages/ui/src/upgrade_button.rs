@@ -27,7 +27,7 @@ fn describe_gain(gain: &Gain) -> Vec<String> {
             format!("Adds {} of capacity", format::power(*capacity)),
             format!("Adds {} of minimum output", format::power(*minimum_output)),
         ],
-        Gain::Fabrication { rate } => vec![format!("Adds up to {}", format::rate(*rate))],
+        Gain::Fabrication { rate } => vec![format!("Makes up to {} more", format::rate(*rate))],
         Gain::Cooling { capacity } => {
             vec![format!(
                 "Adds up to {} of cooling",

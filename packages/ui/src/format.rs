@@ -12,10 +12,10 @@ pub fn power(kilowatts: f64) -> String {
     format!("{figure} {unit}")
 }
 
-/// Power still to be found, in kW, rounded up so that a shortage never reads as nothing.
+/// Power still to be found, in kW. However small it is, it never reads as nothing.
 pub fn power_short(kilowatts: f64) -> String {
-    let (figure, unit) = scaled(kilowatts, &POWER_UNITS, f64::ceil);
-    format!("{figure} {unit}")
+    const SMALLEST_SHOWN: f64 = 0.1;
+    power(kilowatts.max(SMALLEST_SHOWN))
 }
 
 /// A whole amount, rounded down so it never shows more than there is.
