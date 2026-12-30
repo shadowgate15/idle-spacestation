@@ -129,11 +129,12 @@ fn time_passing_uneventfully_adds_nothing() {
 /// This many crew are aboard, with power to spare and room for more of them.
 fn with_room_for_arrivals(headcount: u64) -> Station {
     let mut station = with_materials(&with_life_support_online(), 1e12);
-    for _ in 0..40 {
-        upgrade(&mut station, Part::Reactor).unwrap();
-    }
     for _ in 0..25 {
         upgrade(&mut station, Part::Service(LIFE_SUPPORT)).unwrap();
+    }
+    while station.view().power.shortfall > 0.0 {
+        upgrade(&mut station, Part::Reactor).unwrap();
+        station.advance(Duration::from_secs(3));
     }
     let mut station = with_headcount(&station, headcount);
     staff(&mut station, &[(LIFE_SUPPORT, u64::MAX)]);
@@ -188,8 +189,9 @@ fn count(station: &Station, words: &str) -> usize {
 fn just_short_of_power() -> Station {
     let mut station = with_materials(&with_fabrication_online(), 1e6);
     assign(&mut station, FABRICATION, 2).unwrap();
-    upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
-    assert!(station.view().power.shortfall > 0.0);
+    while station.view().power.shortfall == 0.0 {
+        upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+    }
     station
 }
 

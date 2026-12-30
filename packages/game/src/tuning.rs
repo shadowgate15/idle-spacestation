@@ -35,16 +35,19 @@ pub(crate) const STARTING_LEVEL: u64 = 1;
 /// The most characters the player can give the station's name, so that it fits on screen.
 pub(crate) const LONGEST_NAME: usize = 32;
 
-/// How fast amounts grow as a part's level rises: the powers given to `grown`. What most
-/// parts provide and the power they need grow together, and costs grow faster than both. The
+/// How fast amounts grow as a part's level rises: the powers given to `grown`. The power
+/// that parts give, allow and need grows together, and costs grow faster than anything. The
 /// reactor's minimum output lags behind its capacity, so cooling matters more at each level.
-const OUTPUT_GROWTH: f64 = 2.0;
-const POWER_NEED_GROWTH: f64 = 2.0;
-const MINIMUM_OUTPUT_GROWTH: f64 = 1.5;
+///
+/// Power grows more slowly than Materials do, so that one part upgraded far ahead of the rest
+/// doesn't starve them for long.
+const FABRICATION_GROWTH: f64 = 2.0;
+const POWER_GROWTH: f64 = 1.5;
+const MINIMUM_OUTPUT_GROWTH: f64 = 0.9;
 /// Room rises by the same amount at each level, as the need for crew does. If it grew as fast as
 /// power, life support would soon never need another upgrade.
 const ROOM_GROWTH: f64 = 1.0;
-const COST_GROWTH: f64 = 3.5;
+const COST_GROWTH: f64 = 3.0;
 
 /// The crew each level adds to a service's need. It is small because crew arrive one at a time.
 const CREW_NEEDED_PER_LEVEL: u64 = 1;
@@ -55,38 +58,40 @@ fn grown(base: f64, level: u64, growth: f64) -> f64 {
     base * ((level as f64 + 1.0) / 2.0).powf(growth)
 }
 
-/// What the reactor gives without any cooling.
+/// What the reactor gives without any cooling. At the first level it covers fabrication's first
+/// upgrade but not its second, so the player has one service to themselves for a minute or two
+/// before cooling is offered.
 pub(crate) fn reactor_minimum_output(level: u64) -> f64 {
-    grown(4.0, level, MINIMUM_OUTPUT_GROWTH)
+    grown(4.7, level, MINIMUM_OUTPUT_GROWTH)
 }
 
 pub(crate) fn reactor_capacity(level: u64) -> f64 {
-    grown(10.0, level, OUTPUT_GROWTH)
+    grown(12.0, level, POWER_GROWTH)
 }
 
 /// Materials made each second when fabrication runs fully.
 pub(crate) fn fabrication_rate(level: u64) -> f64 {
-    grown(0.5, level, OUTPUT_GROWTH)
+    grown(0.5, level, FABRICATION_GROWTH)
 }
 
 /// The reactor output that cooling allows above the minimum when it runs fully.
 pub(crate) fn cooling_capacity(level: u64) -> f64 {
-    grown(6.0, level, OUTPUT_GROWTH)
+    grown(8.0, level, POWER_GROWTH)
 }
 
 /// The crew that life support has room for when it runs fully.
 pub(crate) fn life_support_room(level: u64) -> f64 {
-    grown(6.0, level, ROOM_GROWTH)
+    grown(8.0, level, ROOM_GROWTH)
 }
 
 /// The power a service needs to run fully.
 pub(crate) fn power_needed(service: Service, level: u64) -> f64 {
     let base = match service {
-        Service::Fabrication => 3.0,
-        Service::Cooling => 3.0,
-        Service::LifeSupport => 2.0,
+        Service::Fabrication => 2.5,
+        Service::Cooling => 2.5,
+        Service::LifeSupport => 1.5,
     };
-    grown(base, level, POWER_NEED_GROWTH)
+    grown(base, level, POWER_GROWTH)
 }
 
 /// The crew a service needs to run fully.

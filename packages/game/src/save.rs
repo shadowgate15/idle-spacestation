@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     log::Log,
+    name,
     reactor::Reactor,
     service::{OnlineService, Service, ServiceState},
     shortage::ShortageWatch,
@@ -15,7 +16,7 @@ use crate::{
 
 /// Which saves this build can read. Raise it whenever a save written by an earlier build no longer
 /// loads, so that the player is told the save is from another version and not that it is damaged.
-const VERSION: u64 = 4;
+const VERSION: u64 = 5;
 
 /// Levels and headcount rise one at a time, so play never gets near this. Up to here they are
 /// exact as `f64`, and arithmetic on them can't overflow.
@@ -91,8 +92,7 @@ impl Station {
 impl Station {
     fn is_possible(&self) -> bool {
         let Self {
-            // No rule depends on it, so any text will do.
-            name: _,
+            name,
             reactor,
             headcount,
             next_arrival_in,
@@ -107,7 +107,8 @@ impl Station {
             .values()
             .try_fold(0_u64, |total, state| total.checked_add(state.crew()));
 
-        reactor.is_possible()
+        name::accepted(name) == Ok(name)
+            && reactor.is_possible()
             // Nobody dies or leaves.
             && (tuning::STARTING_CREW..=HIGHEST_COUNT).contains(headcount)
             && *next_arrival_in <= tuning::ARRIVAL_INTERVAL

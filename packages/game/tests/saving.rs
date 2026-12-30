@@ -147,6 +147,10 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
         ("/station/services", json!({})),
         ("/station/services", json!({ "Cooling": "Offered" })),
         ("/station/services", json!({ "Teleporter": "Offered" })),
+        // The player couldn't have given it these names.
+        ("/station/name", json!("")),
+        ("/station/name", json!(" Long Patience")),
+        ("/station/name", json!("é".repeat(1000))),
         // It would take years to catch up on, or more time than there is.
         ("/station/pending_time/secs", json!(4_000_000_000_u64)),
         ("/station/pending_time/secs", json!(u64::MAX)),

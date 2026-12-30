@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "station": {
     "name": "Long Patience",
     "reactor": { "level": 2, "output": 9.5 },

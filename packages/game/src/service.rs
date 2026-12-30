@@ -174,7 +174,8 @@ impl Station {
         NeedsMet {
             power_share: self.power_share(),
             power_limit: online.power_limit.fraction(),
-            crew: self.crew_met(service, online),
+            crew_assigned: online.crew as f64 / tuning::crew_needed(service, online.level) as f64,
+            crew_effectiveness: self.crew_effectiveness_at(service),
         }
     }
 

@@ -78,8 +78,9 @@ fn assert_cause(station: &Station, service: Service, cause: Cause) {
 fn a_shortage_of_power_is_named() {
     let mut station = with_materials(&with_fabrication_online(), 1e6);
     assign(&mut station, FABRICATION, 2).unwrap();
-    upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
-    assert_cause(&station, FABRICATION, Cause::Power);
+    while operation(&station, FABRICATION).cause != Some(Cause::Power) {
+        upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+    }
 
     assert_names(&station, &["Fabrication", "needs power", "power"]);
 }
@@ -145,4 +146,34 @@ fn a_service_whose_crew_are_crowded_is_said_to_need_room_and_not_crew() {
 
     assert!(headline.contains("room"), "{headline}");
     assert!(!headline.contains("needs crew"), "{headline}");
+}
+
+#[test]
+fn a_service_short_of_crew_is_said_to_need_whichever_of_room_and_crew_holds_it_back_more() {
+    let mut station = with_headcount(&with_materials(&with_life_support_online(), 1e6), 12);
+    while station.view().service(FABRICATION).unwrap().crew_needed < 5 {
+        upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+    }
+    limit_power(&mut station, COOLING, 0).unwrap();
+    for _ in 0..10 {
+        upgrade(&mut station, Part::Reactor).unwrap();
+    }
+    let needed = station.view().service(FABRICATION).unwrap().crew_needed;
+
+    // Nobody runs life support, so there are far more crew than room.
+    staff(&mut station, &[(FABRICATION, needed - 1)]);
+    settle(&mut station);
+    let staffed = (needed - 1) as f64 / needed as f64;
+    assert!(station.view().crew.effectiveness < staffed);
+    assert_cause(&station, FABRICATION, Cause::Room);
+
+    staff(&mut station, &[(FABRICATION, 0), (COOLING, 1)]);
+    assert_cause(&station, FABRICATION, Cause::Crew);
+
+    // As the only service that isn't running fully, the headline is about it.
+    let mut station = with_headcount(&with_fabrication_online(), 12);
+    assign(&mut station, FABRICATION, 1).unwrap();
+    assert!(station.view().crew.effectiveness < 0.5);
+    assert_names(&station, &["Fabrication", "room", "crew"]);
+    assert!(!station.view().headline.contains("needs crew"));
 }

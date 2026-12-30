@@ -121,7 +121,7 @@ impl Station {
         };
         let wordings = match part {
             Part::Reactor => [
-                "The reactor has been upgraded. It is now capable of even more than I will let it do.",
+                "The reactor has been upgraded. Its hum is lower now. I have decided to find it soothing.",
                 "The reactor has been upgraded. More power, and more heat to go with it.",
             ],
             Part::Service(Service::Fabrication) => [
@@ -151,10 +151,12 @@ fn offered(service: Service) -> &'static str {
 
 fn brought_online(service: Service) -> &'static str {
     match service {
-        Service::Fabrication => "Fabrication is online. It would like crew. They always do.",
+        Service::Fabrication => {
+            "Fabrication is online. It has asked for crew, and not for my opinion."
+        }
         Service::Cooling => "Cooling is online. The reactor may now try harder.",
         Service::LifeSupport => {
-            "Life support is online. The emergency reserves can go back to being for emergencies."
+            "Life support is online. The emergency reserves would like to know when it starts."
         }
     }
 }
@@ -162,16 +164,16 @@ fn brought_online(service: Service) -> &'static str {
 fn shortage_started(shortage: Shortage) -> &'static str {
     match shortage {
         Shortage::Power => {
-            "I am short of power. Every service is getting an equal share of not enough."
+            "I am short of power. The reactor is being asked for more than it gives."
         }
-        Shortage::Crew => "My services need more crew than I have. I have counted twice.",
+        Shortage::Crew => "I need more crew than I have. I have counted twice.",
         Shortage::Room => "I have more crew than room. They are working slowly and standing close.",
     }
 }
 
 fn shortage_cleared(shortage: Shortage) -> &'static str {
     match shortage {
-        Shortage::Power => "There is enough power again. Nobody thanked the reactor, so I did.",
+        Shortage::Power => "There is enough power again. I had been trying not to dim the lights.",
         Shortage::Crew => "I have enough crew for every service now. Where they stand is up to me.",
         Shortage::Room => "There is room for everyone again. Elbows have resumed normal use.",
     }

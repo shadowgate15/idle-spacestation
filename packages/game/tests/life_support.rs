@@ -7,7 +7,7 @@ use std::time::Duration;
 use game::{Cause, Gain, Part, Service, ServiceCondition, Station, View};
 
 use common::{
-    assign, bring_online, new_station, operation, remove, settle, staff, upgrade,
+    assign, bring_online, limit_power, new_station, operation, remove, settle, staff, upgrade,
     with_cooling_offered, with_cooling_online, with_headcount, with_life_support_online,
     with_materials,
 };
@@ -199,7 +199,7 @@ fn without_enough_room_all_crew_work_less_effectively_in_proportion() {
     let power_met = fabrication.power_drawn / view.service(FABRICATION).unwrap().power_needed;
     assert!(power_met > expected);
     assert!((fabrication.efficiency - expected).abs() < 1e-9);
-    assert_eq!(fabrication.cause, Some(Cause::Crew));
+    assert_eq!(fabrication.cause, Some(Cause::Room));
 }
 
 #[test]
@@ -312,4 +312,69 @@ fn arrivals_do_not_depend_on_how_time_is_divided_or_on_saving_between() {
 
     assert!(whole.view().crew.headcount > 2);
     assert_eq!(divided.view(), whole.view());
+}
+
+/// Life support is fully staffed at `level`, with all the power it wants.
+fn with_life_support_running(level: u64) -> Station {
+    let mut station = with_materials(&with_life_support_online(), 1e15);
+    while station.view().power.wanted > station.view().reactor.output
+        || station.view().reactor.level < level
+    {
+        upgrade(&mut station, Part::Reactor).unwrap();
+        settle(&mut station);
+    }
+    while operation(&station, LIFE_SUPPORT).level < level {
+        upgrade(&mut station, Part::Service(LIFE_SUPPORT)).unwrap();
+    }
+    limit_power(&mut station, FABRICATION, 0).unwrap();
+    limit_power(&mut station, COOLING, 0).unwrap();
+    let needed = station.view().service(LIFE_SUPPORT).unwrap().crew_needed;
+    let mut station = with_headcount(&station, needed.max(2));
+    staff(&mut station, &[(LIFE_SUPPORT, needed)]);
+    while operation(&station, LIFE_SUPPORT).efficiency < 1.0 {
+        upgrade(&mut station, Part::Reactor).unwrap();
+        settle(&mut station);
+    }
+    station
+}
+
+#[test]
+fn a_share_of_the_room_that_comes_to_a_whole_number_has_that_many_places() {
+    for level in 1..=40 {
+        let mut station = with_life_support_running(level);
+        let full = station.view().crew.room;
+        for percent in (10..=100).step_by(10) {
+            limit_power(&mut station, LIFE_SUPPORT, percent).unwrap();
+
+            let exact = full * f64::from(percent) / 100.0;
+            let whole = exact.round();
+            if (exact - whole).abs() < 1e-6 && whole >= 2.0 {
+                let room = station.view().crew.room;
+                assert!(room >= whole, "{room} at level {level} and {percent}%");
+            }
+        }
+    }
+}
+
+#[test]
+fn limiting_life_support_crowds_the_crew_and_pauses_arrivals_until_it_is_lifted() {
+    let mut station = with_life_support_running(5);
+    let room = station.view().crew.room as u64;
+    // One place is still free.
+    station = with_headcount(&station, room - 1);
+    assert_eq!(station.view().crew.effectiveness, 1.0);
+    assert!(station.view().crew.next_arrival.is_some());
+
+    limit_power(&mut station, LIFE_SUPPORT, 50).unwrap();
+
+    assert!(station.view().crew.effectiveness < 1.0);
+    assert_eq!(station.view().crew.next_arrival, None);
+    station.advance(LONG_ENOUGH_FOR_ANYONE);
+    assert_eq!(station.view().crew.headcount, room - 1);
+
+    limit_power(&mut station, LIFE_SUPPORT, 100).unwrap();
+
+    assert_eq!(station.view().crew.effectiveness, 1.0);
+    station.advance(LONG_ENOUGH_FOR_ANYONE);
+    assert_eq!(station.view().crew.headcount, room);
 }

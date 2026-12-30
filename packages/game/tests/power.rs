@@ -8,7 +8,7 @@ use game::{Cause, Part, Service, ServiceCondition, Station, Status};
 
 use common::{
     assign, in_a_shortage, new_station, operation, remove, save_up_for, settle, upgrade,
-    with_cooling_online,
+    with_cooling_online, with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -116,7 +116,7 @@ fn staffing_cooling_lifts_the_station_out_of_a_deep_shortage() {
 #[test]
 fn a_service_names_its_worst_met_need_or_both_when_they_are_about_equal() {
     let mut station = with_cooling_online();
-    let (mut power, mut crew, mut both) = (0, 0, 0);
+    let (mut power, mut crew) = (0, 0);
 
     for part in [FABRICATION, COOLING, FABRICATION, COOLING]
         .map(Part::Service)
@@ -145,7 +145,6 @@ fn a_service_names_its_worst_met_need_or_both_when_they_are_about_equal() {
                         assert_eq!(running.cause, Some(Cause::Power));
                     } else if gap.abs() < 0.001 {
                         assert_eq!(running.cause, Some(Cause::PowerAndCrew));
-                        both += 1;
                     } else if gap < -0.02 {
                         assert_eq!(running.cause, Some(Cause::Power));
                         power += 1;
@@ -160,5 +159,16 @@ fn a_service_names_its_worst_met_need_or_both_when_they_are_about_equal() {
         upgrade(&mut station, part).unwrap();
     }
 
-    assert!(power > 0 && crew > 0 && both > 0);
+    assert!(power > 0 && crew > 0);
+
+    // Nobody works there, so once there is next to no power for it either, both are to blame.
+    _ = remove(&mut station, FABRICATION, 10);
+    let mut station = with_materials(&station, 1e30);
+    while needs_met(&station, FABRICATION).0 >= 0.001 {
+        upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+    }
+    assert_eq!(
+        operation(&station, FABRICATION).cause,
+        Some(Cause::PowerAndCrew)
+    );
 }

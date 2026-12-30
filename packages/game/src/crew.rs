@@ -2,13 +2,7 @@
 
 use std::time::Duration;
 
-use crate::{
-    action::Refusal,
-    log::Event,
-    service::{OnlineService, Service},
-    station::Station,
-    tuning,
-};
+use crate::{action::Refusal, log::Event, service::Service, station::Station, tuning};
 
 /// What the player can know about the crew.
 #[derive(Clone, Debug, PartialEq)]
@@ -50,14 +44,13 @@ impl Station {
         Ok(())
     }
 
-    /// How much of an online service's need for crew is met, from 0 to 1.
-    pub(crate) fn crew_met(&self, service: Service, online: &OnlineService) -> f64 {
-        let effectiveness = match service {
+    /// How well the crew of one service work, from 0 to 1.
+    pub(crate) fn crew_effectiveness_at(&self, service: Service) -> f64 {
+        match service {
             // Otherwise a lack of room would keep life support from making more.
             Service::LifeSupport => 1.0,
             Service::Fabrication | Service::Cooling => self.crew_effectiveness(),
-        };
-        online.crew as f64 * effectiveness / tuning::crew_needed(service, online.level) as f64
+        }
     }
 
     /// How many crew the station can support now.
@@ -69,8 +62,9 @@ impl Station {
     fn life_support_room(&self) -> f64 {
         self.online_service(Service::LifeSupport)
             .map_or(0.0, |online| {
-                tuning::life_support_room(online.level)
-                    * self.needs_met(Service::LifeSupport, online).efficiency()
+                let room = tuning::life_support_room(online.level)
+                    * self.needs_met(Service::LifeSupport, online).efficiency();
+                whole_if_close(room)
             })
     }
 
@@ -122,5 +116,17 @@ impl Station {
             effectiveness: self.crew_effectiveness(),
             next_arrival: self.has_room_for_another().then_some(self.next_arrival_in),
         }
+    }
+}
+
+/// Multiplying fractions can leave a whole number a hair short, which would cost a place.
+fn whole_if_close(room: f64) -> f64 {
+    const TOLERANCE: f64 = 1e-9;
+
+    let whole = room.round();
+    if (room - whole).abs() <= whole * TOLERANCE {
+        whole
+    } else {
+        room
     }
 }
