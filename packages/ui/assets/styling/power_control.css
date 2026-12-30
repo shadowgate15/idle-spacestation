@@ -21,10 +21,14 @@
     border-radius: 3px;
     background: none;
     cursor: pointer;
-    /* Keeps the focus outline off the text above and below. */
-    outline-offset: 0;
     -webkit-appearance: none;
     appearance: none;
+}
+
+/* Keeps the focus outline off the text above and below. Naming the class as well as the state makes
+   this win over the rule in `theme.css`, whichever file loads first. */
+.power-control-limit:focus-visible {
+    outline-offset: 0;
 }
 
 /* Each browser engine drops a rule that names a part it doesn't know, so these can't be shared. */

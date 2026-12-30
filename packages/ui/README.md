@@ -9,7 +9,7 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/shape.rs` works out the central shape's outline from the balance. All easing and drifting is CSS, in `shape.css`, so it runs no code while nothing changes.
 - `src/saving.rs` resumes the station and saves it through the storage each platform crate supplies. Each platform runs the saves itself, so they carry on while Dioxus is stalled. The copy of the game opened last has the save, and any other stops saving.
 - `src/settings.rs` is the panel for the station's name, the appearance and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.
-- `src/notice.rs` tells the player when their save couldn't be used.
+- `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
 - `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.
 - Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
 - `src/format.rs` writes quantities with their units.
