@@ -38,14 +38,19 @@ pub fn suggested_name(choice: u64) -> &'static str {
 
 impl Station {
     pub(crate) fn rename(&mut self, name: &str) -> Result<(), Refusal> {
-        let name = name.trim();
-        if name.is_empty() {
-            return Err(Refusal::NameBlank);
-        }
-        if name.chars().count() > tuning::LONGEST_NAME {
-            return Err(Refusal::NameTooLong);
-        }
-        self.name = name.to_string();
+        self.name = accepted(name)?.to_string();
         Ok(())
     }
+}
+
+/// The name a station gets when the player enters `name`, unless it breaks a rule.
+pub(crate) fn accepted(name: &str) -> Result<&str, Refusal> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err(Refusal::NameBlank);
+    }
+    if name.chars().count() > tuning::LONGEST_NAME {
+        return Err(Refusal::NameTooLong);
+    }
+    Ok(name)
 }

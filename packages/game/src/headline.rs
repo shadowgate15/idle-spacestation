@@ -18,14 +18,12 @@ impl Station {
         };
 
         let name = service.name();
-        // A service with all the crew it needs is only short of them because they are crowded.
-        let is_crowded = online.crew >= tuning::crew_needed(service, online.level);
         let limit = online.power_limit.percent();
         let need = match cause {
             Cause::PowerLimit => {
                 return format!("I am holding {name} back. My limit for it is {limit}%.")
             }
-            Cause::PowerLimitAndCrew if is_crowded => {
+            Cause::PowerLimitAndRoom => {
                 return format!(
                     "I am holding {name} back with a {limit}% limit. Its crew also need room."
                 )
@@ -36,9 +34,9 @@ impl Station {
                 )
             }
             Cause::Power => "It needs power.",
-            Cause::Crew if is_crowded => "Its crew need room.",
+            Cause::Room => "Its crew need room.",
             Cause::Crew => "It needs crew.",
-            Cause::PowerAndCrew if is_crowded => "It needs power, and its crew need room.",
+            Cause::PowerAndRoom => "It needs power, and its crew need room.",
             Cause::PowerAndCrew => "It needs power and crew.",
         };
         match needs_met.status() {

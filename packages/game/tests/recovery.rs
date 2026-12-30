@@ -23,8 +23,8 @@ const PARTS: [Part; 4] = [
 ];
 
 const MINUTE: Duration = Duration::from_secs(60);
-/// A first run takes several days of station time, so losing up to one is a setback, not an end.
-const A_DAY: Duration = Duration::from_secs(24 * 3_600);
+/// However careless the play before it, a longer recovery than this would feel like being stuck.
+const AN_HOUR: Duration = Duration::from_secs(3_600);
 const EVERYONE: u64 = u64::MAX;
 
 fn is_online(station: &Station, service: Service) -> bool {
@@ -159,7 +159,7 @@ fn play_carelessly(station: &mut Station, seed: u64, favorite: Option<Part>) {
 /// A station played well until every part has reached `level`.
 fn grown_to(level: u64) -> Station {
     let mut station = new_station();
-    recover(&mut station, A_DAY).unwrap();
+    recover(&mut station, AN_HOUR).unwrap();
     for part in PARTS.into_iter().cycle() {
         let level_of = |part| match part {
             Part::Reactor => station.view().reactor.level,
@@ -171,7 +171,7 @@ fn grown_to(level: u64) -> Station {
         if level_of(part) < level {
             save_up_for(&mut station, part);
             upgrade(&mut station, part).unwrap();
-            recover(&mut station, A_DAY).unwrap();
+            recover(&mut station, AN_HOUR).unwrap();
         }
     }
     station
@@ -207,7 +207,7 @@ fn search_from(start: &Station) -> Trouble {
             trouble.note(&station);
             let left = station.view();
 
-            let taken = recover(&mut station, A_DAY);
+            let taken = recover(&mut station, AN_HOUR);
 
             assert!(
                 taken.is_some(),
@@ -244,7 +244,7 @@ fn careless_play_with_a_larger_crew_never_leaves_a_station_unable_to_recover() {
 #[test]
 fn a_new_station_can_reach_all_three_services() {
     let mut station = new_station();
-    let taken = recover(&mut station, A_DAY).unwrap();
+    let taken = recover(&mut station, AN_HOUR).unwrap();
 
     assert!(taken <= Duration::from_secs(1_800), "it took {taken:?}");
     assert!(station.view().crew.headcount > 2);

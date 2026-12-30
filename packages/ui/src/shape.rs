@@ -180,9 +180,7 @@ impl Figure {
                 ServiceCondition::Online(operation) => Some(Running {
                     efficiency: operation.efficiency,
                     status: operation.status,
-                    need: operation
-                        .cause
-                        .map(|cause| describe(Some(cause), operation.crew >= view.crew_needed)),
+                    need: operation.cause.map(|cause| describe(Some(cause))),
                 }),
             };
             (view.service, running)
