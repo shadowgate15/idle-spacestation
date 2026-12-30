@@ -6,7 +6,7 @@ const HEADER_SVG: Asset = asset!("/assets/header.svg");
 #[component]
 pub fn Hero() -> Element {
     rsx! {
-        document::Link { rel: "stylesheet", href: HERO_CSS }
+        document::Stylesheet { href: HERO_CSS }
 
         div {
             id: "hero",
