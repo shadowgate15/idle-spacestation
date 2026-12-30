@@ -355,15 +355,15 @@ fn balance_without_all_three_services_is_not_the_milestone() {
 fn the_fiftieth_crew_member_is_marked_only_once() {
     let mut station = with_room_for_arrivals(48);
     await_arrival(&mut station);
-    assert_eq!(count(&station, "Fifty crew"), 0);
+    assert_eq!(count(&station, "complaints list"), 0);
 
     await_arrival(&mut station);
     assert_eq!(station.view().crew.headcount, 50);
-    assert!(newest(&station).contains("Fifty crew"));
+    assert!(newest(&station).contains("complaints list"));
 
     await_arrival(&mut station);
     assert!(newest(&station).starts_with("51 aboard"));
-    assert_eq!(count(&station, "Fifty crew"), 1);
+    assert_eq!(count(&station, "complaints list"), 1);
 }
 
 #[test]

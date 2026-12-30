@@ -78,6 +78,12 @@ impl Station {
     fn describe(&self, event: Event) -> String {
         match event {
             Event::Arrived => return self.arrived(),
+            Event::CrewMilestone => {
+                return format!(
+                    "{} crew aboard. I have started a complaints list. It is already full.",
+                    tuning::CREW_MILESTONE
+                )
+            }
             Event::Woke => {
                 "Power-up complete. I appear to be a space station. This explains the view."
             }
@@ -88,9 +94,6 @@ impl Station {
             Event::BroughtOnline(service) => brought_online(service),
             Event::FirstFullBalance => {
                 "First full balance: every service at 100%. I suspected the gauges. They are fine."
-            }
-            Event::CrewMilestone => {
-                "Fifty crew aboard. I have started a complaints list. It is already full."
             }
             Event::ShortageStarted(shortage) => shortage_started(shortage),
             Event::ShortageCleared(shortage) => shortage_cleared(shortage),

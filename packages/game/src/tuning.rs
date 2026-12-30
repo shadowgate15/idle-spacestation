@@ -134,7 +134,7 @@ pub(crate) const SHORTAGE_NOTICED_BELOW: f64 = 0.95;
 /// How long a shortage must have started or cleared for before the station remarks on it.
 pub(crate) const SHORTAGE_NOTICED_AFTER: Duration = Duration::from_secs(5);
 
-/// The headcount that the log marks as a milestone. Its line in `log.rs` says it in words.
+/// The headcount that the log marks as a milestone.
 pub(crate) const CREW_MILESTONE: u64 = 50;
 
 /// How close together a service's needs must be met for it to be equally short on both.
