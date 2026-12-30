@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use game::{Part, Service, ServiceCondition, Station};
 
-use common::{assign, bring_online, new_station, save_up_for, upgrade};
+use common::{assign, bring_online, save_up_for, upgrade, with_fabrication_online};
 
 const COOLING: Service = Service::Cooling;
 const FABRICATION: Service = Service::Fabrication;
@@ -22,8 +22,7 @@ fn offered(station: &Station) -> Vec<Service> {
 
 /// The first two crew run fabrication until its first upgrade is affordable.
 fn before_the_first_upgrade() -> Station {
-    let mut station = new_station();
-    bring_online(&mut station, FABRICATION).unwrap();
+    let mut station = with_fabrication_online();
     assign(&mut station, FABRICATION, 2).unwrap();
     save_up_for(&mut station, Part::Service(FABRICATION));
     station
@@ -82,10 +81,10 @@ fn time_away_never_brings_an_offer_by_itself() {
     assert_eq!(offered(&station), [FABRICATION, LIFE_SUPPORT]);
 }
 
+/// An exact time, unlike in other tests, because a short opening is what the order is for.
 #[test]
 fn prompt_play_brings_life_support_within_half_a_minute() {
-    let mut station = new_station();
-    bring_online(&mut station, FABRICATION).unwrap();
+    let mut station = with_fabrication_online();
     assign(&mut station, FABRICATION, 2).unwrap();
 
     station.advance(Duration::from_secs(30));

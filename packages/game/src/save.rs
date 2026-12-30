@@ -66,7 +66,8 @@ impl Station {
         .expect("a station can always be written")
     }
 
-    /// The station that `save` wrote as `text`.
+    /// The station that `save` wrote as `text`. One from an earlier build may also be offered a
+    /// service that it hadn't been yet.
     pub fn load(text: &str) -> Result<Self, LoadError> {
         let header: Header = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
         if header.version != VERSION {

@@ -8,7 +8,7 @@ use game::{Action, Part, PowerLimit, ReactorCooling, Service, ServiceCondition, 
 
 use common::{
     bring_online, level, limit_power, new_station, next_upgrade, operation, save_up_for, settle,
-    staff, upgrade, with_materials, SAVES_WITH_COOLING_FIRST,
+    staff, upgrade, with_fabrication_online, with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -243,30 +243,42 @@ fn careless_play_with_a_larger_crew_never_leaves_a_station_unable_to_recover() {
     assert!(trouble.both > 0);
 }
 
+/// Saves written by the game when it still offered cooling before life support, one from each stage
+/// of a station's opening.
+const SAVES_WITH_COOLING_FIRST: [&str; 3] = [
+    include_str!("saves/cooling_first/fabrication_upgraded.json"),
+    include_str!("saves/cooling_first/cooling_offered.json"),
+    include_str!("saves/cooling_first/cooling_online.json"),
+];
+
 #[test]
 fn a_station_saved_when_cooling_was_offered_first_is_offered_life_support_and_can_thrive() {
     for save in SAVES_WITH_COOLING_FIRST {
         let mut station = Station::load(save).unwrap();
-        let offered = station.view();
-        assert!(offered.service(LIFE_SUPPORT).is_some(), "{offered:#?}");
+        let loaded = station.view();
+        assert!(loaded.service(LIFE_SUPPORT).is_some(), "{loaded:#?}");
 
         let taken = recover(&mut station, AN_HOUR);
 
-        assert!(taken.is_some(), "no recovery from {offered:#?}");
+        assert!(taken.is_some(), "no recovery from {loaded:#?}");
     }
 }
 
-/// Every station there can be as its services come within reach: any of those offered may be online,
-/// and the first two crew may be anywhere. All Materials have been spent.
+/// Stations whose services have just come within reach, after each way of growing that far. Any of
+/// those offered may be online, and the first two crew may be anywhere. All Materials have been spent.
 fn openings() -> Vec<Station> {
     let mut openings = Vec::new();
-    for fabrication_upgrades in 1..=2 {
-        let mut station = new_station();
-        bring_online(&mut station, FABRICATION).unwrap();
+    let fabrication = Part::Service(FABRICATION);
+    for upgrades in [
+        &[fabrication][..],
+        &[fabrication, fabrication],
+        &[Part::Reactor, fabrication],
+    ] {
+        let mut station = with_fabrication_online();
         staff(&mut station, &[(FABRICATION, 2)]);
-        for _ in 0..fabrication_upgrades {
-            save_up_for(&mut station, Part::Service(FABRICATION));
-            upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+        for &part in upgrades {
+            save_up_for(&mut station, part);
+            upgrade(&mut station, part).unwrap();
         }
         let station = with_materials(&station, 0.0);
         for services in [
@@ -276,7 +288,7 @@ fn openings() -> Vec<Station> {
             &[LIFE_SUPPORT, COOLING],
         ] {
             let mut station = station.clone();
-            // Cooling can't be reached in some of these, which leaves an opening tried twice.
+            // What can't be reached or staffed is left as it is, so some openings are the same.
             for &service in services {
                 _ = bring_online(&mut station, service);
             }
