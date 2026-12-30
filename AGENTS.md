@@ -263,3 +263,19 @@ The initial UI rendered by the component on the client must be identical to the 
 
 * Use the `use_server_future` hook instead of `use_resource`. It runs the future on the server, serializes the result, and sends it to the client, ensuring the client has the data immediately for its first render.
 * Any code that relies on browser-specific APIs (like accessing `localStorage`) must be run *after* hydration. Place this code inside a `use_effect` hook.
+
+# Repo workflow
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `shadowgate15/idle-spacestation`, via `gh`. Prefix map titles with `Map:` and spec titles with `Spec:`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context. Edit `GLOSSARY.md` and ADRs only in a worktree, never in the main checkout; the spec is implemented on that same branch. See `docs/agents/domain.md`.
