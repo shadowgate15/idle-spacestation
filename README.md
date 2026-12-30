@@ -35,6 +35,19 @@ See [GLOSSARY.md](GLOSSARY.md) for the project's vocabulary.
 
 ## Development
 
+### Setup
+
+You need [rustup](https://rustup.rs), the [Dioxus CLI](https://dioxuslabs.com/learn/0.7/getting_started/) (`dx`) and [prek](https://prek.j178.dev). Enable the Git hooks once per clone:
+
+```bash
+brew install prek
+prek install --scope repo
+```
+
+The hooks format and lint your code and check that commit messages follow [Conventional Commits](https://www.conventionalcommits.org/). CI runs the same checks, plus tests and builds, but checks only the PR title, not each commit message.
+
+### Workspace layout
+
 Your new workspace contains a member crate for each of the web, desktop and mobile platforms, and a `ui` crate for components that are shared between multiple platforms:
 
 ```
