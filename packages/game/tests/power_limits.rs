@@ -6,7 +6,7 @@ use game::{Cause, Part, PowerLimit, Refusal, Service, Status};
 
 use common::{
     assign, in_a_shortage, limit_power, new_station, operation, save_up_for, settle, upgrade,
-    with_fabrication_online,
+    with_fabrication_half_staffed, with_fabrication_online,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -110,10 +110,7 @@ fn in_a_shortage_low_power_is_blamed_on_whichever_of_limit_and_shortage_holds_ba
 
 #[test]
 fn a_limit_is_blamed_with_or_instead_of_a_shortage_of_crew() {
-    let mut station = with_fabrication_online();
-    let needed = station.view().service(FABRICATION).unwrap().crew_needed;
-    assign(&mut station, FABRICATION, needed / 2).unwrap();
-    assert_eq!(operation(&station, FABRICATION).efficiency, 0.5);
+    let mut station = with_fabrication_half_staffed();
 
     for (percent, cause) in [
         (40, Cause::PowerLimit),
@@ -127,8 +124,7 @@ fn a_limit_is_blamed_with_or_instead_of_a_shortage_of_crew() {
 
 #[test]
 fn trimming_an_understaffed_service_saves_power_and_costs_it_nothing() {
-    let mut station = with_fabrication_online();
-    assign(&mut station, FABRICATION, 1).unwrap();
+    let mut station = with_fabrication_half_staffed();
     let before = station.view();
 
     limit_power(&mut station, FABRICATION, 50).unwrap();

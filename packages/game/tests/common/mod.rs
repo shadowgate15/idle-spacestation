@@ -106,8 +106,10 @@ pub fn with_cooling_online() -> Station {
 /// little that it holds the reactor back.
 pub fn in_a_shortage() -> Station {
     let mut station = with_cooling_online();
-    remove(&mut station, Service::Fabrication, 1).unwrap();
-    assign(&mut station, Service::Cooling, 1).unwrap();
+    staff(
+        &mut station,
+        &[(Service::Cooling, 1), (Service::Fabrication, u64::MAX)],
+    );
     settle(&mut station);
     while station.view().power.shortfall == 0.0
         || station.view().reactor.cooling != ReactorCooling::HoldingBack
@@ -122,6 +124,30 @@ pub fn in_a_shortage() -> Station {
 pub fn limit_power(station: &mut Station, service: Service, percent: u8) -> Result<(), Refusal> {
     let limit = PowerLimit::from_percent(percent).unwrap();
     station.apply(Action::LimitPower { service, limit })
+}
+
+/// The crew a service needs to run fully.
+pub fn crew_needed(station: &Station, service: Service) -> u64 {
+    station.view().service(service).unwrap().crew_needed
+}
+
+/// Gives a service all the crew it needs, which must be aboard and unassigned.
+pub fn staff_fully(station: &mut Station, service: Service) {
+    let needed = crew_needed(station, service);
+    assign(station, service, needed).unwrap();
+    assert_eq!(operation(station, service).crew, needed, "too few crew");
+}
+
+/// Only fabrication is online, with half the crew it needs and all of the power.
+pub fn with_fabrication_half_staffed() -> Station {
+    let mut station = with_materials(&with_fabrication_online(), 1e6);
+    while !crew_needed(&station, Service::Fabrication).is_multiple_of(2) {
+        upgrade(&mut station, Part::Service(Service::Fabrication)).unwrap();
+    }
+    let half = crew_needed(&station, Service::Fabrication) / 2;
+    assign(&mut station, Service::Fabrication, half).unwrap();
+    assert_eq!(operation(&station, Service::Fabrication).efficiency, 0.5);
+    station
 }
 
 /// Life support is online with nobody assigned, and every other service is as it was.
