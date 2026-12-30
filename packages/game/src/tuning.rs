@@ -63,8 +63,8 @@ fn grown(base: f64, level: u64, growth: f64) -> f64 {
 }
 
 /// What the reactor gives without any cooling. At the first level it covers fabrication's first
-/// upgrade but not its second, so the player has one service to themselves for a minute or two
-/// before cooling is offered.
+/// upgrade, which leaves crew short and so brings life support, but not running life support as
+/// well, which brings cooling.
 pub(crate) fn reactor_minimum_output(level: u64) -> f64 {
     grown(4.7, level, MINIMUM_OUTPUT_GROWTH)
 }

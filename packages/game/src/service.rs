@@ -18,18 +18,13 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Service {
     Fabrication,
-    Cooling,
     LifeSupport,
+    Cooling,
 }
 
 impl Service {
     /// In the order they are offered, which is also the order they are declared and so sorted in.
-    pub(crate) const ALL: [Self; 3] = [Self::Fabrication, Self::Cooling, Self::LifeSupport];
-
-    /// The service that is always offered before this one.
-    pub(crate) fn offered_after(self) -> Option<Self> {
-        Self::ALL.into_iter().rfind(|&earlier| earlier < self)
-    }
+    pub(crate) const ALL: [Self; 3] = [Self::Fabrication, Self::LifeSupport, Self::Cooling];
 
     pub const fn name(self) -> &'static str {
         match self {
@@ -137,12 +132,13 @@ impl Station {
 
     /// Offers each service once the station has a use for it. Nothing takes an offer back.
     pub(crate) fn offer_services(&mut self) {
-        if self.needs_cooling() {
+        // One at a time, so that the player meets life support before cooling is offered.
+        if !self.services.contains_key(&Service::LifeSupport) {
+            if self.is_short_of_crew() {
+                self.offer(Service::LifeSupport);
+            }
+        } else if self.needs_cooling() {
             self.offer(Service::Cooling);
-        }
-        // Waiting until cooling is online keeps the two offers apart.
-        if self.online_service(Service::Cooling).is_some() && self.is_short_of_crew() {
-            self.offer(Service::LifeSupport);
         }
     }
 

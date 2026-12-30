@@ -66,18 +66,21 @@ impl Station {
         .expect("a station can always be written")
     }
 
-    /// The station that `save` wrote as `text`.
+    /// The station that `save` wrote as `text`. One from an earlier build may also be offered a
+    /// service that it hadn't been yet.
     pub fn load(text: &str) -> Result<Self, LoadError> {
         let header: Header = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
         if header.version != VERSION {
             return Err(LoadError::Incompatible);
         }
         let save: Save<Self> = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
-        if save.station.is_possible() {
-            Ok(save.station)
-        } else {
-            Err(LoadError::Unreadable)
+        let mut station = save.station;
+        if !station.is_possible() {
+            return Err(LoadError::Unreadable);
         }
+        // An earlier build may have saved it before making an offer that this one would have made.
+        station.offer_services();
+        Ok(station)
     }
 }
 
@@ -110,11 +113,9 @@ impl Station {
             && *next_arrival_in <= tuning::ARRIVAL_INTERVAL
             && crew_at_work.is_some_and(|at_work| at_work <= *headcount)
             && (0.0..=f64::MAX).contains(materials)
+            // Earlier builds offered the other two in another order, so either may be missing.
             && services.contains_key(&Service::Fabrication)
-            && services.iter().all(|(&service, state)| {
-                state.is_possible(service)
-                    && service.offered_after().is_none_or(|earlier| services.contains_key(&earlier))
-            })
+            && services.iter().all(|(&service, state)| state.is_possible(service))
             && *pending_time < tuning::TIME_STEP
             && shortages.values().all(ShortageWatch::is_possible)
             && log.is_possible()

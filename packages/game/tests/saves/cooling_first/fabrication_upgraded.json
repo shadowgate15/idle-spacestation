@@ -1,0 +1,67 @@
+{
+  "version": 5,
+  "station": {
+    "name": "Long Patience",
+    "reactor": {
+      "level": 1,
+      "output": 4.7
+    },
+    "headcount": 2,
+    "next_arrival_in": {
+      "secs": 30,
+      "nanos": 0
+    },
+    "materials": 8.881784197001252E-14,
+    "services": {
+      "Fabrication": {
+        "Online": {
+          "level": 2,
+          "crew": 2,
+          "power_limit": 100
+        }
+      }
+    },
+    "pending_time": {
+      "secs": 0,
+      "nanos": 0
+    },
+    "shortages": {
+      "Power": {
+        "is_noticed": false,
+        "changed_for": {
+          "secs": 0,
+          "nanos": 0
+        }
+      },
+      "Crew": {
+        "is_noticed": false,
+        "changed_for": {
+          "secs": 0,
+          "nanos": 0
+        }
+      },
+      "Room": {
+        "is_noticed": false,
+        "changed_for": {
+          "secs": 0,
+          "nanos": 0
+        }
+      }
+    },
+    "log": [
+      {
+        "Offered": "Fabrication"
+      },
+      "FoundCrew",
+      "Woke",
+      {
+        "BroughtOnline": "Fabrication"
+      },
+      {
+        "Upgraded": {
+          "Service": "Fabrication"
+        }
+      }
+    ]
+  }
+}

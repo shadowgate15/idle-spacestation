@@ -8,8 +8,8 @@ use game::{Action, Part, Service, Station};
 
 use common::{
     assign, bring_online, limit_power, new_station, operation, remove, save_up_for, staff, upgrade,
-    with_cooling_offered, with_cooling_online, with_fabrication_online, with_headcount,
-    with_life_support_online, with_materials,
+    with_cooling_online, with_fabrication_online, with_headcount, with_life_support_online,
+    with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -47,21 +47,23 @@ fn each_service_offered_and_brought_online_is_logged_once() {
     assert_eq!(online.len(), 1);
     assert!(online[0].contains("Fabrication is online"));
 
-    let mut station = with_cooling_offered();
-    assert!(newest(&station).contains("found Cooling"));
+    assign(&mut station, FABRICATION, 2).unwrap();
+    save_up_for(&mut station, Part::Service(FABRICATION));
+    upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+    assert!(newest(&station).contains("found Life support"));
     let online_and_offered = added(&mut station, |station| {
-        bring_online(station, COOLING).unwrap();
-    });
-    // Life support is offered as soon as cooling is online and crew are short.
-    assert_eq!(online_and_offered.len(), 2);
-    assert!(online_and_offered[0].contains("found Life support"));
-    assert!(online_and_offered[1].contains("Cooling is online"));
-
-    let online = added(&mut station, |station| {
         bring_online(station, LIFE_SUPPORT).unwrap();
     });
+    // Cooling is offered as soon as life support is online and power is short.
+    assert_eq!(online_and_offered.len(), 2);
+    assert!(online_and_offered[0].contains("found Cooling"));
+    assert!(online_and_offered[1].contains("Life support is online"));
+
+    let online = added(&mut station, |station| {
+        bring_online(station, COOLING).unwrap();
+    });
     assert_eq!(online.len(), 1);
-    assert!(online[0].contains("Life support is online"));
+    assert!(online[0].contains("Cooling is online"));
 }
 
 #[test]

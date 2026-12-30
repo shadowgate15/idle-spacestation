@@ -143,7 +143,9 @@ fn offered(service: Service) -> &'static str {
     match service {
         Service::Fabrication => "I have found Fabrication. The rest of me is not answering yet.",
         Service::Cooling => "I have found Cooling. The reactor and I are both relieved.",
-        Service::LifeSupport => "I have found Life support. I will not mention how long that took.",
+        Service::LifeSupport => {
+            "I have found Life support. The crew have been very patient about it."
+        }
     }
 }
 
