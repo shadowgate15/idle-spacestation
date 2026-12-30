@@ -7,9 +7,6 @@ pub fn Navbar(children: Element) -> Element {
     rsx! {
         document::Stylesheet { href: NAVBAR_CSS }
 
-        div {
-            id: "navbar",
-            {children}
-        }
+        div { id: "navbar", {children} }
     }
 }
