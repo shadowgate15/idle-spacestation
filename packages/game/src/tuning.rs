@@ -27,6 +27,9 @@ pub(crate) const STARTING_MATERIALS: f64 = 5.0;
 
 pub(crate) const STARTING_LEVEL: u64 = 1;
 
+/// The most characters the player can give the station's name, so that it fits on screen.
+pub(crate) const LONGEST_NAME: usize = 32;
+
 /// How fast amounts grow as a part's level rises: the powers given to `grown`. What a part
 /// provides and the power it needs grow together, and costs grow faster than both. The
 /// reactor's minimum output lags behind its capacity, so cooling matters more at each level.

@@ -1,6 +1,7 @@
 use dioxus::prelude::*;
 use game::Service;
 
+use crate::appearance::use_appearance_provider;
 #[cfg(debug_assertions)]
 use crate::fast_forward::FastForward;
 use crate::game_state::use_game_provider;
@@ -19,6 +20,7 @@ const FONTS: Asset = asset!("/assets/fonts");
 #[component]
 pub fn GameScreen() -> Element {
     use_game_provider();
+    let appearance = use_appearance_provider();
 
     #[cfg(debug_assertions)]
     let development_tools = rsx! {
@@ -32,7 +34,7 @@ pub fn GameScreen() -> Element {
         document::Stylesheet { href: THEME_CSS }
         document::Stylesheet { href: SCREEN_CSS }
 
-        main { class: "screen",
+        main { class: "screen", "data-appearance": appearance().name(),
             Headline {}
             ServiceBlock { service: Service::Cooling }
             ServiceBlock { service: Service::Fabrication }
