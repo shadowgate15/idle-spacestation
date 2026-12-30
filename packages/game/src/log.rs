@@ -59,7 +59,7 @@ impl Station {
     pub(crate) fn notice_milestones(&mut self) {
         let is_fully_balanced = Service::ALL.into_iter().all(|service| {
             self.online_service(service)
-                .is_some_and(|online| self.needs_met(service, online).efficiency() >= 1.0)
+                .is_some_and(|running| self.needs_met(running).efficiency() >= 1.0)
         });
         if is_fully_balanced {
             self.log.record_once(Event::FirstFullBalance);

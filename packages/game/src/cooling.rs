@@ -33,8 +33,7 @@ impl Station {
     /// The reactor output that cooling allows above the minimum now, in kW.
     pub(crate) fn cooling_provided(&self) -> f64 {
         self.online_service(Service::Cooling).map_or(0.0, |online| {
-            tuning::cooling_capacity(online.level)
-                * self.needs_met(Service::Cooling, online).efficiency()
+            tuning::cooling_capacity(online.level) * self.needs_met(online).efficiency()
         })
     }
 }

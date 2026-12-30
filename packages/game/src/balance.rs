@@ -15,7 +15,7 @@ impl Station {
     pub(crate) fn balance_view(&self) -> Option<BalanceView> {
         let efficiencies: Vec<f64> = self
             .online_services()
-            .map(|(service, online)| self.needs_met(service, online).efficiency())
+            .map(|running| self.needs_met(running).efficiency())
             .collect();
         if efficiencies.is_empty() {
             return None;
