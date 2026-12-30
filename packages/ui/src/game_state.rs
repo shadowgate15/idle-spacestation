@@ -59,7 +59,6 @@ pub fn use_game_provider() -> GameState {
     let saved = use_saved_station();
     let mut station = use_signal(|| saved.station);
     let view = use_memo(move || station.read().borrow().view());
-    let notice = use_signal(|| saved.notice);
     let clock = use_clock();
     let start_over = use_callback({
         let clock = clock.clone();
@@ -68,13 +67,13 @@ pub fn use_game_provider() -> GameState {
             clock.take_elapsed();
             // Saving shares this same station, so every later save is of the new one.
             *station.write().borrow_mut() = new_station();
-            (saved.save)();
+            (saved.on_replaced)();
         }
     });
     let game = use_context_provider(|| GameState {
         station,
         view,
-        notice,
+        notice: saved.notice,
         start_over,
     });
 
