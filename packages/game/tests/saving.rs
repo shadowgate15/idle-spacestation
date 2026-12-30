@@ -4,7 +4,7 @@ mod common;
 
 use std::time::Duration;
 
-use game::{LoadError, Part, Service, ServiceCondition, Station};
+use game::{LoadError, Part, Refusal, Service, ServiceCondition, Station};
 use serde_json::{json, Value};
 
 use common::{
@@ -200,6 +200,46 @@ fn current_save_with(changes: &[(&str, Value)]) -> String {
 fn a_new_station_can_be_saved_and_resumed() {
     let station = Station::new("Long Patience");
 
+    assert_eq!(
+        Station::load(&station.save()).unwrap().view(),
+        station.view()
+    );
+}
+
+#[test]
+fn a_station_as_large_as_a_save_can_hold_can_still_be_saved() {
+    // The highest count that a save may have. Enough of the crew run life support for it to have
+    // room for more.
+    let highest = 1_u64 << 53;
+    let online = |crew: u64, limit: u8| json!({ "Online": { "level": highest, "crew": crew, "power_limit": limit } });
+    let mut station = Station::load(&current_save_with(&[
+        ("/station/headcount", json!(highest)),
+        ("/station/materials", json!(f64::MAX)),
+        ("/station/reactor/level", json!(highest)),
+        (
+            "/station/services",
+            json!({
+                "Fabrication": online(0, 0),
+                "Cooling": online(highest / 2, 100),
+                "LifeSupport": online(highest / 2, 100),
+            }),
+        ),
+    ]))
+    .unwrap();
+
+    for part in [
+        Part::Reactor,
+        Part::Service(FABRICATION),
+        Part::Service(Service::Cooling),
+        Part::Service(Service::LifeSupport),
+    ] {
+        let before = station.view();
+        assert_eq!(upgrade(&mut station, part), Err(Refusal::HighestLevel));
+        assert_eq!(station.view(), before);
+    }
+    station.advance(Duration::from_secs(120));
+
+    assert!(station.view().crew.room > highest as f64);
     assert_eq!(
         Station::load(&station.save()).unwrap().view(),
         station.view()

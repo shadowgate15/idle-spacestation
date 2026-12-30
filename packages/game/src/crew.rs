@@ -74,7 +74,7 @@ impl Station {
     }
 
     fn has_room_for_another(&self) -> bool {
-        (self.headcount + 1) as f64 <= self.room()
+        self.headcount < tuning::HIGHEST_COUNT && (self.headcount + 1) as f64 <= self.room()
     }
 
     /// Brings the next crew member nearer by one time step. They wait while there is no room.

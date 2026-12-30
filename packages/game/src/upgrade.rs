@@ -62,6 +62,9 @@ impl Station {
             Part::Reactor => self.reactor.level,
             Part::Service(service) => self.online_service_mut(service)?.level,
         };
+        if level >= tuning::HIGHEST_COUNT {
+            return Err(Refusal::HighestLevel);
+        }
         self.spend(&tuning::upgrade_cost(part, level))?;
         match part {
             Part::Reactor => self.reactor.level += 1,

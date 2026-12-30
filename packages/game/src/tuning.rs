@@ -22,6 +22,10 @@ pub(crate) const OUTPUT_SETTLED_WITHIN: f64 = 0.001;
 /// A longer gap between two measurements of time means the computer was asleep.
 pub(crate) const LONGEST_AWAKE_GAP: Duration = Duration::from_secs(120);
 
+/// Where levels and headcount stop rising. They rise one at a time, so play never gets near it, but
+/// an edited save can. Up to here they are exact as `f64`, and arithmetic on them can't overflow.
+pub(crate) const HIGHEST_COUNT: u64 = 1 << f64::MANTISSA_DIGITS;
+
 pub(crate) const STARTING_CREW: u64 = 2;
 /// The crew that emergency reserves always support, whatever life support does.
 pub(crate) const EMERGENCY_RESERVES_ROOM: f64 = 2.0;

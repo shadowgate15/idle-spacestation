@@ -18,10 +18,6 @@ use crate::{
 /// loads, so that the player is told the save is from another version and not that it is damaged.
 const VERSION: u64 = 5;
 
-/// Levels and headcount rise one at a time, so play never gets near this. Up to here they are
-/// exact as `f64`, and arithmetic on them can't overflow.
-const HIGHEST_COUNT: u64 = 1 << f64::MANTISSA_DIGITS;
-
 /// The part of a save that every version can read.
 #[derive(Deserialize)]
 struct Header {
@@ -110,7 +106,7 @@ impl Station {
         name::accepted(name) == Ok(name)
             && reactor.is_possible()
             // Nobody dies or leaves.
-            && (tuning::STARTING_CREW..=HIGHEST_COUNT).contains(headcount)
+            && (tuning::STARTING_CREW..=tuning::HIGHEST_COUNT).contains(headcount)
             && *next_arrival_in <= tuning::ARRIVAL_INTERVAL
             && crew_at_work.is_some_and(|at_work| at_work <= *headcount)
             && (0.0..=f64::MAX).contains(materials)
@@ -183,7 +179,7 @@ impl ServiceState {
 }
 
 fn is_possible_level(level: u64) -> bool {
-    (tuning::STARTING_LEVEL..=HIGHEST_COUNT).contains(&level)
+    (tuning::STARTING_LEVEL..=tuning::HIGHEST_COUNT).contains(&level)
 }
 
 /// The service that is always offered before this one.
