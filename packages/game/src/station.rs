@@ -18,6 +18,8 @@ pub struct Station {
     pub(crate) name: String,
     pub(crate) reactor: Reactor,
     pub(crate) headcount: u64,
+    /// How much longer the next crew member takes to arrive, not counting time without room.
+    pub(crate) next_arrival_in: Duration,
     pub(crate) materials: f64,
     /// Only the services offered so far.
     pub(crate) services: BTreeMap<Service, ServiceState>,
@@ -32,6 +34,7 @@ impl Station {
             name: name.into(),
             reactor: Reactor::new(),
             headcount: tuning::STARTING_CREW,
+            next_arrival_in: tuning::ARRIVAL_INTERVAL,
             materials: tuning::STARTING_MATERIALS,
             services: BTreeMap::from([(Service::Fabrication, ServiceState::Offered)]),
             pending_time: Duration::ZERO,

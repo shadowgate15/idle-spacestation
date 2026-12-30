@@ -23,6 +23,11 @@ pub(crate) const OUTPUT_SETTLED_WITHIN: f64 = 0.001;
 pub(crate) const LONGEST_AWAKE_GAP: Duration = Duration::from_secs(120);
 
 pub(crate) const STARTING_CREW: u64 = 2;
+/// The crew that emergency reserves always support, whatever life support does.
+pub(crate) const EMERGENCY_RESERVES_ROOM: f64 = 2.0;
+/// How long each crew member takes to arrive while there is room.
+pub(crate) const ARRIVAL_INTERVAL: Duration = Duration::from_secs(30);
+
 pub(crate) const STARTING_MATERIALS: f64 = 5.0;
 
 pub(crate) const STARTING_LEVEL: u64 = 1;
@@ -30,12 +35,15 @@ pub(crate) const STARTING_LEVEL: u64 = 1;
 /// The most characters the player can give the station's name, so that it fits on screen.
 pub(crate) const LONGEST_NAME: usize = 32;
 
-/// How fast amounts grow as a part's level rises: the powers given to `grown`. What a part
-/// provides and the power it needs grow together, and costs grow faster than both. The
+/// How fast amounts grow as a part's level rises: the powers given to `grown`. What most
+/// parts provide and the power they need grow together, and costs grow faster than both. The
 /// reactor's minimum output lags behind its capacity, so cooling matters more at each level.
 const OUTPUT_GROWTH: f64 = 2.0;
 const POWER_NEED_GROWTH: f64 = 2.0;
 const MINIMUM_OUTPUT_GROWTH: f64 = 1.5;
+/// Room rises by the same amount at each level, as the need for crew does. If it grew as fast as
+/// power, life support would soon never need another upgrade.
+const ROOM_GROWTH: f64 = 1.0;
 const COST_GROWTH: f64 = 3.5;
 
 /// The crew each level adds to a service's need. It is small because crew arrive one at a time.
@@ -68,7 +76,7 @@ pub(crate) fn cooling_capacity(level: u64) -> f64 {
 
 /// The crew that life support has room for when it runs fully.
 pub(crate) fn life_support_room(level: u64) -> f64 {
-    grown(4.0, level, OUTPUT_GROWTH)
+    grown(6.0, level, ROOM_GROWTH)
 }
 
 /// The power a service needs to run fully.
