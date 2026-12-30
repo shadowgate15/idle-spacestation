@@ -53,9 +53,6 @@ const MINIMUM_OUTPUT_GROWTH: f64 = 0.9;
 const ROOM_GROWTH: f64 = 1.0;
 const COST_GROWTH: f64 = 3.0;
 
-/// The crew each level adds to a service's need. It is small because crew arrive one at a time.
-const CREW_NEEDED_PER_LEVEL: u64 = 1;
-
 /// An amount that is `base` at the first level. It is a power of the level rather than an
 /// exponential, so it is finite at every level.
 fn grown(base: f64, level: u64, growth: f64) -> f64 {
@@ -75,7 +72,7 @@ pub(crate) fn reactor_capacity(level: u64) -> f64 {
 
 /// Materials made each second when fabrication runs fully.
 pub(crate) fn fabrication_rate(level: u64) -> f64 {
-    grown(0.5, level, FABRICATION_GROWTH)
+    grown(0.6, level, FABRICATION_GROWTH)
 }
 
 /// The reactor output that cooling allows above the minimum when it runs fully.
@@ -88,33 +85,38 @@ pub(crate) fn life_support_room(level: u64) -> f64 {
     grown(8.0, level, ROOM_GROWTH)
 }
 
-/// The power a service needs to run fully.
+/// The power a service needs to run fully. Together, services at the same level need about two thirds
+/// of the reactor's capacity, so a reactor or cooling left far behind fabrication holds it back.
+/// Fabrication's first upgrade must fit within the reactor's first minimum output.
 pub(crate) fn power_needed(service: Service, level: u64) -> f64 {
     let base = match service {
         Service::Fabrication => 2.5,
-        Service::Cooling => 2.5,
-        Service::LifeSupport => 1.5,
+        Service::Cooling => 3.0,
+        Service::LifeSupport => 2.25,
     };
     grown(base, level, POWER_GROWTH)
 }
 
-/// The crew a service needs to run fully.
+/// The crew a service needs to run fully. Each level adds as many as the first one needs, which is
+/// few because crew arrive one at a time. Fabrication needs the most, so that the room from a life
+/// support upgrade is used up within two of its upgrades.
 pub(crate) fn crew_needed(service: Service, level: u64) -> u64 {
     let base = match service {
         Service::Fabrication => 2,
         Service::Cooling => 1,
         Service::LifeSupport => 1,
     };
-    base + (level - STARTING_LEVEL) * CREW_NEEDED_PER_LEVEL
+    base * level
 }
 
-/// What it costs to take a part on from `level`, in whole amounts.
+/// What it costs to take a part on from `level`, in whole amounts. Life support costs least,
+/// so that there is often a cheaper upgrade worth buying while saving for fabrication's.
 pub(crate) fn upgrade_cost(part: Part, level: u64) -> Vec<ResourceAmount> {
     let base = match part {
         Part::Reactor => 20.0,
         Part::Service(Service::Fabrication) => 15.0,
         Part::Service(Service::Cooling) => 15.0,
-        Part::Service(Service::LifeSupport) => 15.0,
+        Part::Service(Service::LifeSupport) => 12.0,
     };
     vec![ResourceAmount {
         resource: Resource::Materials,

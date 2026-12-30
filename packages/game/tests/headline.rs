@@ -76,7 +76,7 @@ fn assert_cause(station: &Station, service: Service, cause: Cause) {
 
 #[test]
 fn a_shortage_of_power_is_named() {
-    let mut station = with_materials(&with_fabrication_online(), 1e6);
+    let mut station = with_materials(&with_fabrication_online(), 1e9);
     staff_fully(&mut station, FABRICATION);
     while operation(&station, FABRICATION).cause != Some(Cause::Power) {
         upgrade(&mut station, Part::Service(FABRICATION)).unwrap();

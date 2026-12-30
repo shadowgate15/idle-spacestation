@@ -108,7 +108,7 @@ fn staffing_cooling_lifts_the_station_out_of_a_deep_shortage() {
 /// the way needs are met equally, nearly equally and very unequally.
 #[test]
 fn a_service_names_its_worst_met_need_or_both_when_they_are_about_equal() {
-    let mut station = with_cooling_online();
+    let mut station = in_a_shortage();
     let (mut power, mut crew) = (0, 0);
 
     for part in [FABRICATION, COOLING, FABRICATION, COOLING]
