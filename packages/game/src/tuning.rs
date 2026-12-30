@@ -1,10 +1,14 @@
-//! Every starting value, rate and threshold, so the game can be tuned in one place.
+//! Every starting value, cost, rate and threshold, so the game can be tuned in one place.
 //!
 //! Power is in kW, rates are per second, and thresholds are fractions.
 
 use std::time::Duration;
 
-use crate::service::Service;
+use crate::{
+    materials::{Resource, ResourceAmount},
+    service::Service,
+    upgrade::Part,
+};
 
 /// Time advances in steps of this length. Shorter steps are smoother but cost more.
 pub(crate) const TIME_STEP: Duration = Duration::from_millis(100);
@@ -12,30 +16,82 @@ pub(crate) const TIME_STEP: Duration = Duration::from_millis(100);
 pub(crate) const STARTING_CREW: u64 = 2;
 pub(crate) const STARTING_MATERIALS: f64 = 5.0;
 
-/// What the reactor gives without any cooling.
-pub(crate) const REACTOR_MINIMUM_OUTPUT: f64 = 4.0;
-pub(crate) const REACTOR_CAPACITY: f64 = 10.0;
+pub(crate) const STARTING_LEVEL: u64 = 1;
 
-/// The power a service needs to run fully.
-pub(crate) const fn power_needed(service: Service) -> f64 {
-    match service {
-        Service::Fabrication => 3.0,
-        Service::Cooling => 3.0,
-        Service::LifeSupport => 2.0,
-    }
+/// How fast amounts grow as a part's level rises: the powers given to `grown`. What a part
+/// provides and the power it needs grow together, and costs grow faster than both. The
+/// reactor's minimum output lags behind its capacity, so cooling matters more at each level.
+const OUTPUT_GROWTH: f64 = 2.0;
+const POWER_NEED_GROWTH: f64 = 2.0;
+const MINIMUM_OUTPUT_GROWTH: f64 = 1.5;
+const COST_GROWTH: f64 = 3.5;
+
+/// The crew each level adds to a service's need. It is small because crew arrive one at a time.
+const CREW_NEEDED_PER_LEVEL: u64 = 1;
+
+/// An amount that is `base` at the first level. It is a power of the level rather than an
+/// exponential, so it is finite at every level.
+fn grown(base: f64, level: u64, growth: f64) -> f64 {
+    base * ((level as f64 + 1.0) / 2.0).powf(growth)
 }
 
-/// The crew a service needs to run fully.
-pub(crate) const fn crew_needed(service: Service) -> u64 {
-    match service {
-        Service::Fabrication => 2,
-        Service::Cooling => 1,
-        Service::LifeSupport => 1,
-    }
+/// What the reactor gives without any cooling.
+pub(crate) fn reactor_minimum_output(level: u64) -> f64 {
+    grown(4.0, level, MINIMUM_OUTPUT_GROWTH)
+}
+
+pub(crate) fn reactor_capacity(level: u64) -> f64 {
+    grown(10.0, level, OUTPUT_GROWTH)
 }
 
 /// Materials made each second when fabrication runs fully.
-pub(crate) const FABRICATION_RATE: f64 = 0.5;
+pub(crate) fn fabrication_rate(level: u64) -> f64 {
+    grown(0.5, level, OUTPUT_GROWTH)
+}
+
+/// The reactor output that cooling allows above the minimum when it runs fully.
+pub(crate) fn cooling_capacity(level: u64) -> f64 {
+    grown(6.0, level, OUTPUT_GROWTH)
+}
+
+/// The crew that life support has room for when it runs fully.
+pub(crate) fn life_support_room(level: u64) -> f64 {
+    grown(4.0, level, OUTPUT_GROWTH)
+}
+
+/// The power a service needs to run fully.
+pub(crate) fn power_needed(service: Service, level: u64) -> f64 {
+    let base = match service {
+        Service::Fabrication => 3.0,
+        Service::Cooling => 3.0,
+        Service::LifeSupport => 2.0,
+    };
+    grown(base, level, POWER_NEED_GROWTH)
+}
+
+/// The crew a service needs to run fully.
+pub(crate) fn crew_needed(service: Service, level: u64) -> u64 {
+    let base = match service {
+        Service::Fabrication => 2,
+        Service::Cooling => 1,
+        Service::LifeSupport => 1,
+    };
+    base + (level - STARTING_LEVEL) * CREW_NEEDED_PER_LEVEL
+}
+
+/// What it costs to take a part on from `level`, in whole amounts.
+pub(crate) fn upgrade_cost(part: Part, level: u64) -> Vec<ResourceAmount> {
+    let base = match part {
+        Part::Reactor => 20.0,
+        Part::Service(Service::Fabrication) => 15.0,
+        Part::Service(Service::Cooling) => 15.0,
+        Part::Service(Service::LifeSupport) => 15.0,
+    };
+    vec![ResourceAmount {
+        resource: Resource::Materials,
+        amount: grown(base, level, COST_GROWTH).round(),
+    }]
+}
 
 /// The lowest efficiency at which a service is strained rather than badly short.
 pub(crate) const STRAINED_FROM: f64 = 0.5;

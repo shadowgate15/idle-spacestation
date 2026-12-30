@@ -3,7 +3,9 @@
 // Each test file compiles its own copy and uses only some of it.
 #![allow(dead_code)]
 
-use game::{Action, Operation, Refusal, Service, ServiceCondition, Station};
+use std::time::Duration;
+
+use game::{Action, Operation, Part, Refusal, Service, ServiceCondition, Station, UpgradeView};
 
 pub fn new_station() -> Station {
     Station::new("Long Patience")
@@ -32,5 +34,25 @@ pub fn operation(station: &Station, service: Service) -> Operation {
     match &station.view().service(service).unwrap().condition {
         ServiceCondition::Online(operation) => operation.clone(),
         ServiceCondition::Offered => panic!("{} is not online", service.name()),
+    }
+}
+
+pub fn upgrade(station: &mut Station, part: Part) -> Result<(), Refusal> {
+    station.apply(Action::Upgrade { part })
+}
+
+/// The next upgrade on offer for the reactor or an online service.
+pub fn next_upgrade(station: &Station, part: Part) -> UpgradeView {
+    match part {
+        Part::Reactor => station.view().reactor.upgrade,
+        Part::Service(service) => operation(station, service).upgrade,
+    }
+}
+
+/// Waits until a part's upgrade is affordable. Something must be making Materials.
+pub fn save_up_for(station: &mut Station, part: Part) {
+    while !next_upgrade(station, part).missing.is_empty() {
+        assert!(station.view().materials.rate > 0.0, "nothing to save");
+        station.advance(Duration::from_secs(10));
     }
 }

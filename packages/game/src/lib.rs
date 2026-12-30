@@ -15,14 +15,16 @@ mod service;
 mod station;
 mod time;
 mod tuning;
+mod upgrade;
 mod view;
 
 pub use action::{Action, Refusal};
 pub use crew::CrewView;
 pub use efficiency::{Cause, Status};
-pub use materials::MaterialsView;
+pub use materials::{MaterialsView, Resource, ResourceAmount};
 pub use power::PowerView;
 pub use reactor::ReactorView;
 pub use service::{Operation, Service, ServiceCondition, ServiceView};
 pub use station::Station;
+pub use upgrade::{AddedNeeds, Gain, Part, UpgradeView};
 pub use view::View;

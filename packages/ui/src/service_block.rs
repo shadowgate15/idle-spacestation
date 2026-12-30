@@ -1,11 +1,12 @@
 use dioxus::prelude::*;
-use game::{Action, Cause, Operation, Service, ServiceCondition};
+use game::{Action, Cause, Operation, Part, Service, ServiceCondition};
 
 use crate::action_button::ActionButton;
 use crate::crew_control::CrewControl;
 use crate::format;
 use crate::game_state::use_game;
 use crate::status_line::StatusLine;
+use crate::upgrade_button::UpgradeButton;
 
 const SERVICE_BLOCK_CSS: Asset = asset!("/assets/styling/service_block.css");
 
@@ -65,15 +66,18 @@ pub fn ServiceBlock(service: Service) -> Element {
                             span { "Free" }
                         }
                         span { class: "action-button-line",
-                            span { "Needs {power_needed}, {crew_needed} crew" }
+                            span { "Needs {power_needed}, {format::headcount(crew_needed)} crew" }
                         }
                     }
                 },
                 ServiceCondition::Online(
-                    Operation { crew, power_drawn, efficiency, cause, status },
+                    Operation { level, crew, power_drawn, efficiency, cause, status, upgrade },
                 ) => {
                     rsx! {
-                        StatusLine { status: *status, ", {format::percent(*efficiency)}: {describe(*cause)}" }
+                        div { class: "service-state",
+                            StatusLine { status: *status, ", {format::percent(*efficiency)}: {describe(*cause)}" }
+                            span { class: "service-level", "Level {format::amount(*level as f64)}" }
+                        }
                         div { class: "service-needs",
                             CrewControl {
                                 service,
@@ -86,6 +90,7 @@ pub fn ServiceBlock(service: Service) -> Element {
                                 strong { "{format::power(*power_drawn)} of {power_needed}" }
                             }
                         }
+                        UpgradeButton { part: Part::Service(service), upgrade: upgrade.clone() }
                     }
                 }
             }

@@ -1,0 +1,118 @@
+//! Repeatable improvements to one part of the station, paid for from its stockpile.
+
+use crate::{
+    action::Refusal, materials::ResourceAmount, service::Service, station::Station, tuning,
+};
+
+/// A part of the station that can be upgraded.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Part {
+    Reactor,
+    Service(Service),
+}
+
+/// What the player can know about a part's next upgrade.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UpgradeView {
+    pub cost: Vec<ResourceAmount>,
+    /// What the station still lacks of the cost. It is empty when the upgrade is affordable.
+    pub missing: Vec<ResourceAmount>,
+    pub gain: Gain,
+    pub added_needs: AddedNeeds,
+}
+
+/// How much more an upgraded part can do when it runs fully.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Gain {
+    /// In kW.
+    Reactor {
+        capacity: f64,
+        minimum_output: f64,
+    },
+    /// Materials made each second.
+    Fabrication {
+        rate: f64,
+    },
+    /// The reactor output it allows above the minimum, in kW.
+    Cooling {
+        capacity: f64,
+    },
+    LifeSupport {
+        room: f64,
+    },
+}
+
+/// How much more an upgraded part needs to run fully.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AddedNeeds {
+    /// In kW.
+    pub power: f64,
+    /// Headcount.
+    pub crew: u64,
+    /// The heat cooling must clear, in kW of reactor output.
+    pub cooling: f64,
+}
+
+impl Station {
+    pub(crate) fn upgrade(&mut self, part: Part) -> Result<(), Refusal> {
+        let level = match part {
+            Part::Reactor => self.reactor.level,
+            Part::Service(service) => self.online_service_mut(service)?.level,
+        };
+        self.spend(&tuning::upgrade_cost(part, level))?;
+        match part {
+            Part::Reactor => self.reactor.raise_level(),
+            Part::Service(service) => self.online_service_mut(service)?.level += 1,
+        }
+        Ok(())
+    }
+
+    /// The upgrade that takes a part on from `level`.
+    pub(crate) fn upgrade_view(&self, part: Part, level: u64) -> UpgradeView {
+        let cost = tuning::upgrade_cost(part, level);
+        UpgradeView {
+            missing: self.missing(&cost),
+            cost,
+            gain: gain(part, level),
+            added_needs: added_needs(part, level),
+        }
+    }
+}
+
+fn gain(part: Part, level: u64) -> Gain {
+    let added = |amount: fn(u64) -> f64| amount(level + 1) - amount(level);
+    match part {
+        Part::Reactor => Gain::Reactor {
+            capacity: added(tuning::reactor_capacity),
+            minimum_output: added(tuning::reactor_minimum_output),
+        },
+        Part::Service(Service::Fabrication) => Gain::Fabrication {
+            rate: added(tuning::fabrication_rate),
+        },
+        Part::Service(Service::Cooling) => Gain::Cooling {
+            capacity: added(tuning::cooling_capacity),
+        },
+        Part::Service(Service::LifeSupport) => Gain::LifeSupport {
+            room: added(tuning::life_support_room),
+        },
+    }
+}
+
+fn added_needs(part: Part, level: u64) -> AddedNeeds {
+    match part {
+        Part::Reactor => {
+            let heat =
+                |level| tuning::reactor_capacity(level) - tuning::reactor_minimum_output(level);
+            AddedNeeds {
+                power: 0.0,
+                crew: 0,
+                cooling: heat(level + 1) - heat(level),
+            }
+        }
+        Part::Service(service) => AddedNeeds {
+            power: tuning::power_needed(service, level + 1) - tuning::power_needed(service, level),
+            crew: tuning::crew_needed(service, level + 1) - tuning::crew_needed(service, level),
+            cooling: 0.0,
+        },
+    }
+}

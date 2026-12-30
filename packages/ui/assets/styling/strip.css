@@ -20,3 +20,7 @@
     letter-spacing: -0.02em;
     white-space: nowrap;
 }
+
+.strip .action-button {
+    margin-top: 6px;
+}

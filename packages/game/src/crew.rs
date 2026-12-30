@@ -18,7 +18,7 @@ impl Station {
     pub(crate) fn assign_crew(&mut self, service: Service, count: u64) -> Result<(), Refusal> {
         let unassigned = self.unassigned_crew();
         let online = self.online_service_mut(service)?;
-        let vacancies = tuning::crew_needed(service).saturating_sub(online.crew);
+        let vacancies = tuning::crew_needed(service, online.level).saturating_sub(online.crew);
         if vacancies == 0 {
             return Err(Refusal::FullyStaffed);
         }
@@ -40,7 +40,7 @@ impl Station {
 
     /// How much of an online service's need for crew is met, from 0 to 1.
     pub(crate) fn crew_met(&self, service: Service, online: &OnlineService) -> f64 {
-        online.crew as f64 / tuning::crew_needed(service) as f64
+        online.crew as f64 / tuning::crew_needed(service, online.level) as f64
     }
 
     fn unassigned_crew(&self) -> u64 {
