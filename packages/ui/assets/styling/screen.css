@@ -1,0 +1,15 @@
+/* Below the minimum size the page scrolls instead of letting regions overlap. */
+.screen {
+    display: grid;
+    grid-template:
+        "headline headline headline" auto
+        "upper-left shape upper-right" minmax(0, 1fr)
+        "lower-left shape lower-right" minmax(0, 1fr)
+        "strip strip strip" auto
+        / 372px minmax(0, 1fr) 372px;
+    column-gap: 24px;
+    min-width: 1180px;
+    height: 100vh;
+    min-height: 688px;
+    padding: 22px 44px 12px;
+}

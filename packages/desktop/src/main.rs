@@ -1,48 +1,13 @@
+use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
-
-use ui::Navbar;
-use views::{Blog, Home};
-
-mod views;
-
-#[derive(Debug, Clone, Routable, PartialEq)]
-#[rustfmt::skip]
-enum Route {
-    #[layout(DesktopNavbar)]
-    #[route("/")]
-    Home {},
-    #[route("/blog/:id")]
-    Blog { id: i32 },
-}
-
-const MAIN_CSS: Asset = asset!("/assets/main.css");
+use ui::GameScreen;
 
 fn main() {
-    dioxus::launch(App);
-}
+    let window = WindowBuilder::new()
+        .with_title("Idle Spacestation")
+        .with_inner_size(LogicalSize::new(1280.0, 800.0));
 
-#[component]
-fn App() -> Element {
-    // Build cool things ✌️
-
-    rsx! {
-        // Global app resources
-        document::Stylesheet { href: MAIN_CSS }
-
-        Router::<Route> {}
-    }
-}
-
-/// A desktop-specific Router around the shared `Navbar` component
-/// which allows us to use the desktop-specific `Route` enum.
-#[component]
-fn DesktopNavbar() -> Element {
-    rsx! {
-        Navbar {
-            Link { to: Route::Home {}, "Home" }
-            Link { to: Route::Blog { id: 1 }, "Blog" }
-        }
-
-        Outlet::<Route> {}
-    }
+    LaunchBuilder::desktop()
+        .with_cfg(Config::new().with_window(window))
+        .launch(GameScreen);
 }

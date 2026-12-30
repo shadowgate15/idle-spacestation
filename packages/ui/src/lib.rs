@@ -1,7 +1,9 @@
 //! This crate contains all shared UI for the workspace.
 
-mod hero;
-pub use hero::Hero;
+mod headline;
+mod screen;
+mod service_block;
+mod shape;
+mod strip;
 
-mod navbar;
-pub use navbar::Navbar;
+pub use screen::GameScreen;

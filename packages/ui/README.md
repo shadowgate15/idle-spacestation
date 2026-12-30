@@ -1,15 +1,8 @@
 # UI
 
-This crate contains all shared components for the workspace. This is a great place to place any UI you would like to use in multiple platforms like a common `Button` or `Navbar` component.
+The game screen shared by every platform. Keep its dependencies platform-neutral.
 
-```
-ui/
-├─ src/
-│  ├─ lib.rs # The entrypoint for the ui crate
-│  ├─ hero.rs # The Hero component that will be used in every platform
-│  ├─ navbar.rs # The Navbar component that will be used in the layout of every platform's router
-```
-
-## Dependencies
-
-Since this crate is shared between multiple platforms, it should not pull in any platform specific dependencies. For example, if you want to use the `web_sys` crate in the web build of your app, you should not add it to this crate. Instead, you should add platform specific dependencies to the [web](../web/Cargo.toml), [desktop](../desktop/Cargo.toml), or [mobile](../mobile/Cargo.toml) crates.
+- `src/screen.rs` places the regions: the headline, a block per service, the central shape and the bottom strip.
+- Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
+- `assets/styling/theme.css` defines the color tokens and fonts.
+- `assets/fonts/` holds Anybody and Instrument Sans, complete variable fonts from [Google Fonts](https://github.com/google/fonts) compressed to WOFF2, with their licenses. The folder is bundled whole so the licenses ship with the app.
