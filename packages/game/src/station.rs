@@ -2,14 +2,18 @@
 
 use std::{collections::BTreeMap, time::Duration};
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
     reactor::Reactor,
     service::{Service, ServiceState},
     tuning,
 };
 
-/// One space station.
-#[derive(Clone, Debug)]
+/// One space station. Its fields, and those of the types inside it, are what a save holds: see
+/// `save.rs` before changing them.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Station {
     pub(crate) name: String,
     pub(crate) reactor: Reactor,

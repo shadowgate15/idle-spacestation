@@ -1,7 +1,8 @@
 //! The station's state and every rule of the game.
 //!
 //! Create a [`Station`], [`apply`](Station::apply) the player's [`Action`]s to it,
-//! [`advance`](Station::advance) it by the time that has passed and read its [`View`]. This
+//! [`advance`](Station::advance) it by the time that has passed and read its [`View`].
+//! [`save`](Station::save) turns it into text and [`load`](Station::load) turns that back. This
 //! crate never reads the clock, storage or a source of randomness: whatever it needs from
 //! outside is passed in.
 
@@ -11,6 +12,7 @@ mod efficiency;
 mod materials;
 mod power;
 mod reactor;
+mod save;
 mod service;
 mod station;
 mod time;
@@ -23,6 +25,8 @@ pub use efficiency::{Cause, Status};
 pub use materials::MaterialsView;
 pub use power::PowerView;
 pub use reactor::ReactorView;
+pub use save::LoadError;
 pub use service::{Operation, Service, ServiceCondition, ServiceView};
 pub use station::Station;
+pub use time::time_awake;
 pub use view::View;

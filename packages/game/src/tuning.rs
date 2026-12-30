@@ -9,6 +9,9 @@ use crate::service::Service;
 /// Time advances in steps of this length. Shorter steps are smoother but cost more.
 pub(crate) const TIME_STEP: Duration = Duration::from_millis(100);
 
+/// A longer gap between two measurements of time means the computer was asleep.
+pub(crate) const LONGEST_AWAKE_GAP: Duration = Duration::from_secs(120);
+
 pub(crate) const STARTING_CREW: u64 = 2;
 pub(crate) const STARTING_MATERIALS: f64 = 5.0;
 

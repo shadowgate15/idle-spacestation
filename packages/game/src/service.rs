@@ -1,5 +1,7 @@
 //! The station's services: which exist, and how each one stands.
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
     action::Refusal,
     efficiency::{Cause, NeedsMet, Status},
@@ -8,7 +10,7 @@ use crate::{
 };
 
 /// A station function that consumes power and crew to provide something the station needs.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Service {
     Fabrication,
     Cooling,
@@ -26,13 +28,14 @@ impl Service {
 }
 
 /// A service the station has been offered. The station holds none for services it can't reach yet.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub(crate) enum ServiceState {
     Offered,
     Online(OnlineService),
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct OnlineService {
     /// The crew assigned to it.
     pub(crate) crew: u64,

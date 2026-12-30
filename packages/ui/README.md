@@ -5,6 +5,8 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/screen.rs` places the regions: the headline, a block per service, the central shape and the bottom strip.
 - `src/game_state.rs` holds the station and shares it. Components read `use_game().view()` and send player actions with `apply`; the rules are in `packages/game`.
 - `src/clock.rs` is how each platform crate tells the game how much time has passed.
+- `src/saving.rs` resumes the station and saves it through the storage each platform crate supplies.
+- `src/notice.rs` tells the player when their save couldn't be used.
 - `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.
 - Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
 - `src/format.rs` writes quantities with their units.

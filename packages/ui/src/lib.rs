@@ -8,6 +8,8 @@ mod fast_forward;
 mod format;
 mod game_state;
 mod headline;
+mod notice;
+mod saving;
 mod screen;
 mod service_block;
 mod shape;
@@ -15,4 +17,5 @@ mod status_line;
 mod strip;
 
 pub use clock::{use_clock_provider, Clock, Stopwatch};
+pub use saving::{use_storage_provider, Storage, StorageError, StorageKey};
 pub use screen::GameScreen;

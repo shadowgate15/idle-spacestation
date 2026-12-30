@@ -32,9 +32,9 @@ impl Stopwatch {
         Self(Cell::new(Instant::now()))
     }
 
-    /// The time since the last lap, or since the start.
+    /// The time since the last lap, or since the start. It is zero if the computer was asleep.
     pub fn lap(&self) -> Duration {
         let now = Instant::now();
-        now.saturating_duration_since(self.0.replace(now))
+        game::time_awake(now.saturating_duration_since(self.0.replace(now)))
     }
 }

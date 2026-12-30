@@ -1,8 +1,11 @@
 //! The source of the station's power.
 
+use serde::{Deserialize, Serialize};
+
 use crate::{station::Station, tuning};
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Reactor {
     /// In kW.
     pub(crate) output: f64,
