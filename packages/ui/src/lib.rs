@@ -10,6 +10,7 @@ mod format;
 mod game_state;
 mod headline;
 mod notice;
+mod power_control;
 mod saving;
 mod screen;
 mod service_block;

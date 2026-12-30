@@ -13,7 +13,7 @@ use crate::{
 
 /// Which saves this build can read. Raise it whenever a save written by an earlier build no longer
 /// loads, so that the player is told the save is from another version and not that it is damaged.
-const VERSION: u64 = 2;
+const VERSION: u64 = 3;
 
 /// Levels and headcount rise one at a time, so play never gets near this. Up to here they are
 /// exact as `f64`, and arithmetic on them can't overflow.
@@ -140,9 +140,12 @@ impl ServiceState {
     fn is_possible(&self, service: Service) -> bool {
         match self {
             Self::Offered => true,
-            Self::Online(OnlineService { level, crew }) => {
-                is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level)
-            }
+            Self::Online(OnlineService {
+                level,
+                crew,
+                // Only a limit the player can choose can be read.
+                power_limit: _,
+            }) => is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level),
         }
     }
 

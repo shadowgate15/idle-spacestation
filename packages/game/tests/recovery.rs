@@ -4,10 +4,11 @@ mod common;
 
 use std::time::Duration;
 
-use game::{Action, Part, ReactorCooling, Service, ServiceCondition, Station};
+use game::{Action, Part, PowerLimit, ReactorCooling, Service, ServiceCondition, Station};
 
 use common::{
-    bring_online, new_station, next_upgrade, operation, save_up_for, settle, staff, upgrade,
+    bring_online, limit_power, new_station, next_upgrade, operation, save_up_for, settle, staff,
+    upgrade,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -54,6 +55,7 @@ fn recover(station: &mut Station, patience: Duration) -> Option<Duration> {
     loop {
         for service in SERVICES {
             _ = bring_online(station, service);
+            _ = limit_power(station, service, 100);
         }
 
         // Room first, then power, then Materials.
@@ -141,11 +143,13 @@ fn play_carelessly(station: &mut Station, seed: u64, favorite: Option<Part>) {
             Some(part) if choices.below(4) > 0 => part,
             _ => choices.one_of(&PARTS),
         };
+        let limit = PowerLimit::from_percent(choices.one_of(&[0, 0, 10, 50, 100])).unwrap();
         // Refusals are part of careless play.
-        _ = station.apply(match choices.below(8) {
+        _ = station.apply(match choices.below(9) {
             0 => Action::BringOnline { service },
             1..=3 => Action::AssignCrew { service, count },
             4 => Action::RemoveCrew { service, count },
+            5 => Action::LimitPower { service, limit },
             _ => Action::Upgrade { part },
         });
         station.advance(Duration::from_secs(choices.one_of(&[0, 0, 1, 10, 60, 300])));

@@ -113,6 +113,9 @@ pub(crate) fn upgrade_cost(part: Part, level: u64) -> Vec<ResourceAmount> {
     }]
 }
 
+/// How far apart the power limits a player can choose are. 100 must be a multiple of it.
+pub(crate) const POWER_LIMIT_STEP_PERCENT: u8 = 10;
+
 /// The lowest efficiency at which a service is strained rather than badly short.
 pub(crate) const STRAINED_FROM: f64 = 0.5;
 

@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "station": {
     "name": "Long Patience",
     "reactor": { "level": 2, "output": 9.5 },
@@ -7,7 +7,7 @@
     "next_arrival_in": { "secs": 12, "nanos": 500000000 },
     "materials": 41.25,
     "services": {
-      "Fabrication": { "Online": { "level": 3, "crew": 1 } },
+      "Fabrication": { "Online": { "level": 3, "crew": 1, "power_limit": 60 } },
       "Cooling": "Offered"
     },
     "pending_time": { "secs": 0, "nanos": 40000000 }

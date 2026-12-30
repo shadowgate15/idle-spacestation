@@ -5,6 +5,7 @@ use crate::action_button::ActionButton;
 use crate::crew_control::CrewControl;
 use crate::format;
 use crate::game_state::use_game;
+use crate::power_control::PowerControl;
 use crate::status_line::StatusLine;
 use crate::upgrade_button::UpgradeButton;
 
@@ -32,10 +33,13 @@ fn describe(cause: Option<Cause>, is_staffed: bool) -> &'static str {
     match cause {
         None => "all needs met",
         Some(Cause::Power) => "needs power",
+        Some(Cause::PowerLimit) => "held by your limit",
         Some(Cause::Crew) if is_staffed => "crew need room",
         Some(Cause::PowerAndCrew) if is_staffed => "needs power, crew need room",
+        Some(Cause::PowerLimitAndCrew) if is_staffed => "limited, crew need room",
         Some(Cause::Crew) => "needs crew",
         Some(Cause::PowerAndCrew) => "needs power and crew",
+        Some(Cause::PowerLimitAndCrew) => "limited, needs crew",
     }
 }
 
@@ -74,7 +78,16 @@ pub fn ServiceBlock(service: Service) -> Element {
                     }
                 },
                 ServiceCondition::Online(
-                    Operation { level, crew, power_drawn, efficiency, cause, status, upgrade },
+                    Operation {
+                        level,
+                        crew,
+                        power_limit,
+                        power_drawn,
+                        efficiency,
+                        cause,
+                        status,
+                        upgrade,
+                    },
                 ) => {
                     rsx! {
                         div { class: "service-state",
@@ -88,9 +101,11 @@ pub fn ServiceBlock(service: Service) -> Element {
                                 crew_needed,
                                 autofocus: just_brought_online(),
                             }
-                            p {
-                                "Power "
-                                strong { "{format::power(*power_drawn)} of {power_needed}" }
+                            PowerControl {
+                                service,
+                                limit: *power_limit,
+                                drawn: *power_drawn,
+                                needed: service_view.power_needed,
                             }
                         }
                         UpgradeButton { part: Part::Service(service), upgrade: upgrade.clone() }

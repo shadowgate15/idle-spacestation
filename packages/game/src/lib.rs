@@ -28,7 +28,7 @@ pub use crew::CrewView;
 pub use efficiency::{Cause, Status};
 pub use materials::{MaterialsView, Resource, ResourceAmount};
 pub use name::suggested_name;
-pub use power::PowerView;
+pub use power::{PowerLimit, PowerView};
 pub use reactor::ReactorView;
 pub use save::LoadError;
 pub use service::{Operation, Service, ServiceCondition, ServiceView};

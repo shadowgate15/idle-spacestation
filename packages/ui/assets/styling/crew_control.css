@@ -59,8 +59,9 @@
     background: currentColor;
 }
 
-/* Keeps its height when empty, so a refusal doesn't move the controls. */
+/* Always one line high, even when empty, so a refusal doesn't move the controls below. */
 .crew-control-refusal {
+    white-space: nowrap;
     min-height: 1.35em;
     margin-top: 5px;
 }
