@@ -1,0 +1,17 @@
+style = "conventional"
+allowed_types = [
+  "build",
+  "chore",
+  "ci",
+  "docs",
+  "feat",
+  "fix",
+  "perf",
+  "refactor",
+  "revert",
+  "style",
+  "test",
+]
+subject_capitalized = false
+subject_length = 72
+line_length = 0 # no limit, so URLs fit in bodies

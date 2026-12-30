@@ -1,0 +1,50 @@
+# Git hooks, run by prek (https://prek.j178.dev). Enable once per clone: `prek install`
+minimum_prek_version = "0.6.0" # first version with `stage_fixed`
+default_install_hook_types = ["pre-commit", "commit-msg"]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "cargo-fmt"
+name = "cargo fmt"
+language = "system"
+entry = "cargo fmt --all"
+files = '\.rs$'
+pass_filenames = false
+stages = ["pre-commit"]
+stage_fixed = true
+
+# rustfmt skips the contents of `rsx!`, so RSX needs its own formatter.
+[[repos.hooks]]
+id = "dx-fmt"
+name = "dx fmt"
+language = "system"
+entry = "dx fmt"
+files = '\.rs$'
+pass_filenames = false
+stages = ["pre-commit"]
+stage_fixed = true
+
+[[repos.hooks]]
+id = "clippy"
+name = "cargo clippy"
+language = "system"
+entry = "cargo clippy --workspace --all-targets --locked -- -D warnings"
+files = '(\.rs|(^|/)Cargo\.(toml|lock)|^clippy\.toml|^rust-toolchain\.toml)$'
+pass_filenames = false
+stages = ["pre-commit"]
+
+# Rules live in committed.toml. Messages for merges in progress are skipped,
+# because `committed` rejects Git's default "Merge branch ..." subject.
+[[repos.hooks]]
+id = "committed"
+name = "committed"
+language = "python" # installs the prebuilt binary from PyPI
+additional_dependencies = ["committed==1.1.12"]
+shell = "sh"
+entry = '''
+if git rev-parse --quiet --verify MERGE_HEAD >/dev/null; then exit 0; fi
+committed --commit-file "$1"
+'''
+stages = ["commit-msg"]

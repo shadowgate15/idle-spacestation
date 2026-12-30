@@ -13,5 +13,6 @@ Run from the repo root:
 
 - **Writing or reviewing Rust, RSX or CSS**: [docs/agents/dioxus.md](docs/agents/dioxus.md)
 - **Naming a game concept, editing `GLOSSARY.md` or an ADR, or implementing a spec**: [docs/agents/domain.md](docs/agents/domain.md). Glossary and ADR edits happen in a worktree, never in the main checkout.
+- **Committing, reverting or opening a PR**: [docs/agents/commits.md](docs/agents/commits.md)
 - **Creating, reading or updating a GitHub issue, map or spec**: [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md)
 - **Applying triage labels**: [docs/agents/triage-labels.md](docs/agents/triage-labels.md)

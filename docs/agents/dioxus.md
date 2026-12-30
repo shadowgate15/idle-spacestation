@@ -2,6 +2,8 @@
 
 This repo uses Dioxus 0.7, which replaced much of the earlier API (`cx`, `Scope` and `use_state` are gone). Look up API details in Context7, using the 0.7 docs.
 
+The `dioxus` crate and the `dx` CLI are pinned separately, in `Cargo.toml` and `.github/actions/setup/action.yml`. Their patch versions can differ, because some releases are CLI-only.
+
 ## Where code goes
 
 - **`packages/ui`**: components used by more than one platform. Keep its dependencies platform-neutral.
