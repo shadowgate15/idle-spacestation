@@ -58,7 +58,8 @@ jobs:
         include:
           - { package: web, os: ubuntu-latest }
           - { package: desktop, os: ubuntu-latest }
-          - { package: desktop, os: macos-latest }
+          # Off because macOS runners queue too long, and development happens on macOS.
+          # - { package: desktop, os: macos-latest }
           - { package: desktop, os: windows-latest }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
