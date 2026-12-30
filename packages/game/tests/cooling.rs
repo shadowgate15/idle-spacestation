@@ -4,11 +4,12 @@ mod common;
 
 use std::time::Duration;
 
-use game::{Part, ReactorCooling, Service, ServiceCondition};
+use game::{Gain, Part, ReactorCooling, Service, ServiceCondition, Station};
 
 use common::{
-    assign, bring_online, operation, remove, save_up_for, settle, upgrade, with_cooling_offered,
-    with_cooling_online, with_fabrication_online,
+    assign, bring_online, limit_power, next_upgrade, operation, remove, save_up_for, settle, staff,
+    upgrade, with_cooling_offered, with_cooling_online, with_fabrication_online, with_headcount,
+    with_life_support_online, with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -166,4 +167,78 @@ fn a_cooling_upgrade_lets_a_held_back_reactor_give_more() {
     settle(&mut station);
 
     assert!(station.view().reactor.output > before);
+}
+
+/// Life support has grown to make room for all the crew the other services could want for a while.
+fn with_plenty_of_crew() -> Station {
+    let mut station = with_materials(&with_life_support_online(), 1e9);
+    for _ in 0..6 {
+        upgrade(&mut station, Part::Service(Service::LifeSupport)).unwrap();
+    }
+    with_headcount(&station, 20)
+}
+
+/// How much more output the next reactor upgrade says that the station could use.
+fn usable_gain(station: &Station) -> (f64, f64) {
+    let Gain::Reactor {
+        capacity, usable, ..
+    } = next_upgrade(station, Part::Reactor).gain
+    else {
+        panic!("a reactor upgrade should raise the reactor's output");
+    };
+    (usable, capacity)
+}
+
+#[test]
+fn a_reactor_upgrade_shows_how_much_of_it_cooling_would_let_the_station_use() {
+    let (mut held_back, mut in_full) = (0, 0);
+    for fabrication_limit in [0, 50, 100] {
+        for cooling_upgrades in 0..6 {
+            let mut station = with_plenty_of_crew();
+            limit_power(&mut station, FABRICATION, fabrication_limit).unwrap();
+            for _ in 0..cooling_upgrades {
+                upgrade(&mut station, Part::Service(COOLING)).unwrap();
+            }
+            for _ in 0..8 {
+                staff(&mut station, &[(Service::LifeSupport, 30), (COOLING, 30)]);
+                settle(&mut station);
+                let before = station.view().reactor.output;
+                let (usable, capacity) = usable_gain(&station);
+
+                upgrade(&mut station, Part::Reactor).unwrap();
+                settle(&mut station);
+
+                let after = station.view().reactor.output;
+                let gained = after - before;
+                assert!(
+                    (gained - usable).abs() < 0.01 * after,
+                    "{gained} not {usable}"
+                );
+                assert!(usable > 0.0);
+                held_back += u32::from(usable < 0.5 * capacity);
+                in_full += u32::from(usable == capacity);
+            }
+        }
+    }
+    assert!(held_back > 10 && in_full > 10, "{held_back}, {in_full}");
+}
+
+#[test]
+fn staffing_cooling_lets_the_station_use_more_of_a_reactor_upgrade() {
+    let mut station = with_plenty_of_crew();
+    // Cooling that could keep up with a larger reactor.
+    for _ in 0..8 {
+        upgrade(&mut station, Part::Service(COOLING)).unwrap();
+        upgrade(&mut station, Part::Reactor).unwrap();
+    }
+    for _ in 0..3 {
+        upgrade(&mut station, Part::Service(COOLING)).unwrap();
+    }
+    staff(&mut station, &[(Service::LifeSupport, 30)]);
+    let (unstaffed, capacity) = usable_gain(&station);
+    assert!(unstaffed < 0.5 * capacity);
+
+    assign(&mut station, COOLING, 30).unwrap();
+
+    assert!(usable_gain(&station).0 > unstaffed);
 }

@@ -124,6 +124,7 @@ fn a_reactor_upgrade_raises_its_capacity_and_more_slowly_its_minimum_output() {
         let Gain::Reactor {
             capacity,
             minimum_output,
+            ..
         } = shown.gain
         else {
             panic!("a reactor upgrade should raise the reactor's output");
