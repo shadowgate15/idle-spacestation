@@ -14,7 +14,19 @@
 }
 
 .headline-station {
+    position: relative; /* The settings panel opens below it. */
+    display: flex;
+    flex: none;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 14px;
+    max-width: 372px;
     font-size: 16px;
     font-weight: 600;
-    white-space: nowrap;
+}
+
+.headline-station h1 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: right;
 }

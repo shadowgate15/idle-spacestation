@@ -29,5 +29,6 @@ impl Station {
     fn step(&mut self) {
         self.move_reactor_output();
         self.make_materials();
+        self.receive_crew();
     }
 }

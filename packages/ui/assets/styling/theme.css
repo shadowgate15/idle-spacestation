@@ -30,6 +30,15 @@
     --font-display: "Anybody", system-ui, sans-serif;
 }
 
+/* The player's own choice, which the screen names. Without one, the system's applies. */
+:root:has([data-appearance="light"]) {
+    color-scheme: light;
+}
+
+:root:has([data-appearance="dark"]) {
+    color-scheme: dark;
+}
+
 *,
 *::before,
 *::after {

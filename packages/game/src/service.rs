@@ -101,6 +101,10 @@ impl Station {
         if self.needs_cooling() {
             self.offer(Service::Cooling);
         }
+        // Waiting until cooling is online keeps the two offers apart.
+        if self.online_service(Service::Cooling).is_some() && self.is_short_of_crew() {
+            self.offer(Service::LifeSupport);
+        }
     }
 
     fn offer(&mut self, service: Service) {

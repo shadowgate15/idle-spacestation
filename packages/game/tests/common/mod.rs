@@ -34,8 +34,17 @@ pub fn remove(station: &mut Station, service: Service, count: u64) -> Result<(),
 /// The same station with a different stockpile, by way of an edited save. It reaches amounts that
 /// would take too long to play to.
 pub fn with_materials(station: &Station, materials: f64) -> Station {
+    with_saved(station, "materials", materials.into())
+}
+
+/// The same station with more crew aboard, by way of an edited save.
+pub fn with_headcount(station: &Station, headcount: u64) -> Station {
+    with_saved(station, "headcount", headcount.into())
+}
+
+fn with_saved(station: &Station, field: &str, value: serde_json::Value) -> Station {
     let mut save: serde_json::Value = serde_json::from_str(&station.save()).unwrap();
-    save["station"]["materials"] = materials.into();
+    save["station"][field] = value;
     Station::load(&save.to_string()).unwrap()
 }
 
@@ -109,4 +118,22 @@ pub fn in_a_shortage() -> Station {
 pub fn limit_power(station: &mut Station, service: Service, percent: u8) -> Result<(), Refusal> {
     let limit = PowerLimit::from_percent(percent).unwrap();
     station.apply(Action::LimitPower { service, limit })
+}
+
+/// Life support is online with nobody assigned, and every other service is as it was.
+pub fn with_life_support_online() -> Station {
+    let mut station = with_cooling_online();
+    bring_online(&mut station, Service::LifeSupport).unwrap();
+    settle(&mut station);
+    station
+}
+
+/// Moves crew until exactly these many work at each service, or as many as can.
+pub fn staff(station: &mut Station, crew: &[(Service, u64)]) {
+    for service in station.view().services {
+        _ = remove(station, service.service, u64::MAX);
+    }
+    for &(service, count) in crew {
+        _ = assign(station, service, count);
+    }
 }

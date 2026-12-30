@@ -1,5 +1,7 @@
 //! How quantities from `game` are written on screen.
 
+use std::time::Duration;
+
 const POWER_UNITS: [&str; 10] = ["kW", "MW", "GW", "TW", "PW", "EW", "ZW", "YW", "RW", "QW"];
 const AMOUNT_UNITS: [&str; 5] = ["", "k", "M", "B", "T"];
 
@@ -58,6 +60,11 @@ pub fn rate(per_second: f64) -> String {
         let (figure, unit) = scaled(per_second, &AMOUNT_UNITS, f64::round);
         format!("{figure}{unit} / s")
     }
+}
+
+/// Time still to wait, rounded up so it never reads as nothing.
+pub fn countdown(time: Duration) -> String {
+    format!("{:.0} s", time.as_secs_f64().ceil())
 }
 
 /// A fraction as a percentage. Only a complete fraction reads as 100%.

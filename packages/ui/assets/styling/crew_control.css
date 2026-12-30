@@ -24,6 +24,11 @@
     cursor: pointer;
 }
 
+.crew-control-step.large {
+    min-width: 38px;
+    font-size: 14px;
+}
+
 .crew-control-step:hover {
     background: var(--action);
     color: var(--on-action);

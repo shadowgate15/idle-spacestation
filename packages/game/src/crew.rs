@@ -1,4 +1,6 @@
-//! The people aboard and where they work.
+//! The people aboard, the room for them and where they work.
+
+use std::time::Duration;
 
 use crate::{
     action::Refusal,
@@ -12,6 +14,15 @@ use crate::{
 pub struct CrewView {
     pub headcount: u64,
     pub unassigned: u64,
+    /// How many crew the station can support now. The last one may be supported only in part.
+    pub room: f64,
+    /// Whether that room comes from emergency reserves rather than life support.
+    pub on_reserves: bool,
+    /// How well crew work, from 0 to 1. It is below 1 when there are more of them than there is
+    /// room for. Life support's own crew always work fully.
+    pub effectiveness: f64,
+    /// When the next crew member is due, or `None` while there is no room for one.
+    pub next_arrival: Option<Duration>,
 }
 
 impl Station {
@@ -40,7 +51,55 @@ impl Station {
 
     /// How much of an online service's need for crew is met, from 0 to 1.
     pub(crate) fn crew_met(&self, service: Service, online: &OnlineService) -> f64 {
-        online.crew as f64 / tuning::crew_needed(service, online.level) as f64
+        let effectiveness = match service {
+            // Otherwise a lack of room would keep life support from making more.
+            Service::LifeSupport => 1.0,
+            Service::Fabrication | Service::Cooling => self.crew_effectiveness(),
+        };
+        online.crew as f64 * effectiveness / tuning::crew_needed(service, online.level) as f64
+    }
+
+    /// How many crew the station can support now.
+    fn room(&self) -> f64 {
+        self.life_support_room()
+            .max(tuning::EMERGENCY_RESERVES_ROOM)
+    }
+
+    fn life_support_room(&self) -> f64 {
+        self.online_service(Service::LifeSupport)
+            .map_or(0.0, |online| {
+                tuning::life_support_room(online.level)
+                    * self.needs_met(Service::LifeSupport, online).efficiency()
+            })
+    }
+
+    /// How well crew work outside life support, from 0 to 1.
+    fn crew_effectiveness(&self) -> f64 {
+        (self.room() / self.headcount as f64).min(1.0)
+    }
+
+    fn has_room_for_another(&self) -> bool {
+        (self.headcount + 1) as f64 <= self.room()
+    }
+
+    /// Brings the next crew member nearer by one time step. They wait while there is no room.
+    pub(crate) fn receive_crew(&mut self) {
+        if !self.has_room_for_another() {
+            return;
+        }
+        self.next_arrival_in = self.next_arrival_in.saturating_sub(tuning::TIME_STEP);
+        if self.next_arrival_in.is_zero() {
+            self.headcount += 1;
+            self.next_arrival_in = tuning::ARRIVAL_INTERVAL;
+        }
+    }
+
+    /// Whether online services need more crew than are aboard.
+    pub(crate) fn is_short_of_crew(&self) -> bool {
+        self.online_services()
+            .map(|(service, online)| tuning::crew_needed(service, online.level))
+            .sum::<u64>()
+            > self.headcount
     }
 
     fn unassigned_crew(&self) -> u64 {
@@ -52,6 +111,10 @@ impl Station {
         CrewView {
             headcount: self.headcount,
             unassigned: self.unassigned_crew(),
+            room: self.room(),
+            on_reserves: self.life_support_room() < tuning::EMERGENCY_RESERVES_ROOM,
+            effectiveness: self.crew_effectiveness(),
+            next_arrival: self.has_room_for_another().then_some(self.next_arrival_in),
         }
     }
 }

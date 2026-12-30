@@ -1,6 +1,7 @@
 //! This crate contains all shared UI for the workspace.
 
 mod action_button;
+mod appearance;
 mod clock;
 mod crew_control;
 #[cfg(debug_assertions)]
@@ -13,6 +14,7 @@ mod power_control;
 mod saving;
 mod screen;
 mod service_block;
+mod settings;
 mod shape;
 mod status_line;
 mod strip;

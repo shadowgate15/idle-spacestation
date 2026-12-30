@@ -4,7 +4,7 @@ use dioxus::prelude::*;
 use game::{Action, Refusal, Station, View};
 
 use crate::clock::use_clock;
-use crate::saving::use_saved_station;
+use crate::saving::{new_station, use_saved_station};
 
 /// How often the station catches up with the clock.
 const UPDATE_EVERY: Duration = Duration::from_millis(250);
@@ -17,6 +17,7 @@ pub struct GameState {
     station: Signal<Rc<RefCell<Station>>>,
     view: Memo<View>,
     notice: Signal<Option<String>>,
+    start_over: Callback,
 }
 
 impl GameState {
@@ -46,21 +47,37 @@ impl GameState {
     pub fn dismiss_notice(mut self) {
         self.notice.set(None);
     }
+
+    /// Replaces the station and its save with a new one.
+    pub fn start_over(self) {
+        self.start_over.call(());
+    }
 }
 
 /// Resumes the saved station or starts a new one, keeps it running and shares it with the components below.
 pub fn use_game_provider() -> GameState {
     let saved = use_saved_station();
-    let station = use_signal(|| saved.station);
+    let mut station = use_signal(|| saved.station);
     let view = use_memo(move || station.read().borrow().view());
     let notice = use_signal(|| saved.notice);
+    let clock = use_clock();
+    let start_over = use_callback({
+        let clock = clock.clone();
+        move |()| {
+            // Time that has already passed belongs to the station being replaced.
+            clock.take_elapsed();
+            // Saving shares this same station, so every later save is of the new one.
+            *station.write().borrow_mut() = new_station();
+            (saved.save)();
+        }
+    });
     let game = use_context_provider(|| GameState {
         station,
         view,
         notice,
+        start_over,
     });
 
-    let clock = use_clock();
     use_future(move || {
         let clock = clock.clone();
         async move {

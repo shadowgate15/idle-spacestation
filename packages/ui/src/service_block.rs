@@ -28,11 +28,15 @@ fn purpose(service: Service) -> &'static str {
     }
 }
 
-fn describe(cause: Option<Cause>) -> &'static str {
+/// `is_staffed` means it has all the crew it needs, so any crew shortage is a lack of room.
+fn describe(cause: Option<Cause>, is_staffed: bool) -> &'static str {
     match cause {
         None => "all needs met",
         Some(Cause::Power) => "needs power",
         Some(Cause::PowerLimit) => "held by your limit",
+        Some(Cause::Crew) if is_staffed => "crew need room",
+        Some(Cause::PowerAndCrew) if is_staffed => "needs power, crew need room",
+        Some(Cause::PowerLimitAndCrew) if is_staffed => "limited, crew need room",
         Some(Cause::Crew) => "needs crew",
         Some(Cause::PowerAndCrew) => "needs power and crew",
         Some(Cause::PowerLimitAndCrew) => "limited, needs crew",
@@ -87,7 +91,7 @@ pub fn ServiceBlock(service: Service) -> Element {
                 ) => {
                     rsx! {
                         div { class: "service-state",
-                            StatusLine { status: *status, ", {format::percent(*efficiency)}: {describe(*cause)}" }
+                            StatusLine { status: *status, ", {format::percent(*efficiency)}: {describe(*cause, *crew >= crew_needed)}" }
                             span { class: "service-level", "Level {format::amount(*level as f64)}" }
                         }
                         div { class: "service-needs",

@@ -138,6 +138,9 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
             "/station/services/Fabrication/Online/power_limit",
             json!(110),
         ),
+        // Longer than anyone takes to arrive.
+        ("/station/next_arrival_in/secs", json!(1_000_000)),
+        ("/station/next_arrival_in/secs", json!(u64::MAX)),
         // Services are offered in order, starting with fabrication.
         ("/station/services", json!({})),
         ("/station/services", json!({ "Cooling": "Offered" })),
