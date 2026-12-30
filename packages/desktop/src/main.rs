@@ -1,6 +1,9 @@
+mod clock;
+
+use clock::DesktopClock;
 use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
-use ui::GameScreen;
+use ui::{use_clock_provider, GameScreen};
 
 fn main() {
     let window = WindowBuilder::new()
@@ -9,5 +12,14 @@ fn main() {
 
     LaunchBuilder::desktop()
         .with_cfg(Config::new().with_window(window))
-        .launch(GameScreen);
+        .launch(App);
+}
+
+#[component]
+fn App() -> Element {
+    use_clock_provider(DesktopClock::start);
+
+    rsx! {
+        GameScreen {}
+    }
 }

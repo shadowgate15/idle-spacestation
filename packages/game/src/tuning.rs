@@ -2,7 +2,12 @@
 //!
 //! Power is in kW, rates are per second, and thresholds are fractions.
 
+use std::time::Duration;
+
 use crate::service::Service;
+
+/// Time advances in steps of this length. Shorter steps are smoother but cost more.
+pub(crate) const TIME_STEP: Duration = Duration::from_millis(100);
 
 pub(crate) const STARTING_CREW: u64 = 2;
 pub(crate) const STARTING_MATERIALS: f64 = 5.0;

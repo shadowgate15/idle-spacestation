@@ -1,6 +1,8 @@
 use dioxus::prelude::*;
 use game::Service;
 
+#[cfg(debug_assertions)]
+use crate::fast_forward::FastForward;
 use crate::game_state::use_game_provider;
 use crate::headline::Headline;
 use crate::service_block::ServiceBlock;
@@ -18,6 +20,13 @@ const FONTS: Asset = asset!("/assets/fonts");
 pub fn GameScreen() -> Element {
     use_game_provider();
 
+    #[cfg(debug_assertions)]
+    let development_tools = rsx! {
+        FastForward {}
+    };
+    #[cfg(not(debug_assertions))]
+    let development_tools = rsx! {};
+
     rsx! {
         Fonts {}
         document::Stylesheet { href: THEME_CSS }
@@ -29,6 +38,7 @@ pub fn GameScreen() -> Element {
             ServiceBlock { service: Service::Fabrication }
             Shape {}
             ServiceBlock { service: Service::LifeSupport }
+            {development_tools}
             Strip {}
         }
     }
