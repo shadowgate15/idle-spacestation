@@ -119,6 +119,15 @@ pub(crate) const POWER_LIMIT_STEP_PERCENT: u8 = 10;
 /// The lowest efficiency at which a service is strained rather than badly short.
 pub(crate) const STRAINED_FROM: f64 = 0.5;
 
+/// The station remarks on running short once it has less than this share of what it wants, and on
+/// having enough again only once it has all of it.
+pub(crate) const SHORTAGE_NOTICED_BELOW: f64 = 0.95;
+/// How long a shortage must have started or cleared for before the station remarks on it.
+pub(crate) const SHORTAGE_NOTICED_AFTER: Duration = Duration::from_secs(5);
+
+/// The headcount that the log marks as a milestone. Its line in `log.rs` says it in words.
+pub(crate) const CREW_MILESTONE: u64 = 50;
+
 /// How close together a service's needs must be met for it to be equally short on both.
 /// Efficiency is shown in whole percent, so a smaller difference couldn't be seen anyway.
 pub(crate) const EQUALLY_SHORT_WITHIN: f64 = 0.005;

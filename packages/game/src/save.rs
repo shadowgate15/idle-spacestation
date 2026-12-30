@@ -1,19 +1,21 @@
 //! Turning a station into text to be stored, and back.
 
-use std::{error::Error, fmt};
+use std::{collections::BTreeSet, error::Error, fmt};
 
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    log::Log,
     reactor::Reactor,
     service::{OnlineService, Service, ServiceState},
+    shortage::ShortageWatch,
     station::Station,
     tuning,
 };
 
 /// Which saves this build can read. Raise it whenever a save written by an earlier build no longer
 /// loads, so that the player is told the save is from another version and not that it is damaged.
-const VERSION: u64 = 3;
+const VERSION: u64 = 4;
 
 /// Levels and headcount rise one at a time, so play never gets near this. Up to here they are
 /// exact as `f64`, and arithmetic on them can't overflow.
@@ -97,6 +99,8 @@ impl Station {
             materials,
             services,
             pending_time,
+            shortages,
+            log,
         } = self;
 
         let crew_at_work = services
@@ -115,6 +119,26 @@ impl Station {
                     && offered_after(service).is_none_or(|earlier| services.contains_key(&earlier))
             })
             && *pending_time < tuning::TIME_STEP
+            && shortages.values().all(ShortageWatch::is_possible)
+            && log.is_possible()
+    }
+}
+
+impl ShortageWatch {
+    fn is_possible(&self) -> bool {
+        let Self {
+            is_noticed: _,
+            changed_for,
+        } = self;
+        *changed_for < tuning::SHORTAGE_NOTICED_AFTER
+    }
+}
+
+impl Log {
+    fn is_possible(&self) -> bool {
+        let Self { events } = self;
+        // Each event has only one line, which also limits how long the log can be.
+        events.iter().collect::<BTreeSet<_>>().len() == events.len()
     }
 }
 

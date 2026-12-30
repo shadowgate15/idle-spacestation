@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use crate::{
     action::Refusal,
+    log::Event,
     service::{OnlineService, Service},
     station::Station,
     tuning,
@@ -74,7 +75,7 @@ impl Station {
     }
 
     /// How well crew work outside life support, from 0 to 1.
-    fn crew_effectiveness(&self) -> f64 {
+    pub(crate) fn crew_effectiveness(&self) -> f64 {
         (self.room() / self.headcount as f64).min(1.0)
     }
 
@@ -90,16 +91,21 @@ impl Station {
         self.next_arrival_in = self.next_arrival_in.saturating_sub(tuning::TIME_STEP);
         if self.next_arrival_in.is_zero() {
             self.headcount += 1;
+            self.log.record(Event::Arrived);
             self.next_arrival_in = tuning::ARRIVAL_INTERVAL;
         }
     }
 
     /// Whether online services need more crew than are aboard.
     pub(crate) fn is_short_of_crew(&self) -> bool {
+        self.crew_needed() > self.headcount
+    }
+
+    /// The crew that all online services need to run fully.
+    pub(crate) fn crew_needed(&self) -> u64 {
         self.online_services()
             .map(|(service, online)| tuning::crew_needed(service, online.level))
-            .sum::<u64>()
-            > self.headcount
+            .sum()
     }
 
     fn unassigned_crew(&self) -> u64 {

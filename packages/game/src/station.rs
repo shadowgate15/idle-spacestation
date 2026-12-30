@@ -5,8 +5,10 @@ use std::{collections::BTreeMap, time::Duration};
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    log::Log,
     reactor::Reactor,
     service::{Service, ServiceState},
+    shortage::{Shortage, ShortageWatch},
     tuning,
 };
 
@@ -25,6 +27,9 @@ pub struct Station {
     pub(crate) services: BTreeMap<Service, ServiceState>,
     /// Time that has passed but doesn't yet fill a whole step.
     pub(crate) pending_time: Duration,
+    /// What the log has said about each shortage. One that isn't here has never been noticed.
+    pub(crate) shortages: BTreeMap<Shortage, ShortageWatch>,
+    pub(crate) log: Log,
 }
 
 impl Station {
@@ -38,6 +43,8 @@ impl Station {
             materials: tuning::STARTING_MATERIALS,
             services: BTreeMap::from([(Service::Fabrication, ServiceState::Offered)]),
             pending_time: Duration::ZERO,
+            shortages: BTreeMap::new(),
+            log: Log::new(),
         }
     }
 }

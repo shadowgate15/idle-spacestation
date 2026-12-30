@@ -1,11 +1,14 @@
 //! Repeatable improvements to one part of the station, paid for from its stockpile.
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
-    action::Refusal, materials::ResourceAmount, service::Service, station::Station, tuning,
+    action::Refusal, log::Event, materials::ResourceAmount, service::Service, station::Station,
+    tuning,
 };
 
 /// A part of the station that can be upgraded.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Part {
     Reactor,
     Service(Service),
@@ -64,6 +67,7 @@ impl Station {
             Part::Reactor => self.reactor.level += 1,
             Part::Service(service) => self.online_service_mut(service)?.level += 1,
         }
+        self.log.record(Event::Upgraded(part));
         Ok(())
     }
 
