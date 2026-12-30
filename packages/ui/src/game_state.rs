@@ -1,9 +1,10 @@
-use std::{cell::RefCell, rc::Rc, time::Duration};
+use std::{sync::Arc, time::Duration};
 
 use dioxus::prelude::*;
-use game::{Action, Refusal, Station, View};
+use game::{Action, Refusal, View};
 
 use crate::clock::use_clock;
+use crate::live_station::LiveStation;
 use crate::saving::{new_station, use_saved_station};
 
 /// How often the station catches up with the clock.
@@ -13,8 +14,8 @@ const UPDATE_EVERY: Duration = Duration::from_millis(250);
 #[derive(Clone, Copy, PartialEq)]
 pub struct GameState {
     /// The signal tells components about changes. The station itself is shared with saving, which
-    /// must still reach it when the app is closing and signals are gone.
-    station: Signal<Rc<RefCell<Station>>>,
+    /// must still reach it when signals are stalled or gone.
+    station: Signal<Arc<LiveStation>>,
     view: Memo<View>,
     notice: Signal<Option<String>>,
     start_over: Callback,
@@ -27,16 +28,16 @@ impl GameState {
     }
 
     pub fn apply(mut self, action: Action) -> Result<(), Refusal> {
-        self.station.write().borrow_mut().apply(action)
+        self.station.write().lock().apply(action)
     }
 
     pub fn advance(mut self, elapsed: Duration) {
-        self.station.write().borrow_mut().advance(elapsed);
+        self.station.write().lock().advance(elapsed);
     }
 
     /// Whether an action is allowed now. Reading it subscribes the component to changes.
     pub fn check(&self, action: Action) -> Result<(), Refusal> {
-        self.station.read().borrow().check(action)
+        self.station.read().lock().check(action)
     }
 
     /// What the player needs to be told about their save, until they dismiss it.
@@ -57,17 +58,15 @@ impl GameState {
 /// Resumes the saved station or starts a new one, keeps it running and shares it with the components below.
 pub fn use_game_provider() -> GameState {
     let saved = use_saved_station();
-    let mut station = use_signal(|| saved.station);
-    let view = use_memo(move || station.read().borrow().view());
+    let mut station = use_signal(|| saved.station.clone());
+    let view = use_memo(move || station.read().lock().view());
     let clock = use_clock();
     let start_over = use_callback({
-        let clock = clock.clone();
+        let saved = saved.clone();
         move |()| {
-            // Time that has already passed belongs to the station being replaced.
-            clock.take_elapsed();
             // Saving shares this same station, so every later save is of the new one.
-            *station.write().borrow_mut() = new_station();
-            (saved.on_replaced)();
+            station.write().replace(new_station());
+            saved.on_replaced();
         }
     });
     let game = use_context_provider(|| GameState {
@@ -79,10 +78,12 @@ pub fn use_game_provider() -> GameState {
 
     use_future(move || {
         let clock = clock.clone();
+        let saved = saved.clone();
         async move {
             loop {
                 clock.sleep(UPDATE_EVERY).await;
-                game.advance(clock.take_elapsed());
+                station.write().catch_up();
+                saved.tell();
             }
         }
     });

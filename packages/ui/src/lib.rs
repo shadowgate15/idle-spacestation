@@ -9,6 +9,7 @@ mod fast_forward;
 mod format;
 mod game_state;
 mod headline;
+mod live_station;
 mod notice;
 mod power_control;
 mod saving;
