@@ -72,3 +72,16 @@ fn nothing_is_made_until_fabrication_is_online_and_staffed() {
         assert_eq!(station.view().materials.stock, before);
     }
 }
+
+#[test]
+fn a_gap_of_more_than_two_minutes_is_sleep_and_does_not_count() {
+    for (gap, counted) in [
+        (Duration::ZERO, Duration::ZERO),
+        (MINUTE, MINUTE),
+        (2 * MINUTE, 2 * MINUTE),
+        (2 * MINUTE + Duration::from_millis(1), Duration::ZERO),
+        (600 * MINUTE, Duration::ZERO),
+    ] {
+        assert_eq!(game::time_awake(gap), counted, "{gap:?}");
+    }
+}

@@ -2,14 +2,18 @@
 
 use std::{collections::BTreeMap, time::Duration};
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
     reactor::Reactor,
     service::{Service, ServiceState},
     tuning,
 };
 
-/// One space station.
-#[derive(Clone, Debug)]
+/// One space station. Its fields, and those of the types inside it, are what a save holds: see
+/// `save.rs` before changing them.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Station {
     pub(crate) name: String,
     pub(crate) reactor: Reactor,
@@ -32,12 +36,5 @@ impl Station {
             services: BTreeMap::from([(Service::Fabrication, ServiceState::Offered)]),
             pending_time: Duration::ZERO,
         }
-    }
-
-    /// The same station with a different stockpile. It lets tests reach amounts that would take
-    /// too long to play to, and is not for the game itself.
-    #[doc(hidden)]
-    pub fn with_materials(self, materials: f64) -> Self {
-        Self { materials, ..self }
     }
 }

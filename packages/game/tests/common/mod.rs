@@ -29,6 +29,14 @@ pub fn remove(station: &mut Station, service: Service, count: u64) -> Result<(),
     station.apply(Action::RemoveCrew { service, count })
 }
 
+/// The same station with a different stockpile, by way of an edited save. It reaches amounts that
+/// would take too long to play to.
+pub fn with_materials(station: &Station, materials: f64) -> Station {
+    let mut save: serde_json::Value = serde_json::from_str(&station.save()).unwrap();
+    save["station"]["materials"] = materials.into();
+    Station::load(&save.to_string()).unwrap()
+}
+
 /// How an online service is running.
 pub fn operation(station: &Station, service: Service) -> Operation {
     match &station.view().service(service).unwrap().condition {

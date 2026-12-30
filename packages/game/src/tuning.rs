@@ -19,6 +19,9 @@ pub(crate) const OUTPUT_CHANGE_PER_STEP: f64 = 0.35;
 /// How near its new level the output counts as having reached it, as a fraction of that level.
 pub(crate) const OUTPUT_SETTLED_WITHIN: f64 = 0.001;
 
+/// A longer gap between two measurements of time means the computer was asleep.
+pub(crate) const LONGEST_AWAKE_GAP: Duration = Duration::from_secs(120);
+
 pub(crate) const STARTING_CREW: u64 = 2;
 pub(crate) const STARTING_MATERIALS: f64 = 5.0;
 

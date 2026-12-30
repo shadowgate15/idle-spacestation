@@ -1,5 +1,7 @@
 //! The source of the station's power.
 
+use serde::{Deserialize, Serialize};
+
 use crate::{
     cooling::ReactorCooling,
     station::Station,
@@ -7,7 +9,8 @@ use crate::{
     upgrade::{Part, UpgradeView},
 };
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub(crate) struct Reactor {
     pub(crate) level: u64,
     /// In kW.
