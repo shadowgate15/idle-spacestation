@@ -1,0 +1,61 @@
+.crew-control {
+    font-size: 13px;
+}
+
+.crew-control-steps {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 3px;
+}
+
+.crew-control-step {
+    flex: none;
+    min-width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1.5px solid var(--control);
+    border-radius: 15px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.crew-control-step:hover {
+    background: var(--action);
+    color: var(--on-action);
+}
+
+.crew-control-step[aria-disabled="true"] {
+    border-color: var(--control-off);
+    background: none;
+    color: var(--control-off);
+    cursor: not-allowed;
+}
+
+.crew-control-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 64px;
+}
+
+.crew-control-dots span {
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+}
+
+.crew-control-dots .filled {
+    background: currentColor;
+}
+
+/* Keeps its height when empty, so a refusal doesn't move the controls. */
+.crew-control-refusal {
+    min-height: 1.35em;
+    margin-top: 5px;
+}

@@ -1,6 +1,6 @@
 # Idle Spacestation
 
-An incremental game in which the player is a space station, built as a Cargo workspace of Dioxus 0.7 apps (`packages/{web,desktop,mobile}`) sharing one `ui` crate.
+An incremental game in which the player is a space station, built as a Cargo workspace of Dioxus 0.7 apps (`packages/{web,desktop,mobile}`) sharing one `ui` crate. The rules live in `packages/game`.
 
 ## Commands
 
