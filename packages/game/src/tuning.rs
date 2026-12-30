@@ -13,6 +13,12 @@ use crate::{
 /// Time advances in steps of this length. Shorter steps are smoother but cost more.
 pub(crate) const TIME_STEP: Duration = Duration::from_millis(100);
 
+/// The share of the gap to its new level that the reactor's output closes in each time step. At
+/// ten steps a second, this closes nearly all of it in one second.
+pub(crate) const OUTPUT_CHANGE_PER_STEP: f64 = 0.35;
+/// How near its new level the output counts as having reached it, as a fraction of that level.
+pub(crate) const OUTPUT_SETTLED_WITHIN: f64 = 0.001;
+
 pub(crate) const STARTING_CREW: u64 = 2;
 pub(crate) const STARTING_MATERIALS: f64 = 5.0;
 
@@ -95,3 +101,7 @@ pub(crate) fn upgrade_cost(part: Part, level: u64) -> Vec<ResourceAmount> {
 
 /// The lowest efficiency at which a service is strained rather than badly short.
 pub(crate) const STRAINED_FROM: f64 = 0.5;
+
+/// How close together a service's needs must be met for it to be equally short on both.
+/// Efficiency is shown in whole percent, so a smaller difference couldn't be seen anyway.
+pub(crate) const EQUALLY_SHORT_WITHIN: f64 = 0.005;

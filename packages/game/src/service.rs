@@ -89,6 +89,19 @@ impl Station {
         }
     }
 
+    /// Offers each service once the station has a use for it. Nothing takes an offer back.
+    pub(crate) fn offer_services(&mut self) {
+        if self.needs_cooling() {
+            self.offer(Service::Cooling);
+        }
+    }
+
+    fn offer(&mut self, service: Service) {
+        self.services
+            .entry(service)
+            .or_insert(ServiceState::Offered);
+    }
+
     /// The services that are online, in the order they are offered.
     pub(crate) fn online_services(&self) -> impl Iterator<Item = (Service, &OnlineService)> {
         self.services

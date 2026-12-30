@@ -6,6 +6,7 @@
 //! outside is passed in.
 
 mod action;
+mod cooling;
 mod crew;
 mod efficiency;
 mod materials;
@@ -19,6 +20,7 @@ mod upgrade;
 mod view;
 
 pub use action::{Action, Refusal};
+pub use cooling::ReactorCooling;
 pub use crew::CrewView;
 pub use efficiency::{Cause, Status};
 pub use materials::{MaterialsView, Resource, ResourceAmount};

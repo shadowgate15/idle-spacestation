@@ -17,6 +17,7 @@ impl Station {
 
     /// Everything that happens in one `TIME_STEP`.
     fn step(&mut self) {
+        self.move_reactor_output();
         self.make_materials();
     }
 }

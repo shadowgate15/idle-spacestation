@@ -5,5 +5,5 @@ The station's state and every rule, in plain Rust with no Dioxus or platform dep
 - **Interface**: create a `Station`, `apply` an `Action` (or `check` whether it's allowed), `advance` it by the time that has passed and read its `view`. A refused action changes nothing and returns a `Refusal`.
 - **Time**: `advance` runs in fixed steps and carries the remainder. What changes over time happens in `step`, in `src/time.rs`.
 - **Tuning**: every starting value, cost, rate and threshold is in `src/tuning.rs`.
-- **Rules**: each part of the station (`reactor`, `power`, `crew`, `materials`, `service`, `efficiency`, `upgrade`) has its own module, holding its rules as an `impl Station` block and its part of the `View`.
+- **Rules**: each part of the station (`reactor`, `cooling`, `power`, `crew`, `materials`, `service`, `efficiency`, `upgrade`) has its own module, holding its rules as an `impl Station` block and its part of the `View`.
 - **Tests**: `tests/` plays the game through the public interface only, using the helpers in `tests/common`. They check relationships rather than exact costs or rates, so they survive retuning.

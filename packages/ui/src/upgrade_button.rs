@@ -16,24 +16,28 @@ fn list(amounts: &[ResourceAmount]) -> String {
         .join(", ")
 }
 
-/// Each line describes one thing the part can do more of when it runs fully.
+/// Each line says how much more of one thing the part can do when it runs fully. It is worded as
+/// an increase, so that it can't be read as the new total.
 fn describe_gain(gain: &Gain) -> Vec<String> {
     match gain {
         Gain::Reactor {
             capacity,
             minimum_output,
         } => vec![
-            format!("Capacity +{}", format::power(*capacity)),
-            format!("Minimum output +{}", format::power(*minimum_output)),
+            format!("Adds {} of capacity", format::power(*capacity)),
+            format!("Adds {} of minimum output", format::power(*minimum_output)),
         ],
-        Gain::Fabrication { rate } => vec![format!("Makes up to {}", format::rate(*rate))],
+        Gain::Fabrication { rate } => vec![format!("Adds up to {}", format::rate(*rate))],
         Gain::Cooling { capacity } => {
             vec![format!(
-                "Clears up to +{} of heat",
+                "Adds up to {} of cooling",
                 format::power(*capacity)
             )]
         }
-        Gain::LifeSupport { room } => vec![format!("Room for +{} crew", format::amount(*room))],
+        Gain::LifeSupport { room } => vec![format!(
+            "Adds room for up to {} crew",
+            format::amount(*room)
+        )],
     }
 }
 

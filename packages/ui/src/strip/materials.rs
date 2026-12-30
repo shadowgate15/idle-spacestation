@@ -14,7 +14,7 @@ pub fn Materials() -> Element {
             h3 { class: "strip-title", "Materials" }
             p { class: "strip-figure", "{format::amount(view.materials.stock)}" }
             if view.materials.rate > 0.0 {
-                p { "{format::rate(view.materials.rate)}" }
+                p { "+{format::rate(view.materials.rate)}" }
             } else {
                 p { "None being made" }
             }

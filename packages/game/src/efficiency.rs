@@ -29,16 +29,16 @@ impl NeedsMet {
         self.power.min(self.crew)
     }
 
-    /// The worst-met need, or `None` when every need is met.
+    /// The worst-met need, or both when they are about equally short. It is `None` when every
+    /// need is met.
     pub(crate) fn cause(&self) -> Option<Cause> {
-        if self.efficiency() >= 1.0 {
-            None
-        } else if self.power < self.crew {
-            Some(Cause::Power)
-        } else if self.crew < self.power {
-            Some(Cause::Crew)
-        } else {
-            Some(Cause::PowerAndCrew)
+        let worst = self.efficiency();
+        let to_blame = |met: f64| met < 1.0 && met - worst <= tuning::EQUALLY_SHORT_WITHIN;
+        match (to_blame(self.power), to_blame(self.crew)) {
+            (false, false) => None,
+            (true, false) => Some(Cause::Power),
+            (false, true) => Some(Cause::Crew),
+            (true, true) => Some(Cause::PowerAndCrew),
         }
     }
 

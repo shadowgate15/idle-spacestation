@@ -1,6 +1,7 @@
 //! The source of the station's power.
 
 use crate::{
+    cooling::ReactorCooling,
     station::Station,
     tuning,
     upgrade::{Part, UpgradeView},
@@ -20,12 +21,6 @@ impl Reactor {
             output: tuning::reactor_minimum_output(tuning::STARTING_LEVEL),
         }
     }
-
-    /// The output is never below the minimum, so it rises at once with it.
-    pub(crate) fn raise_level(&mut self) {
-        self.level += 1;
-        self.output = self.output.max(tuning::reactor_minimum_output(self.level));
-    }
 }
 
 /// What the player can know about the reactor. Power is in kW.
@@ -34,15 +29,37 @@ pub struct ReactorView {
     pub level: u64,
     pub output: f64,
     pub capacity: f64,
+    pub cooling: ReactorCooling,
     pub upgrade: UpgradeView,
 }
 
 impl Station {
+    /// The output the reactor is moving toward, in kW. It is never below the minimum, so a
+    /// shortage can't stop the station from recovering.
+    pub(crate) fn reactor_target(&self) -> f64 {
+        let level = self.reactor.level;
+        (tuning::reactor_minimum_output(level) + self.cooling_provided())
+            .min(tuning::reactor_capacity(level))
+    }
+
+    /// Moves the reactor's output toward its target for one time step.
+    pub(crate) fn move_reactor_output(&mut self) {
+        let target = self.reactor_target();
+        let remaining = target - self.reactor.output;
+        // Closing a share of the gap never quite arrives, so the last of it is closed at once.
+        if remaining.abs() <= target * tuning::OUTPUT_SETTLED_WITHIN {
+            self.reactor.output = target;
+        } else {
+            self.reactor.output += remaining * tuning::OUTPUT_CHANGE_PER_STEP;
+        }
+    }
+
     pub(crate) fn reactor_view(&self) -> ReactorView {
         ReactorView {
             level: self.reactor.level,
             output: self.reactor.output,
             capacity: tuning::reactor_capacity(self.reactor.level),
+            cooling: self.reactor_cooling(),
             upgrade: self.upgrade_view(Part::Reactor, self.reactor.level),
         }
     }
