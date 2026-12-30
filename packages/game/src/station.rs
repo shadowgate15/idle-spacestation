@@ -33,4 +33,11 @@ impl Station {
             pending_time: Duration::ZERO,
         }
     }
+
+    /// The same station with a different stockpile. It lets tests reach amounts that would take
+    /// too long to play to, and is not for the game itself.
+    #[doc(hidden)]
+    pub fn with_materials(self, materials: f64) -> Self {
+        Self { materials, ..self }
+    }
 }

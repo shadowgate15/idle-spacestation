@@ -24,6 +24,19 @@
     font-size: 15px;
 }
 
+.service-state {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.service-level {
+    color: var(--text-muted);
+    font-size: 15px;
+    white-space: nowrap;
+}
+
 .service-needs {
     display: grid;
     grid-template-columns: 1fr 1fr;

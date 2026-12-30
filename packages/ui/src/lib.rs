@@ -13,6 +13,7 @@ mod service_block;
 mod shape;
 mod status_line;
 mod strip;
+mod upgrade_button;
 
 pub use clock::{use_clock_provider, Clock, Stopwatch};
 pub use screen::GameScreen;

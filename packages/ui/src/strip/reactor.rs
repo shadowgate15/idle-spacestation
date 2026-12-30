@@ -11,7 +11,7 @@ pub fn Reactor() -> Element {
 
     rsx! {
         section {
-            h3 { class: "strip-title", "Reactor" }
+            h3 { class: "strip-title", "Reactor, level {format::amount(view.reactor.level as f64)}" }
             p { class: "strip-figure", "{format::power(view.reactor.output)}" }
             p { "of {format::power(view.reactor.capacity)} capacity" }
             p { "At its minimum output" }
