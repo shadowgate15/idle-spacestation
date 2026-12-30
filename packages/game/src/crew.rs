@@ -66,12 +66,7 @@ impl Station {
     }
 
     fn life_support_room(&self) -> f64 {
-        self.online_service(Service::LifeSupport)
-            .map_or(0.0, |online| {
-                let room =
-                    tuning::life_support_room(online.level) * self.needs_met(online).efficiency();
-                whole_if_close(room)
-            })
+        whole_if_close(self.provided_by(Service::LifeSupport, tuning::life_support_room))
     }
 
     /// How well crew work outside life support, from 0 to 1.

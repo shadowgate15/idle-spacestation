@@ -64,9 +64,6 @@ impl Station {
     }
 
     fn materials_rate(&self) -> f64 {
-        self.online_service(Service::Fabrication)
-            .map_or(0.0, |online| {
-                tuning::fabrication_rate(online.level) * self.needs_met(online).efficiency()
-            })
+        self.provided_by(Service::Fabrication, tuning::fabrication_rate)
     }
 }

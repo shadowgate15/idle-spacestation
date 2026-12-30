@@ -208,6 +208,14 @@ impl Station {
         }
     }
 
+    /// How much a service provides now, given what it provides at each level when it runs fully.
+    /// It is 0 when the service isn't online.
+    pub(crate) fn provided_by(&self, service: Service, at_level: fn(u64) -> f64) -> f64 {
+        self.online_service(service).map_or(0.0, |running| {
+            at_level(running.level) * self.needs_met(running).efficiency()
+        })
+    }
+
     fn operation(&self, running: RunningService) -> Operation {
         let needs_met = self.needs_met(running);
         Operation {
