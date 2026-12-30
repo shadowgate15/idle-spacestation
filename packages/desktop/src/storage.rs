@@ -1,5 +1,6 @@
 use std::{
-    fs,
+    any::Any,
+    fs::{self, File},
     io::{ErrorKind, Write},
     path::PathBuf,
     sync::{Mutex, MutexGuard, PoisonError},
@@ -53,6 +54,12 @@ impl Storage for DesktopStorage {
         Ok(())
     }
 
+    /// Locks a file that is only there for this. The system unlocks it if the app crashes. Where
+    /// files can't be locked, saving without is still better than not saving.
+    fn lock(&self) -> Box<dyn Any> {
+        Box::new(lock_file().ok())
+    }
+
     /// Saves on a thread of its own. Dioxus stops running every future while it waits for a
     /// hidden window to acknowledge an edit, which can take minutes.
     fn keep_saving(&self, every: Duration, new_save: Save) {
@@ -65,6 +72,14 @@ impl Storage for DesktopStorage {
             }
         });
     }
+}
+
+fn lock_file() -> Result<File, StorageError> {
+    let folder = folder()?;
+    fs::create_dir_all(&folder)?;
+    let file = File::create(folder.join("save.lock"))?;
+    file.lock()?;
+    Ok(file)
 }
 
 fn folder() -> Result<PathBuf, StorageError> {

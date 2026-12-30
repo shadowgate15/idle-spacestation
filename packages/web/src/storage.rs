@@ -1,4 +1,4 @@
-use std::{rc::Rc, time::Duration};
+use std::{any::Any, rc::Rc, time::Duration};
 
 use gloo_timers::callback::Interval;
 use ui::{Storage, StorageError, StorageKey};
@@ -15,6 +15,11 @@ impl Storage for WebStorage {
 
     fn save(&self, key: StorageKey, text: &str) -> Result<(), StorageError> {
         local_storage()?.set_item(name(key), text).map_err(describe)
+    }
+
+    /// Nothing needs to wait: a save starts and ends without giving other pages a turn.
+    fn lock(&self) -> Box<dyn Any> {
+        Box::new(())
     }
 
     /// A page isn't reliably told that it is closing, so being hidden counts as well.

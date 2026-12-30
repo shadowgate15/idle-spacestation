@@ -1,4 +1,4 @@
-use std::time::Duration;
+use std::{any::Any, time::Duration};
 
 use ui::{Storage, StorageError, StorageKey};
 
@@ -12,6 +12,10 @@ impl Storage for MobileStorage {
 
     fn save(&self, _key: StorageKey, _text: &str) -> Result<(), StorageError> {
         Ok(())
+    }
+
+    fn lock(&self) -> Box<dyn Any> {
+        Box::new(())
     }
 
     fn keep_saving(&self, _every: Duration, _save: Box<dyn Fn() + Send>) {}

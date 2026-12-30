@@ -2,6 +2,7 @@
 //! crate supplies a [`Storage`].
 
 use std::{
+    any::Any,
     cell::Cell,
     error::Error,
     rc::Rc,
@@ -38,6 +39,10 @@ pub trait Storage: Send + Sync {
     /// Replaces the text. If this fails, the text saved before is still there.
     fn save(&self, key: StorageKey, text: &str) -> Result<(), StorageError>;
 
+    /// Keeps other running copies of the game waiting at this same call until the result is
+    /// dropped, so that none can save between another's look at the save and its own.
+    fn lock(&self) -> Box<dyn Any>;
+
     /// Arranges for `save` to run this often, and whenever the game may be about to close. It must
     /// not rely on Dioxus: components and signals may be stalled the whole time, or already gone.
     fn keep_saving(&self, every: Duration, save: Box<dyn Fn() + Send>);
@@ -56,6 +61,8 @@ const OUT_OF_REACH: &str =
     "I can't reach the place my save is kept. This is a new station, and it won't be saved.";
 const NOT_SAVING: &str =
     "I can't save. I will keep trying, but if you close me now, anything since my last save is lost.";
+const TAKEN_OVER: &str =
+    "A newer copy of me is open, and it has my save. Nothing that happens here is saved any more.";
 
 /// How saving the station is going.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -66,6 +73,9 @@ enum Standing {
     /// The save couldn't be read. It may be a good one that is only out of reach for now, so it is
     /// never replaced.
     OutOfReach,
+    /// Another copy of the game has saved since this one did. It was opened later, so the save is
+    /// its own from then on.
+    TakenOver,
 }
 
 impl Standing {
@@ -75,6 +85,7 @@ impl Standing {
             Standing::Working => None,
             Standing::Failing => Some(NOT_SAVING),
             Standing::OutOfReach => Some(OUT_OF_REACH),
+            Standing::TakenOver => Some(TAKEN_OVER),
         }
     }
 }
@@ -84,26 +95,47 @@ impl Standing {
 struct Saver {
     station: Arc<LiveStation>,
     storage: Arc<dyn Storage>,
-    /// Held during a save, so that an earlier one can't finish last.
-    turn: Mutex<()>,
+    /// The text of this copy's last save, or `None` before its first. It stays locked during a
+    /// save, so that an earlier one can't finish last.
+    last_saved: Mutex<Option<String>>,
     standing: Mutex<Standing>,
 }
 
 impl Saver {
     fn save(&self) {
-        let _turn = lock(&self.turn);
-        if self.standing() == Standing::OutOfReach {
+        let mut last_saved = lock(&self.last_saved);
+        if matches!(self.standing(), Standing::OutOfReach | Standing::TakenOver) {
             return;
         }
         self.station.catch_up();
         let text = self.station.lock().save();
-        *lock(&self.standing) = match self.storage.save(StorageKey::Station, &text) {
-            Ok(()) => Standing::Working,
-            Err(error) => {
+        let standing = self
+            .save_unless_taken_over(&mut last_saved, text)
+            .unwrap_or_else(|error| {
                 tracing::error!("Couldn't save the station: {error}");
                 Standing::Failing
+            });
+        *lock(&self.standing) = standing;
+    }
+
+    /// The first save takes the save over from any other copy of the game. After that, finding
+    /// anything but this copy's own last save means that a newer one has done the same.
+    fn save_unless_taken_over(
+        &self,
+        last_saved: &mut Option<String>,
+        text: String,
+    ) -> Result<Standing, StorageError> {
+        let _others_wait = self.storage.lock();
+        if last_saved.is_some() {
+            let found = self.storage.load(StorageKey::Station)?;
+            // A save that is gone, such as when the browser's data is cleared, is nobody's.
+            if found.is_some() && found != *last_saved {
+                return Ok(Standing::TakenOver);
             }
-        };
+        }
+        self.storage.save(StorageKey::Station, &text)?;
+        *last_saved = Some(text);
+        Ok(Standing::Working)
     }
 
     fn standing(&self) -> Standing {
@@ -164,9 +196,11 @@ pub fn use_saved_station() -> SavedStation {
         let saver = Arc::new(Saver {
             station: station.clone(),
             storage: storage.clone(),
-            turn: Mutex::new(()),
+            last_saved: Mutex::new(None),
             standing: Mutex::new(resumed.standing),
         });
+        // Whichever copy of the game was opened last has the save, so take it at once.
+        saver.save();
         storage.keep_saving(SAVE_EVERY, {
             let saver = saver.clone();
             Box::new(move || saver.save())
@@ -203,7 +237,12 @@ fn resume(storage: &dyn Storage) -> Resumed {
     let (station, notice, standing) = match storage.load(StorageKey::Station) {
         Ok(None) => (new_station(), None, Standing::Working),
         Ok(Some(text)) => match Station::load(&text) {
-            Ok(station) => (station, None, Standing::Working),
+            Ok(mut station) => {
+                // Without this the first save could be the same as the one it replaces, and the
+                // copy that wrote that one wouldn't notice it had been taken over.
+                station.advance(Duration::from_nanos(1));
+                (station, None, Standing::Working)
+            }
             Err(error) => (new_station(), Some(error.to_string()), Standing::Working),
         },
         Err(error) => {
