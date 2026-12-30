@@ -1,4 +1,4 @@
-# Git hooks, run by prek (https://prek.j178.dev). Enable once per clone: `prek install`
+# Git hooks, run by prek (https://prek.j178.dev). Enable once per clone: `prek install --scope repo`
 minimum_prek_version = "0.6.0" # first version with `stage_fixed`
 default_install_hook_types = ["pre-commit", "commit-msg"]
 

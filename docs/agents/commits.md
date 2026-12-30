@@ -7,7 +7,7 @@ Commit messages and PR titles follow [Conventional Commits](https://www.conventi
 
 ## Hooks
 
-`prek.toml` defines the hooks. `prek install` enables them for a clone and all its worktrees; run it if a commit prints no hook output.
+`prek.toml` defines the hooks. `prek install --scope repo` enables them for a clone and all its worktrees; run it if a commit prints no hook output.
 
 - **Staging**: stage with `git add`, then `git commit`. The hook adds formatting fixes to the commit. With `git commit -a` or `git commit <path>` it fixes the files but stops the commit, so run the same command again.
 - **Partly staged files**: if a formatting fix collides with unstaged edits, the hook drops the fix and stops the commit. Run `cargo fmt --all && dx fmt`, then stage again.

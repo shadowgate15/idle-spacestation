@@ -41,7 +41,7 @@ You need [rustup](https://rustup.rs), the [Dioxus CLI](https://dioxuslabs.com/le
 
 ```bash
 brew install prek
-prek install
+prek install --scope repo
 ```
 
 The hooks format and lint your code and check that commit messages follow [Conventional Commits](https://www.conventionalcommits.org/). CI runs the same checks, plus tests and builds, but checks only the PR title, not each commit message.
