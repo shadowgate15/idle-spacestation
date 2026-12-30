@@ -19,6 +19,9 @@
     display: flex;
     flex: none;
     align-items: baseline;
+    /* Even a name that takes three lines stays within the headline's two. */
+    align-self: flex-start;
+    padding-top: 5px;
     justify-content: flex-end;
     gap: 14px;
     max-width: 372px;
@@ -28,6 +31,7 @@
 
 .headline-station h1 {
     min-width: 0;
+    line-height: 1.2;
     overflow-wrap: anywhere;
     text-align: right;
 }

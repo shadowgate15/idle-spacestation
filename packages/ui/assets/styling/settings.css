@@ -92,10 +92,27 @@
     cursor: pointer;
 }
 
+/* Drawn here because a browser's own unselected option is too faint in dark. */
 .settings-appearance input {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--control);
+    display: grid;
+    place-content: center;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    border: 1.5px solid var(--control);
+    border-radius: 50%;
+    background: none;
+    -webkit-appearance: none;
+    appearance: none;
+    cursor: inherit;
+}
+
+.settings-appearance input:checked::before {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--control);
+    content: "";
 }
 
 .settings-confirm {
