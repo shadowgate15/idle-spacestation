@@ -57,6 +57,23 @@ impl Station {
         }
     }
 
+    /// Where the output ends up if nothing else changes. More output can power cooling better, which
+    /// allows more output still, so it takes several rounds to find.
+    pub(crate) fn settled_reactor_output(mut self) -> f64 {
+        /// Enough for all but the slowest climbs, which end close to where they were going.
+        const MOST_ROUNDS: u32 = 100;
+
+        for _ in 0..MOST_ROUNDS {
+            let target = self.reactor_target();
+            let remaining = target - self.reactor.output;
+            self.reactor.output = target;
+            if remaining.abs() <= target * tuning::OUTPUT_SETTLED_WITHIN {
+                break;
+            }
+        }
+        self.reactor.output
+    }
+
     pub(crate) fn reactor_view(&self) -> ReactorView {
         ReactorView {
             level: self.reactor.level,

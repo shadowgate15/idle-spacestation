@@ -7,8 +7,9 @@ use std::time::Duration;
 use game::{Gain, Part, Refusal, Resource, Service, Station};
 
 use common::{
-    assert_close, assign, level, new_station, next_upgrade, operation, save_up_for, settle,
-    upgrade, with_fabrication_online, with_materials,
+    assert_close, assign, crew_needed, level, limit_power, new_station, next_upgrade, operation,
+    save_up_for, settle, upgrade, with_everything_online, with_fabrication_online, with_materials,
+    SERVICES,
 };
 
 const FABRICATION: Service = Service::Fabrication;
@@ -124,6 +125,7 @@ fn a_reactor_upgrade_raises_its_capacity_and_more_slowly_its_minimum_output() {
         let Gain::Reactor {
             capacity,
             minimum_output,
+            ..
         } = shown.gain
         else {
             panic!("a reactor upgrade should raise the reactor's output");
@@ -213,4 +215,59 @@ fn very_large_values_stay_finite_and_keep_growing() {
     station.advance(Duration::from_secs(60));
     assert!(station.view().materials.stock.is_finite());
     assert!(station.view().materials.stock > stock);
+}
+
+/// A station with one service at this level and this many crew there, with power and room to spare
+/// unless that service is the one that makes the room.
+fn with_crew_at(service: Service, level: u64, crew: u64) -> Station {
+    let mut save: serde_json::Value =
+        serde_json::from_str(&with_everything_online().save()).unwrap();
+    let station = &mut save["station"];
+    station["reactor"]["level"] = 100_000.into();
+    station["materials"] = 1e12.into();
+    station["headcount"] = 300.into();
+    station["services"]["LifeSupport"]["Online"]["level"] = 100.into();
+    station["services"]["LifeSupport"]["Online"]["crew"] = 100.into();
+    let online = &mut station["services"][format!("{service:?}")]["Online"];
+    online["level"] = level.into();
+    online["crew"] = crew.into();
+    Station::load(&save.to_string()).unwrap()
+}
+
+/// How much a service gives the station: Materials made, reactor output or room.
+fn provided(station: &Station, service: Service) -> f64 {
+    let view = station.view();
+    match service {
+        Service::Fabrication => view.materials.rate,
+        Service::Cooling => view.reactor.output,
+        Service::LifeSupport => view.crew.room,
+    }
+}
+
+#[test]
+fn an_upgrade_never_leaves_a_service_giving_less_with_the_crew_it_has() {
+    for service in SERVICES {
+        for level in (1..=12).chain([25, 60]) {
+            let needed = crew_needed(&with_crew_at(service, level, 0), service);
+            for crew in 0..=needed {
+                for power_limit in [100, 50] {
+                    let mut station = with_crew_at(service, level, crew);
+                    limit_power(&mut station, service, power_limit).unwrap();
+                    settle(&mut station);
+                    let before = provided(&station, service);
+
+                    upgrade(&mut station, Part::Service(service)).unwrap();
+                    settle(&mut station);
+
+                    let after = provided(&station, service);
+                    assert_eq!(operation(&station, service).crew, crew);
+                    assert!(
+                        after >= before * (1.0 - 1e-9),
+                        "{service:?} fell from {before} to {after} after level {level} with \
+                         {crew} of {needed} crew and {power_limit}% power"
+                    );
+                }
+            }
+        }
+    }
 }

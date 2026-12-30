@@ -22,15 +22,16 @@ pub(crate) const OUTPUT_SETTLED_WITHIN: f64 = 0.001;
 /// A longer gap between two measurements of time means the computer was asleep.
 pub(crate) const LONGEST_AWAKE_GAP: Duration = Duration::from_secs(120);
 
-/// Where levels and headcount stop rising. They rise one at a time, so play never gets near it, but
-/// an edited save can. Up to here they are exact as `f64`, and arithmetic on them can't overflow.
+/// Where levels and headcount stop rising. They rise a little at a time, so play never gets near it,
+/// but an edited save can. Up to here they are exact as `f64`, and arithmetic on them can't overflow.
 pub(crate) const HIGHEST_COUNT: u64 = 1 << f64::MANTISSA_DIGITS;
 
 pub(crate) const STARTING_CREW: u64 = 2;
 /// The crew that emergency reserves always support, whatever life support does.
 pub(crate) const EMERGENCY_RESERVES_ROOM: f64 = 2.0;
-/// How long each crew member takes to arrive while there is room.
-pub(crate) const ARRIVAL_INTERVAL: Duration = Duration::from_secs(30);
+/// How long crew take to arrive once there is room. Everyone there is room for arrives together, so
+/// that a player who can afford an upgrade doesn't wait long for the crew to run it.
+pub(crate) const ARRIVAL_INTERVAL: Duration = Duration::from_secs(15);
 
 pub(crate) const STARTING_MATERIALS: f64 = 5.0;
 
@@ -53,9 +54,6 @@ const MINIMUM_OUTPUT_GROWTH: f64 = 0.9;
 const ROOM_GROWTH: f64 = 1.0;
 const COST_GROWTH: f64 = 3.0;
 
-/// The crew each level adds to a service's need. It is small because crew arrive one at a time.
-const CREW_NEEDED_PER_LEVEL: u64 = 1;
-
 /// An amount that is `base` at the first level. It is a power of the level rather than an
 /// exponential, so it is finite at every level.
 fn grown(base: f64, level: u64, growth: f64) -> f64 {
@@ -75,7 +73,7 @@ pub(crate) fn reactor_capacity(level: u64) -> f64 {
 
 /// Materials made each second when fabrication runs fully.
 pub(crate) fn fabrication_rate(level: u64) -> f64 {
-    grown(0.5, level, FABRICATION_GROWTH)
+    grown(0.65, level, FABRICATION_GROWTH)
 }
 
 /// The reactor output that cooling allows above the minimum when it runs fully.
@@ -88,33 +86,39 @@ pub(crate) fn life_support_room(level: u64) -> f64 {
     grown(8.0, level, ROOM_GROWTH)
 }
 
-/// The power a service needs to run fully.
+/// The power a service needs to run fully. Together, services at the same level need about two thirds
+/// of the reactor's capacity, so a reactor or cooling left far behind fabrication holds it back.
+/// Fabrication's first upgrade must fit within the reactor's first minimum output.
 pub(crate) fn power_needed(service: Service, level: u64) -> f64 {
     let base = match service {
-        Service::Fabrication => 2.5,
-        Service::Cooling => 2.5,
-        Service::LifeSupport => 1.5,
+        Service::Fabrication => 2.55,
+        Service::Cooling => 3.0,
+        Service::LifeSupport => 2.0,
     };
     grown(base, level, POWER_GROWTH)
 }
 
-/// The crew a service needs to run fully.
+/// The crew a service needs to run fully. Fabrication needs the most, so that the room from a life
+/// support upgrade is used up within two of its upgrades.
+///
+/// An upgrade raises what a service gives by at least as much as it raises the crew it needs, so a
+/// service never gives less for being upgraded before the crew for it arrive. Each crew member at
+/// life support makes room for four at every level.
 pub(crate) fn crew_needed(service: Service, level: u64) -> u64 {
-    let base = match service {
-        Service::Fabrication => 2,
-        Service::Cooling => 1,
-        Service::LifeSupport => 1,
-    };
-    base + (level - STARTING_LEVEL) * CREW_NEEDED_PER_LEVEL
+    match service {
+        Service::Fabrication => 2 * level,
+        Service::Cooling | Service::LifeSupport => level + 1,
+    }
 }
 
-/// What it costs to take a part on from `level`, in whole amounts.
+/// What it costs to take a part on from `level`, in whole amounts. Life support costs least,
+/// so that there is often a cheaper upgrade worth buying while saving for fabrication's.
 pub(crate) fn upgrade_cost(part: Part, level: u64) -> Vec<ResourceAmount> {
     let base = match part {
         Part::Reactor => 20.0,
         Part::Service(Service::Fabrication) => 15.0,
         Part::Service(Service::Cooling) => 15.0,
-        Part::Service(Service::LifeSupport) => 15.0,
+        Part::Service(Service::LifeSupport) => 12.0,
     };
     vec![ResourceAmount {
         resource: Resource::Materials,
@@ -134,7 +138,7 @@ pub(crate) const SHORTAGE_NOTICED_BELOW: f64 = 0.95;
 /// How long a shortage must have started or cleared for before the station remarks on it.
 pub(crate) const SHORTAGE_NOTICED_AFTER: Duration = Duration::from_secs(5);
 
-/// The headcount that the log marks as a milestone.
+/// The headcount that the log marks as a milestone once the station reaches or passes it.
 pub(crate) const CREW_MILESTONE: u64 = 50;
 
 /// How close together a service's needs must be met for it to be equally short on both.

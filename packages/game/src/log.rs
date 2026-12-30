@@ -80,7 +80,7 @@ impl Station {
             Event::Arrived => return self.arrived(),
             Event::CrewMilestone => {
                 return format!(
-                    "{} crew aboard. I have started a complaints list. It is already full.",
+                    "My crew has reached {}. I have started a complaints list. It is already full.",
                     tuning::CREW_MILESTONE
                 )
             }
@@ -102,13 +102,16 @@ impl Station {
         .to_string()
     }
 
-    /// Only arrivals change the headcount, so this always describes the latest one.
+    /// Only arrivals change the headcount, so this always describes the latest ones. Each wording
+    /// fits one or many. There are five because life support makes room for four at a time, and with
+    /// four the same one would come up every time.
     fn arrived(&self) -> String {
         let wordings = [
             "I have told the newest that the noise is normal. It is, now.",
             "The newest asked who is in charge. I said hello.",
             "The newest would like something to do. I am coming to that.",
-            "The newest has had the tour. It is mostly corridor.",
+            "I have given the newest the tour. It is mostly corridor.",
+            "The newest asked about the view. I explained that I am mostly in the way of it.",
         ];
         let wording = wordings[(self.headcount % wordings.len() as u64) as usize];
         format!("{} aboard. {wording}", self.headcount)

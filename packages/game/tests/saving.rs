@@ -187,6 +187,32 @@ fn a_save_with_more_crew_at_work_than_aboard_is_reported_as_unreadable() {
     assert_eq!(Station::load(&text).unwrap_err(), LoadError::Unreadable);
 }
 
+#[test]
+fn an_arrival_further_off_than_any_is_now_comes_as_soon_as_one_can() {
+    // Earlier builds had crew take up to 30 seconds to arrive.
+    let services = json!({
+        "Fabrication": "Offered",
+        "LifeSupport": { "Online": { "level": 1, "crew": 1, "power_limit": 100 } },
+    });
+    let load = |seconds: u64| {
+        let text = current_save_with(&[
+            ("/station/services", services.clone()),
+            ("/station/headcount", json!(2)),
+            (
+                "/station/next_arrival_in",
+                json!({ "secs": seconds, "nanos": 0 }),
+            ),
+        ]);
+        Station::load(&text).unwrap().view().crew.next_arrival
+    };
+
+    let latest = load(30).unwrap();
+
+    assert!(latest < Duration::from_secs(30));
+    assert_eq!(load(20).unwrap(), latest);
+    assert_eq!(load(5), Some(Duration::from_secs(5)));
+}
+
 /// The current save with some of its values replaced, each named by its JSON pointer.
 fn current_save_with(changes: &[(&str, Value)]) -> String {
     let mut save: Value = serde_json::from_str(CURRENT_SAVE).unwrap();

@@ -8,7 +8,7 @@ use game::{Cause, Part, Service, ServiceCondition, Station, Status};
 
 use common::{
     assert_close, assign, in_a_shortage, new_station, operation, remove, save_up_for, settle,
-    upgrade, with_cooling_online, with_materials,
+    staff_fully, upgrade, with_cooling_online, with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -96,8 +96,8 @@ fn staffing_cooling_lifts_the_station_out_of_a_deep_shortage() {
     assert!(station.view().power.shortfall > 0.0);
     assert_eq!(operation(&station, COOLING).efficiency, 0.0);
 
-    remove(&mut station, FABRICATION, 1).unwrap();
-    assign(&mut station, COOLING, 1).unwrap();
+    remove(&mut station, FABRICATION, u64::MAX).unwrap();
+    staff_fully(&mut station, COOLING);
     settle(&mut station);
 
     assert_eq!(station.view().power.shortfall, 0.0);
@@ -108,7 +108,7 @@ fn staffing_cooling_lifts_the_station_out_of_a_deep_shortage() {
 /// the way needs are met equally, nearly equally and very unequally.
 #[test]
 fn a_service_names_its_worst_met_need_or_both_when_they_are_about_equal() {
-    let mut station = with_cooling_online();
+    let mut station = in_a_shortage();
     let (mut power, mut crew) = (0, 0);
 
     for part in [FABRICATION, COOLING, FABRICATION, COOLING]

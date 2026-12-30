@@ -10,6 +10,8 @@ use game::{
     Station, UpgradeView,
 };
 
+pub const SERVICES: [Service; 3] = [Service::Fabrication, Service::Cooling, Service::LifeSupport];
+
 /// Asserts that two amounts are the same but for rounding.
 pub fn assert_close(actual: f64, expected: f64) {
     let tolerance = 1e-9 * expected.abs().max(1.0);
@@ -55,6 +57,16 @@ pub fn with_headcount(station: &Station, headcount: u64) -> Station {
 fn with_saved(station: &Station, field: &str, value: serde_json::Value) -> Station {
     let mut save: serde_json::Value = serde_json::from_str(&station.save()).unwrap();
     save["station"][field] = value;
+    Station::load(&save.to_string()).unwrap()
+}
+
+/// The same station with one service at another level and nobody working there, by way of an edited
+/// save. It shows what falling behind on that service costs, with everything else the same.
+pub fn with_service_at(station: &Station, service: Service, level: u64) -> Station {
+    let mut save: serde_json::Value = serde_json::from_str(&station.save()).unwrap();
+    let online = &mut save["station"]["services"][format!("{service:?}")]["Online"];
+    online["level"] = level.into();
+    online["crew"] = 0.into();
     Station::load(&save.to_string()).unwrap()
 }
 
@@ -122,16 +134,14 @@ pub fn with_cooling_online() -> Station {
 /// Services want more than the reactor can give, though cooling is fully staffed. Cooling gets so
 /// little that it holds the reactor back.
 pub fn in_a_shortage() -> Station {
-    let mut station = with_cooling_online();
-    staff(
-        &mut station,
-        &[(Service::Cooling, 1), (Service::Fabrication, u64::MAX)],
-    );
+    // Cooling needs everyone aboard, so nobody is left to make the Materials.
+    let mut station = with_materials(&with_cooling_online(), 1e6);
+    _ = remove(&mut station, Service::Fabrication, u64::MAX);
+    staff_fully(&mut station, Service::Cooling);
     settle(&mut station);
     while station.view().power.shortfall == 0.0
         || station.view().reactor.cooling != ReactorCooling::HoldingBack
     {
-        save_up_for(&mut station, Part::Service(Service::Fabrication));
         upgrade(&mut station, Part::Service(Service::Fabrication)).unwrap();
         settle(&mut station);
     }
@@ -183,4 +193,93 @@ pub fn staff(station: &mut Station, crew: &[(Service, u64)]) {
     for &(service, count) in crew {
         _ = assign(station, service, count);
     }
+}
+
+pub fn is_online(station: &Station, service: Service) -> bool {
+    matches!(
+        station.view().service(service).map(|view| &view.condition),
+        Some(ServiceCondition::Online(_))
+    )
+}
+
+/// All three services are online and running fully, with room for everyone aboard.
+pub fn is_thriving(station: &Station) -> bool {
+    SERVICES
+        .into_iter()
+        .all(|service| is_online(station, service) && operation(station, service).efficiency == 1.0)
+        && station.view().crew.effectiveness == 1.0
+}
+
+/// Gives every service all the crew it needs, as far as there are crew, those who make room and
+/// power first.
+pub fn staff_all(station: &mut Station) {
+    let needs_first = [Service::LifeSupport, Service::Cooling, Service::Fabrication];
+    staff(station, &needs_first.map(|service| (service, u64::MAX)));
+}
+
+/// Staffs every service as crew arrive, until nobody else is needed or there is no more room.
+fn await_crew(station: &mut Station) {
+    loop {
+        staff_all(station);
+        let headcount = station.view().crew.headcount;
+        settle(station);
+        if is_thriving(station) || station.view().crew.headcount == headcount {
+            return;
+        }
+    }
+}
+
+/// The station once these upgrades have been made for free and everyone they need who has room
+/// has arrived.
+pub fn at_its_best_after(station: &Station, upgrades: &[Part]) -> Station {
+    let mut station = with_materials(station, 1e15);
+    for &part in upgrades {
+        upgrade(&mut station, part).unwrap();
+    }
+    await_crew(&mut station);
+    station
+}
+
+/// What the station needs before fabrication can grow without running short, or `None` when it is
+/// ready. It can be read off the screen after trying the upgrade.
+pub fn needed_before_fabrication(station: &Station) -> Option<Part> {
+    let tried = at_its_best_after(station, &[Part::Service(Service::Fabrication)]);
+    let view = tried.view();
+    if is_thriving(&tried) {
+        None
+    } else if view.power.shortfall == 0.0 {
+        Some(Part::Service(Service::LifeSupport))
+    } else if view.reactor.cooling == ReactorCooling::HoldingBack
+        && at_its_best_after(station, &[]).view().reactor.cooling == ReactorCooling::HoldingBack
+    {
+        Some(Part::Service(Service::Cooling))
+    } else {
+        Some(Part::Reactor)
+    }
+}
+
+/// Buys an upgrade as soon as it is affordable, and staffs what it needs.
+pub fn grow(station: &mut Station, part: Part) {
+    save_up_for(station, part);
+    upgrade(station, part).unwrap();
+    await_crew(station);
+}
+
+/// All three services are online and running fully, soon after the station woke.
+pub fn with_everything_online() -> Station {
+    let mut station = with_fabrication_online();
+    assign(&mut station, Service::Fabrication, 2).unwrap();
+    save_up_for(&mut station, Part::Service(Service::Fabrication));
+    upgrade(&mut station, Part::Service(Service::Fabrication)).unwrap();
+    bring_online(&mut station, Service::LifeSupport).unwrap();
+    bring_online(&mut station, Service::Cooling).unwrap();
+    await_crew(&mut station);
+    assert!(is_thriving(&station));
+    station
+}
+
+/// What a player who plays well upgrades next: fabrication, once the rest of the station is ready
+/// for it.
+pub fn best_next(station: &Station) -> Part {
+    needed_before_fabrication(station).unwrap_or(Part::Service(Service::Fabrication))
 }

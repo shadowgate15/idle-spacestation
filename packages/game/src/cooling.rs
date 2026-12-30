@@ -30,6 +30,19 @@ impl Station {
         }
     }
 
+    /// How much more output the reactor's next upgrade would give with cooling's level and crew as
+    /// they are, in kW.
+    pub(crate) fn usable_reactor_upgrade(&self) -> f64 {
+        let settled_at = |level| {
+            let mut station = self.clone();
+            station.reactor.level = level;
+            station.settled_reactor_output()
+        };
+        let level = self.reactor.level;
+        let added = tuning::reactor_capacity(level + 1) - tuning::reactor_capacity(level);
+        (settled_at(level + 1) - settled_at(level)).min(added)
+    }
+
     /// The reactor output that cooling allows above the minimum now, in kW.
     pub(crate) fn cooling_provided(&self) -> f64 {
         self.provided_by(Service::Cooling, tuning::cooling_capacity)

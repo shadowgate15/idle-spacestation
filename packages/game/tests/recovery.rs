@@ -4,17 +4,16 @@ mod common;
 
 use std::time::Duration;
 
-use game::{Action, Part, PowerLimit, ReactorCooling, Service, ServiceCondition, Station};
+use game::{Action, Part, PowerLimit, ReactorCooling, Service, Station};
 
 use common::{
-    bring_online, level, limit_power, new_station, next_upgrade, operation, save_up_for, settle,
-    staff, upgrade, with_fabrication_online, with_materials,
+    bring_online, is_online, is_thriving, level, limit_power, new_station, next_upgrade, operation,
+    save_up_for, settle, staff, upgrade, with_fabrication_online, with_materials, SERVICES,
 };
 
 const COOLING: Service = Service::Cooling;
 const FABRICATION: Service = Service::Fabrication;
 const LIFE_SUPPORT: Service = Service::LifeSupport;
-const SERVICES: [Service; 3] = [FABRICATION, COOLING, LIFE_SUPPORT];
 const PARTS: [Part; 4] = [
     Part::Reactor,
     Part::Service(FABRICATION),
@@ -26,21 +25,6 @@ const MINUTE: Duration = Duration::from_secs(60);
 /// However careless the play before it, a longer recovery than this would feel like being stuck.
 const AN_HOUR: Duration = Duration::from_secs(3_600);
 const EVERYONE: u64 = u64::MAX;
-
-fn is_online(station: &Station, service: Service) -> bool {
-    matches!(
-        station.view().service(service).map(|view| &view.condition),
-        Some(ServiceCondition::Online(_))
-    )
-}
-
-/// All three services are online and running fully, with room for everyone aboard.
-fn is_thriving(station: &Station) -> bool {
-    SERVICES
-        .into_iter()
-        .all(|service| is_online(station, service) && operation(station, service).efficiency == 1.0)
-        && station.view().crew.effectiveness == 1.0
-}
 
 /// A way of playing that a player could follow from anywhere, by reading the screen: help
 /// whatever is short, and otherwise make the Materials for the upgrade that would help. It
@@ -64,11 +48,14 @@ fn recover(station: &mut Station, patience: Duration) -> Option<Duration> {
         if !wait(station, MINUTE / 2) {
             return None;
         }
-        while !is_thriving(station) && station.view().crew.next_arrival.is_some() {
+        // Until nobody else arrives, and those who did have settled in.
+        let mut headcount = 0;
+        while !is_thriving(station) && station.view().crew.headcount != headcount {
+            headcount = station.view().crew.headcount;
+            staff(station, &needs_first.map(|service| (service, EVERYONE)));
             if !wait(station, MINUTE / 2) {
                 return None;
             }
-            staff(station, &needs_first.map(|service| (service, EVERYONE)));
         }
         if is_thriving(station) {
             return Some(taken);
@@ -261,6 +248,48 @@ fn a_station_saved_when_cooling_was_offered_first_is_offered_life_support_and_ca
         let taken = recover(&mut station, AN_HOUR);
 
         assert!(taken.is_some(), "no recovery from {loaded:#?}");
+    }
+}
+
+/// Saves written before services were retuned to need more crew and power: the station from the
+/// playtest, with fabrication far ahead, and two that grew for an hour, one well and one carelessly.
+const SAVES_BEFORE_THE_RETUNE: [&str; 3] = [
+    include_str!("saves/before_retune/fabrication_ahead.json"),
+    include_str!("saves/before_retune/well_played_for_an_hour.json"),
+    include_str!("saves/before_retune/only_fabrication_for_an_hour.json"),
+];
+
+#[test]
+fn a_station_saved_before_services_needed_more_still_loads_and_can_thrive() {
+    for save in SAVES_BEFORE_THE_RETUNE {
+        let mut station = Station::load(save).unwrap();
+        let loaded = station.view();
+
+        let taken = recover(&mut station, AN_HOUR);
+
+        assert!(taken.is_some(), "no recovery from {loaded:#?}");
+    }
+}
+
+/// Saves written when crew arrived one at a time, up to 30 seconds apart, and when cooling and life
+/// support each ran fully with one crew member fewer. All their crew were at work.
+const SAVES_BEFORE_CREW_CAME_IN_GROUPS: [&str; 3] = [
+    include_str!("saves/before_crew_groups/well_played_for_five_minutes.json"),
+    include_str!("saves/before_crew_groups/well_played_for_an_hour.json"),
+    include_str!("saves/before_crew_groups/only_fabrication_for_an_hour.json"),
+];
+
+#[test]
+fn a_station_saved_before_crew_came_in_groups_still_runs_and_can_thrive() {
+    for save in SAVES_BEFORE_CREW_CAME_IN_GROUPS {
+        let mut station = Station::load(save).unwrap();
+        settle(&mut station);
+        let untouched = station.view();
+        assert!(untouched.materials.rate > 0.0, "{untouched:#?}");
+
+        let taken = recover(&mut station, AN_HOUR);
+
+        assert!(taken.is_some(), "no recovery from {untouched:#?}");
     }
 }
 

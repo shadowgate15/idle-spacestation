@@ -22,8 +22,10 @@ pub struct CrewView {
     /// How well crew work, from 0 to 1. It is below 1 when there are more of them than there is
     /// room for. Life support's own crew always work fully.
     pub effectiveness: f64,
-    /// When the next crew member is due, or `None` while there is no room for one.
+    /// When more crew are due, or `None` while there is no room for anyone.
     pub next_arrival: Option<Duration>,
+    /// How many there is room for now, who would all arrive then.
+    pub arriving: u64,
 }
 
 impl Station {
@@ -74,18 +76,24 @@ impl Station {
         (self.room() / self.headcount as f64).min(1.0)
     }
 
-    fn has_room_for_another(&self) -> bool {
-        self.headcount < tuning::HIGHEST_COUNT && (self.headcount + 1) as f64 <= self.room()
+    /// How many more crew there is room for.
+    fn places_free(&self) -> u64 {
+        // Converting to a whole number rounds down, as nobody arrives to part of a place.
+        (self.room() as u64)
+            .min(tuning::HIGHEST_COUNT)
+            .saturating_sub(self.headcount)
     }
 
-    /// Brings the next crew member nearer by one time step. They wait while there is no room.
+    /// Brings the next arrival nearer by one time step, and then everyone there is room for at
+    /// once. The time doesn't pass while there is no room.
     pub(crate) fn receive_crew(&mut self) {
-        if !self.has_room_for_another() {
+        let arriving = self.places_free();
+        if arriving == 0 {
             return;
         }
         self.next_arrival_in = self.next_arrival_in.saturating_sub(tuning::TIME_STEP);
         if self.next_arrival_in.is_zero() {
-            self.headcount += 1;
+            self.headcount += arriving;
             self.log.record(Event::Arrived);
             self.next_arrival_in = tuning::ARRIVAL_INTERVAL;
         }
@@ -109,13 +117,15 @@ impl Station {
     }
 
     pub(crate) fn crew_view(&self) -> CrewView {
+        let arriving = self.places_free();
         CrewView {
             headcount: self.headcount,
             unassigned: self.unassigned_crew(),
             room: self.room(),
             on_reserves: self.life_support_room() < tuning::EMERGENCY_RESERVES_ROOM,
             effectiveness: self.crew_effectiveness(),
-            next_arrival: self.has_room_for_another().then_some(self.next_arrival_in),
+            next_arrival: (arriving > 0).then_some(self.next_arrival_in),
+            arriving,
         }
     }
 }

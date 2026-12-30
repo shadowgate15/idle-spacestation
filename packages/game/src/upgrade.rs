@@ -31,6 +31,9 @@ pub enum Gain {
     Reactor {
         capacity: f64,
         minimum_output: f64,
+        /// How much more it would give now, with cooling as it is. It is less than the capacity when
+        /// cooling can't keep up.
+        usable: f64,
     },
     /// Materials made each second.
     Fabrication {
@@ -89,28 +92,29 @@ impl Station {
         UpgradeView {
             missing: self.missing(&cost),
             cost,
-            gain: gain(part, level),
+            gain: self.gain(part, level),
             added_needs: added_needs(part, level),
         }
     }
-}
 
-fn gain(part: Part, level: u64) -> Gain {
-    let added = |amount: fn(u64) -> f64| amount(level + 1) - amount(level);
-    match part {
-        Part::Reactor => Gain::Reactor {
-            capacity: added(tuning::reactor_capacity),
-            minimum_output: added(tuning::reactor_minimum_output),
-        },
-        Part::Service(Service::Fabrication) => Gain::Fabrication {
-            rate: added(tuning::fabrication_rate),
-        },
-        Part::Service(Service::Cooling) => Gain::Cooling {
-            capacity: added(tuning::cooling_capacity),
-        },
-        Part::Service(Service::LifeSupport) => Gain::LifeSupport {
-            room: added(tuning::life_support_room),
-        },
+    fn gain(&self, part: Part, level: u64) -> Gain {
+        let added = |amount: fn(u64) -> f64| amount(level + 1) - amount(level);
+        match part {
+            Part::Reactor => Gain::Reactor {
+                capacity: added(tuning::reactor_capacity),
+                minimum_output: added(tuning::reactor_minimum_output),
+                usable: self.usable_reactor_upgrade(),
+            },
+            Part::Service(Service::Fabrication) => Gain::Fabrication {
+                rate: added(tuning::fabrication_rate),
+            },
+            Part::Service(Service::Cooling) => Gain::Cooling {
+                capacity: added(tuning::cooling_capacity),
+            },
+            Part::Service(Service::LifeSupport) => Gain::LifeSupport {
+                room: added(tuning::life_support_room),
+            },
+        }
     }
 }
 
