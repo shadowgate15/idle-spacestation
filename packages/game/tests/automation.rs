@@ -4,13 +4,15 @@ mod common;
 
 use std::time::Duration;
 
-use game::{Action, AutomationView, Part, Refusal, Service, Station};
+use game::{Action, AutomationView, Part, Refusal, Service, ServiceCondition, Station};
 
 use common::{
-    assign, crew_needed, level, new_station, operation, remove, settle, upgrade,
-    with_everything_online, with_headcount, with_materials, SERVICES,
+    assign, bring_online, crew_needed, current_stage, level, new_station, operation,
+    ready_to_build, remove, settle, upgrade, with_everything_online, with_headcount,
+    with_materials, with_saved, LARGE_BEFORE_CONSTRUCTION, SERVICES,
 };
 
+const CONSTRUCTION: Service = Service::Construction;
 const COOLING: Service = Service::Cooling;
 const FABRICATION: Service = Service::Fabrication;
 const LIFE_SUPPORT: Service = Service::LifeSupport;
@@ -90,15 +92,15 @@ fn staff_later(station: &mut Station, service: Service) -> Result<(), Refusal> {
     station.apply(Action::StaffLater { service })
 }
 
-fn order(station: &Station) -> [Service; 3] {
+fn order(station: &Station) -> Vec<Service> {
     match station.view().automation {
         Some(AutomationView::Bought { order, .. }) => order,
         other => panic!("{other:?} has no order"),
     }
 }
 
-fn set_order(station: &mut Station, wanted: [Service; 3]) {
-    for service in wanted.into_iter().rev() {
+fn set_order(station: &mut Station, wanted: &[Service]) {
+    for &service in wanted.iter().rev() {
         while order(station)[0] != service {
             staff_earlier(station, service).unwrap();
         }
@@ -354,14 +356,14 @@ fn going_back_to_the_starting_order_brings_a_station_back_from_any_other() {
 
     for other in [[a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]] {
         let mut station = ahead.clone();
-        set_order(&mut station, other);
+        set_order(&mut station, &other);
         station.advance(hour);
         assert!(station.view().crew.headcount >= healthy.crew.headcount);
         for part in SERVICES.map(Part::Service) {
             assert_eq!(level(&station, part), level(&ahead, part));
         }
 
-        set_order(&mut station, starting);
+        set_order(&mut station, &starting);
         settle(&mut station);
 
         assert_eq!(crew_at(&station, starting), crew_at(&ahead, starting));
@@ -437,4 +439,133 @@ fn a_save_from_before_automation_gets_the_offer_at_once_if_it_has_been_in_full_b
     assert_eq!(station.view().log, log);
 
     assert_eq!(Station::load(not_yet).unwrap().view().automation, None);
+}
+
+/// Construction is online between stages, automation is on, and there are Materials for anything.
+fn automated_with_construction() -> Station {
+    let mut station = ready_to_build();
+    switch(&mut station, true).unwrap();
+    station
+}
+
+#[test]
+fn construction_joins_an_existing_order_in_last_place_once_it_is_online() {
+    let mut station = Station::load(LARGE_BEFORE_CONSTRUCTION).unwrap();
+    set_order(&mut station, &[COOLING, FABRICATION, LIFE_SUPPORT]);
+    let mut station = Station::load(&station.save()).unwrap();
+    assert_eq!(order(&station), [COOLING, FABRICATION, LIFE_SUPPORT]);
+    let before = station.view();
+    for refused in [staff_earlier, staff_later].map(|staff| staff(&mut station, CONSTRUCTION)) {
+        assert_eq!(refused, Err(Refusal::NotOnline));
+    }
+    assert_eq!(station.view(), before);
+
+    bring_online(&mut station, CONSTRUCTION).unwrap();
+
+    let expected = [COOLING, FABRICATION, LIFE_SUPPORT, CONSTRUCTION];
+    assert_eq!(order(&station), expected);
+    let resumed = Station::load(&station.save()).unwrap();
+    assert_eq!(order(&resumed), expected);
+}
+
+#[test]
+fn a_new_purchase_puts_construction_last() {
+    // The same station as if automation had never been bought.
+    let station = with_saved(&ready_to_build(), "automation", "Offered".into());
+    let expected = [LIFE_SUPPORT, COOLING, FABRICATION, CONSTRUCTION];
+    let Some(AutomationView::Offered { starting_order, .. }) = station.view().automation else {
+        panic!("automation is not on offer");
+    };
+    assert_eq!(starting_order, expected);
+
+    let mut station = station;
+    buy(&mut station).unwrap();
+
+    assert_eq!(order(&station), expected);
+}
+
+#[test]
+fn a_stage_gets_all_the_crew_it_needs_as_soon_as_it_starts() {
+    let mut station = automated_with_construction();
+    let others = crew_at(&station, SERVICES);
+
+    station.apply(Action::StartStage).unwrap();
+
+    let needed = current_stage(&station).crew_needed;
+    assert_eq!(operation(&station, CONSTRUCTION).crew, needed);
+    assert_eq!(crew_at(&station, SERVICES), others);
+    for refused in [assign, remove].map(|place| place(&mut station, CONSTRUCTION, 1)) {
+        assert_eq!(refused, Err(Refusal::PlacedByAutomation));
+    }
+}
+
+#[test]
+fn a_stage_gets_only_the_crew_its_place_in_the_order_leaves_it() {
+    let mut station = automated_with_construction();
+    station.apply(Action::StartStage).unwrap();
+    while operation(&station, CONSTRUCTION).crew > 0 {
+        upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+        assert_follows_the_order(&station);
+    }
+
+    staff_earlier(&mut station, CONSTRUCTION).unwrap();
+
+    assert_eq!(
+        order(&station),
+        [LIFE_SUPPORT, COOLING, CONSTRUCTION, FABRICATION]
+    );
+    assert_follows_the_order(&station);
+    assert_eq!(
+        operation(&station, CONSTRUCTION).crew,
+        crew_needed(&station, CONSTRUCTION)
+    );
+    assert_eq!(station.view().crew.unassigned, 0);
+}
+
+#[test]
+fn between_stages_the_order_skips_construction_and_its_crew_go_where_they_are_needed() {
+    let mut station = automated_with_construction();
+    for _ in 0..3 {
+        staff_earlier(&mut station, CONSTRUCTION).unwrap();
+    }
+    while station.view().crew.unassigned > 0 {
+        upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+    }
+    let waiting = crew_at(&station, SERVICES);
+    station.apply(Action::StartStage).unwrap();
+    assert_follows_the_order(&station);
+    let building = crew_at(&station, SERVICES);
+    assert_eq!(
+        building.iter().sum::<u64>() + crew_needed(&station, CONSTRUCTION),
+        waiting.iter().sum::<u64>()
+    );
+
+    let is_waiting = |station: &Station| {
+        station.view().service(CONSTRUCTION).unwrap().condition == ServiceCondition::Waiting
+    };
+    while !is_waiting(&station) {
+        assert!(operation(&station, CONSTRUCTION).efficiency > 0.0);
+        station.advance(Duration::from_secs(600));
+    }
+
+    assert_eq!(order(&station)[0], CONSTRUCTION);
+    assert_eq!(station.view().crew.unassigned, 0);
+    for (now, then) in crew_at(&station, SERVICES).into_iter().zip(building) {
+        assert!(now >= then);
+    }
+}
+
+#[test]
+fn an_order_saved_without_construction_gains_it_when_it_is_already_online() {
+    let station = automated_with_construction();
+    let without = serde_json::json!({
+        "Bought": { "is_on": true, "order": ["Cooling", "Fabrication", "LifeSupport"] }
+    });
+
+    let resumed = with_saved(&station, "automation", without);
+
+    assert_eq!(
+        order(&resumed),
+        [COOLING, FABRICATION, LIFE_SUPPORT, CONSTRUCTION]
+    );
 }

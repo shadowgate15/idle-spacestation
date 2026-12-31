@@ -5,15 +5,14 @@ mod common;
 use std::time::Duration;
 
 use game::{
-    Action, AutomationView, Cause, Event, Part, Refusal, Service, ServiceCondition, Stage,
-    StageCondition, Station,
+    Action, Cause, Event, Part, Refusal, Service, ServiceCondition, Stage, StageCondition, Station,
 };
 
 use common::{
     assert_close, assign, bring_online, building, crew_needed, current_stage, limit_power,
     operation, ready_to_build, remove, settle, staff_fully, stage_progress, upgrade,
     with_everything_online, with_materials, with_stage_started, GROWING_BEFORE_CONSTRUCTION,
-    LARGE_BEFORE_CONSTRUCTION, SERVICES,
+    LARGE_BEFORE_CONSTRUCTION,
 };
 
 const CONSTRUCTION: Service = Service::Construction;
@@ -354,53 +353,6 @@ fn the_first_full_balance_does_not_wait_for_construction() {
     settle(&mut station);
 
     assert!(station.take_events().contains(&Event::FirstFullBalance));
-}
-
-#[test]
-fn automation_leaves_construction_to_the_player() {
-    let mut station = building();
-    let crew_at = |station: &Station, service| operation(station, service).crew;
-    let needed = crew_needed(&station, CONSTRUCTION);
-    station
-        .apply(Action::SwitchAutomation { is_on: true })
-        .unwrap();
-
-    remove(&mut station, CONSTRUCTION, 1).unwrap();
-    settle(&mut station);
-    assert_eq!(crew_at(&station, CONSTRUCTION), needed - 1);
-    assign(&mut station, CONSTRUCTION, 1).unwrap();
-
-    // The other services soon need more than are left.
-    for _ in 0..20 {
-        upgrade(&mut station, Part::Service(Service::Fabrication)).unwrap();
-    }
-    assert_eq!(crew_at(&station, CONSTRUCTION), needed);
-    assert_eq!(station.view().crew.unassigned, 0);
-
-    let order = |station: &Station| match station.view().automation {
-        Some(AutomationView::Bought { order, .. }) => order,
-        other => panic!("{other:?} has no order"),
-    };
-    assert!(SERVICES
-        .iter()
-        .all(|service| order(&station).contains(service)));
-    for action in [
-        Action::StaffEarlier {
-            service: CONSTRUCTION,
-        },
-        Action::StaffLater {
-            service: CONSTRUCTION,
-        },
-    ] {
-        assert!(station.apply(action).is_err());
-    }
-
-    // Its crew go where they are needed once the stage is finished.
-    let short = crew_at(&station, Service::Fabrication);
-    while condition(&station) != Some(ServiceCondition::Waiting) {
-        station.advance(10 * MINUTE);
-    }
-    assert!(crew_at(&station, Service::Fabrication) > short);
 }
 
 #[test]

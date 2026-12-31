@@ -55,7 +55,8 @@ pub fn with_headcount(station: &Station, headcount: u64) -> Station {
     with_saved(station, "headcount", headcount.into())
 }
 
-fn with_saved(station: &Station, field: &str, value: serde_json::Value) -> Station {
+/// The same station with one field of its save replaced.
+pub fn with_saved(station: &Station, field: &str, value: serde_json::Value) -> Station {
     let mut save: serde_json::Value = serde_json::from_str(&station.save()).unwrap();
     save["station"][field] = value;
     Station::load(&save.to_string()).unwrap()

@@ -7,8 +7,8 @@ use std::time::Duration;
 use game::{Action, Part, Service, Station};
 
 use common::{
-    assert_close, assign, at_its_best_after, best_next, bring_online, building, crew_needed, grow,
-    in_a_shortage, limit_power, new_station, remove, settle, staff, upgrade, with_cooling_online,
+    assert_close, at_its_best_after, best_next, bring_online, building, crew_needed, grow,
+    in_a_shortage, limit_power, new_station, settle, staff, upgrade, with_cooling_online,
     with_everything_online, with_fabrication_half_staffed, with_fabrication_online,
     with_life_support_online, with_materials, with_stage_started, SERVICES,
 };
@@ -46,11 +46,16 @@ fn stations() -> Vec<Station> {
         building_slowly =
             at_its_best_after(&building_slowly, &[fabrication, cooling, Part::Reactor]);
     }
-    let half = crew_needed(&building_slowly, Service::Construction) / 2 + 1;
-    remove(&mut building_slowly, Service::Fabrication, half).unwrap();
-    assign(&mut building_slowly, Service::Construction, half).unwrap();
-    let automated_again = Action::SwitchAutomation { is_on: true };
-    building_slowly.apply(automated_again).unwrap();
+    limit_power(&mut building_slowly, Service::Construction, 60).unwrap();
+    for action in [
+        Action::SwitchAutomation { is_on: true },
+        // Ahead of fabrication.
+        Action::StaffEarlier {
+            service: Service::Construction,
+        },
+    ] {
+        building_slowly.apply(action).unwrap();
+    }
     let building_slowly = with_materials(&building_slowly, 0.0);
     let mut built = building_slowly.clone();
     built.advance(8 * HOUR);
