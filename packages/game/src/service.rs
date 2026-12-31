@@ -272,7 +272,7 @@ impl Station {
         })
     }
 
-    fn operation(&self, running: RunningService) -> Operation {
+    pub(crate) fn operation(&self, running: RunningService) -> Operation {
         let needs_met = self.needs_met(running);
         Operation {
             level: running.level,

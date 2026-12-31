@@ -6,8 +6,8 @@
 use std::time::Duration;
 
 use game::{
-    Action, Operation, Part, PowerLimit, ReactorCooling, Refusal, Service, ServiceCondition,
-    StageCondition, StageView, Station, UpgradeView,
+    Action, ConstructionView, Operation, Part, PowerLimit, ReactorCooling, Refusal, Service,
+    ServiceCondition, StageView, Station, UpgradeView,
 };
 
 /// Those that keep the station itself going.
@@ -296,15 +296,20 @@ pub const LARGE_BEFORE_CONSTRUCTION: &str = include_str!("../saves/before_constr
 
 /// The stage that is under way or comes next.
 pub fn current_stage(station: &Station) -> StageView {
-    let construction = station.view().construction.expect("it is offered");
-    construction.current().expect("a stage is left").clone()
+    match construction(station) {
+        Some(
+            ConstructionView::ReadyForStage { stage, .. }
+            | ConstructionView::Building { stage, .. },
+        ) => stage,
+        other => panic!("{other:?} has no stage to build"),
+    }
 }
 
 /// How far the stage under way has come, from 0 to 1.
 pub fn stage_progress(station: &Station) -> f64 {
-    match current_stage(station).condition {
-        StageCondition::UnderWay { progress, .. } => progress,
-        other => panic!("{other:?} is not under way"),
+    match construction(station) {
+        Some(ConstructionView::Building { progress, .. }) => progress,
+        other => panic!("{other:?} is not building"),
     }
 }
 
@@ -350,18 +355,16 @@ pub fn building() -> Station {
     station
 }
 
-/// How construction stands, or `None` before it is offered.
-pub fn condition(station: &Station) -> Option<ServiceCondition> {
-    let view = station.view();
-    view.service(Service::Construction)
-        .map(|service| service.condition.clone())
+/// Where construction stands, or `None` before it is offered.
+pub fn construction(station: &Station) -> Option<ConstructionView> {
+    station.view().construction
 }
 
 /// How long the stage under way takes from now.
 pub fn time_left(station: &Station) -> Option<Duration> {
-    match current_stage(station).condition {
-        StageCondition::UnderWay { time_left, .. } => time_left,
-        other => panic!("{other:?} is not under way"),
+    match construction(station) {
+        Some(ConstructionView::Building { time_left, .. }) => time_left,
+        other => panic!("{other:?} is not building"),
     }
 }
 
@@ -379,7 +382,10 @@ pub fn with_stage_finished() -> Station {
 
 /// Waits until the stage under way is finished, which it must have the crew and power for.
 pub fn finish_stage(station: &mut Station) {
-    while matches!(condition(station), Some(ServiceCondition::Online(_))) {
+    while matches!(
+        construction(station),
+        Some(ConstructionView::Building { .. })
+    ) {
         let left = time_left(station).expect("the work has stopped");
         station.advance(left.max(Duration::from_secs(1)));
     }
@@ -396,7 +402,7 @@ pub fn start_next_stage(station: &Station) -> Station {
 /// Every stage has been finished, and nothing has happened since.
 pub fn with_every_stage_finished() -> Station {
     let mut station = with_stage_finished();
-    while station.view().construction.unwrap().current().is_some() {
+    while construction(&station) != Some(ConstructionView::ReadyToLaunch) {
         station = start_next_stage(&station);
         station.take_events();
         finish_stage(&mut station);

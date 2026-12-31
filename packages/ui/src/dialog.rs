@@ -9,13 +9,13 @@
 use std::{collections::BTreeMap, rc::Rc};
 
 use dioxus::prelude::*;
-use game::{Absence, AutomationView, Launch, View};
+use game::{Absence, AutomationView, ConstructionView, Launch, View};
 
 use crate::absence::AbsenceDialog;
 use crate::automation::AutomationDialog;
 use crate::focus::{focus, Mounted};
 use crate::game_state::GameState;
-use crate::launch::{launch_record, ClosingScreen};
+use crate::launch::ClosingScreen;
 
 const DIALOG_CSS: Asset = asset!("/assets/styling/dialog.css");
 const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
@@ -32,7 +32,12 @@ impl Openable {
     fn content(self, view: &View) -> Option<Shown> {
         match self {
             Openable::Automation => view.automation.clone().map(Shown::Automation),
-            Openable::ClosingScreen => launch_record(view).cloned().map(Shown::ClosingScreen),
+            Openable::ClosingScreen => match &view.construction {
+                Some(ConstructionView::Launched(launch)) => {
+                    Some(Shown::ClosingScreen(launch.clone()))
+                }
+                _ => None,
+            },
         }
     }
 }

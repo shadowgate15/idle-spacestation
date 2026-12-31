@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use game::Service;
 
 use crate::appearance::use_appearance_provider;
+use crate::construction_block::ConstructionBlock;
 use crate::dialog::{use_dialogs_provider, ShownDialog};
 #[cfg(debug_assertions)]
 use crate::fast_forward::FastForward;
@@ -60,7 +61,7 @@ pub fn GameScreen() -> Element {
             ServiceBlock { service: Service::Fabrication }
             Shape {}
             ServiceBlock { service: Service::LifeSupport }
-            ServiceBlock { service: Service::Construction }
+            ConstructionBlock {}
             {development_tools}
             Strip {}
             KeyFigures {}

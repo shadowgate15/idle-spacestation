@@ -5,8 +5,8 @@
 use std::{collections::HashMap, time::Duration};
 
 use game::{
-    Action, Operation, Part, PowerLimit, ReactorCooling, ResourceAmount, Service, ServiceCondition,
-    Stage, StageCondition, StageView, Station, UpgradeView, View,
+    Action, ConstructionView, Operation, Part, PowerLimit, ReactorCooling, ResourceAmount, Service,
+    ServiceCondition, Stage, Station, UpgradeView, View,
 };
 
 /// In the order a player deals with them: room first, then power, then Materials.
@@ -379,45 +379,41 @@ fn is_stage_running_fully(station: &Station) -> bool {
     operation(station, Service::Construction).is_none_or(|operation| operation.efficiency >= 1.0)
 }
 
-fn current_stage(station: &Station) -> Option<StageView> {
-    station.view().construction?.current().cloned()
-}
-
 pub(crate) fn stage_under_way(station: &Station) -> Option<Stage> {
-    let current = current_stage(station)?;
-    matches!(current.condition, StageCondition::UnderWay { .. }).then_some(current.stage)
+    match station.view().construction? {
+        ConstructionView::Building { stage, .. } => Some(stage.stage),
+        _ => None,
+    }
 }
 
 /// How long the stage under way takes from now, or `None` when there is none or its work has
 /// stopped.
 pub(crate) fn stage_time_left(station: &Station) -> Option<Duration> {
-    match current_stage(station)?.condition {
-        StageCondition::UnderWay { time_left, .. } => time_left,
+    match station.view().construction? {
+        ConstructionView::Building { time_left, .. } => time_left,
         _ => None,
     }
 }
 
 /// Whether construction waits for the player to start a stage, even one they can't afford yet.
 pub(crate) fn is_stage_next(station: &Station) -> bool {
-    let view = station.view();
-    let construction = view.service(Service::Construction);
-    let is_waiting = construction.is_some_and(|one| one.condition == ServiceCondition::Waiting);
-    is_waiting && current_stage(station).is_some()
+    matches!(
+        station.view().construction,
+        Some(ConstructionView::ReadyForStage { .. })
+    )
 }
 
 /// What the stages that haven't been paid for cost together.
 pub(crate) fn cost_of_stages_left(station: &Station) -> f64 {
-    let construction = station.view().construction;
-    let stages = construction.map_or(Vec::new(), |construction| construction.stages);
-    stages
+    let paid_for = match station.view().construction {
+        None | Some(ConstructionView::ReadyToLaunch | ConstructionView::Launched(_)) => return 0.0,
+        Some(ConstructionView::Offered) => 0,
+        Some(ConstructionView::ReadyForStage { stage, .. }) => stage.number - 1,
+        Some(ConstructionView::Building { stage, .. }) => stage.number,
+    };
+    Stage::ALL[paid_for..]
         .iter()
-        .filter(|stage| {
-            matches!(
-                stage.condition,
-                StageCondition::Next { .. } | StageCondition::Later
-            )
-        })
-        .map(|stage| price(&stage.cost))
+        .map(|stage| price(&stage.view().cost))
         .sum()
 }
 

@@ -3,7 +3,10 @@
 
 use std::time::Duration;
 
-use game::{another_name, Action, AutomationView, Part, PowerLimit, Service, Stage, Station};
+use game::{
+    another_name, Action, AutomationView, ConstructionView, Part, PowerLimit, Service, Stage,
+    Station,
+};
 
 use crate::prospects::{
     best_order, cost_of_stages_left, crew_needed, is_affordable, is_stage_next, levels,
@@ -154,9 +157,7 @@ fn is_automated(station: &Station) -> bool {
 /// Launches the new station if it is ready, under the name that the screen suggests.
 fn launch(station: &mut Station) -> bool {
     let view = station.view();
-    let is_ready = view
-        .construction
-        .is_some_and(|one| one.is_ready_to_launch());
+    let is_ready = view.construction == Some(ConstructionView::ReadyToLaunch);
     let name = another_name(0, &view.name);
     is_ready && station.apply(Action::Launch { name }).is_ok()
 }

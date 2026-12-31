@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use game::{AutomationView, Part, Service, ServiceCondition, Stage, StageCondition, Station};
+use game::{AutomationView, ConstructionView, Part, Service, Stage, Station};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -69,21 +69,22 @@ impl Milestone {
                 Some(AutomationView::Bought { .. })
             ),
             Self::FiftyCrew => station.view().crew.headcount >= 50,
-            Self::Construction => {
-                let view = station.view();
-                view.service(Service::Construction)
-                    .is_some_and(|view| view.condition != ServiceCondition::Offered)
-            }
-            Self::Finished(stage) => station.view().construction.is_some_and(|construction| {
-                construction
-                    .stages
-                    .iter()
-                    .any(|one| one.stage == stage && one.condition == StageCondition::Finished)
-            }),
-            Self::Launch => {
-                let construction = station.view().construction;
-                construction.is_some_and(|construction| construction.launch.is_some())
-            }
+            Self::Construction => !matches!(
+                station.view().construction,
+                None | Some(ConstructionView::Offered)
+            ),
+            Self::Finished(stage) => match station.view().construction {
+                None | Some(ConstructionView::Offered) => false,
+                Some(
+                    ConstructionView::ReadyForStage { stage: current, .. }
+                    | ConstructionView::Building { stage: current, .. },
+                ) => stage < current.stage,
+                Some(ConstructionView::ReadyToLaunch | ConstructionView::Launched(_)) => true,
+            },
+            Self::Launch => matches!(
+                station.view().construction,
+                Some(ConstructionView::Launched(_))
+            ),
         }
     }
 }

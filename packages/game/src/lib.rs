@@ -35,7 +35,7 @@ pub use absence::Absence;
 pub use action::{Action, Refusal};
 pub use automation::AutomationView;
 pub use balance::BalanceView;
-pub use construction::{ConstructionView, Stage, StageCondition, StageView};
+pub use construction::{ConstructionView, Stage, StageView};
 pub use cooling::ReactorCooling;
 pub use crew::CrewView;
 pub use efficiency::{Cause, Status};
