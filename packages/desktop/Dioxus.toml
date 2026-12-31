@@ -1,0 +1,24 @@
+[application]
+name = "Idle Spacestation"
+# From where `dx` runs, which is the repo root.
+macos_info_plist = "packages/desktop/Info.plist"
+
+[bundle]
+identifier = "com.example.IdleSpacestation"
+# Windows shows this as the app's name.
+short_description = "Idle Spacestation"
+icon = [
+    "../app-icon/exports/macos/icon.icns",
+    "../app-icon/exports/windows/icon.ico",
+    "../app-icon/exports/linux/32.png",
+    "../app-icon/exports/linux/128.png",
+    "../app-icon/exports/linux/256.png",
+    "../app-icon/exports/linux/512.png",
+]
+
+[bundle.macos]
+bundle_name = "Idle Spacestation"
+
+[bundle.deb]
+# From where `dx` runs, which is the repo root.
+desktop_template = "packages/desktop/idle-spacestation.desktop.hbs"

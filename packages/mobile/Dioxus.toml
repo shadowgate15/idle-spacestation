@@ -1,0 +1,8 @@
+[application]
+# From where `dx` runs, which is the repo root. Android's name is in `packages/app-icon`.
+ios_info_plist = "packages/mobile/Info.plist"
+
+[bundle]
+# Phones keep the player's station by this. Under another identifier the app is a different one,
+# installed beside this one and with no station.
+identifier = "com.example.Mobile"
