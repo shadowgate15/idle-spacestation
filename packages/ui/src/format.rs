@@ -103,6 +103,12 @@ pub fn time_away(time: Duration) -> String {
     }
 }
 
+/// A long time still to wait, rounded up to whole minutes so it never reads as nothing.
+pub fn time_left(time: Duration) -> String {
+    let minutes = time.as_nanos().div_ceil(60_000_000_000).max(1);
+    time_away(Duration::from_secs(minutes as u64 * 60))
+}
+
 /// A fraction as a percentage. Only a complete fraction reads as 100%.
 pub fn percent(fraction: f64) -> String {
     let rounded = (fraction * 100.0).round();
@@ -112,6 +118,12 @@ pub fn percent(fraction: f64) -> String {
         rounded
     };
     format!("{shown:.0}%")
+}
+
+/// How much of a task is done, as a percentage rounded down so that it never looks nearer to the end
+/// than it is.
+pub fn percent_done(fraction: f64) -> String {
+    format!("{:.0}%", (fraction * 100.0).floor())
 }
 
 fn whole(value: f64, round: fn(f64) -> f64) -> String {

@@ -130,8 +130,13 @@ fn time_passing_uneventfully_adds_nothing() {
 
 /// This many crew are aboard, with power to spare and room for more of them.
 fn with_room_for_arrivals(headcount: u64) -> Station {
+    with_life_support_upgraded(25, headcount)
+}
+
+/// The same, with the room that this many life support upgrades make.
+fn with_life_support_upgraded(upgrades: u64, headcount: u64) -> Station {
     let mut station = with_materials(&with_life_support_online(), 1e12);
-    for _ in 0..25 {
+    for _ in 0..upgrades {
         upgrade(&mut station, Part::Service(LIFE_SUPPORT)).unwrap();
     }
     while station.view().power.shortfall > 0.0 {
@@ -393,4 +398,64 @@ fn a_milestone_is_not_marked_again_after_resuming() {
 
     assert_eq!(count(&resumed, "First full balance"), 1);
     assert!(!newest(&resumed).contains("First full balance"));
+}
+
+const FIRST_HINT: &str = "the size of another station";
+const SECOND_HINT: &str = "launch another station";
+
+/// How many times each hint about launching is in the log.
+fn hints(station: &Station) -> [usize; 2] {
+    [FIRST_HINT, SECOND_HINT].map(|hint| count(station, hint))
+}
+
+#[test]
+fn each_hint_about_launching_is_logged_once_as_the_crew_grows() {
+    let mut station = with_room_for_arrivals(20);
+    assert_eq!(hints(&station), [0, 0]);
+
+    await_arrival(&mut station);
+    assert_eq!(hints(&station), [1, 0]);
+
+    // The second needs a larger crew than the first, but comes well before construction does.
+    while hints(&station) == [1, 0] {
+        make_more_room(&mut station);
+        await_arrival(&mut station);
+        assert_eq!(station.view().construction, None);
+    }
+    assert_eq!(hints(&station), [1, 1]);
+
+    // Neither is said again, so later lines stay above them.
+    let mut station = Station::load(&station.save()).unwrap();
+    make_more_room(&mut station);
+    await_arrival(&mut station);
+    assert_eq!(hints(&station), [1, 1]);
+    assert!(newest(&station).starts_with(&aboard(&station)));
+}
+
+#[test]
+fn a_group_large_enough_for_the_last_hint_and_construction_brings_the_hint_first() {
+    let mut station = with_life_support_upgraded(50, 60);
+    assert_eq!(hints(&station)[1], 0);
+    assert_eq!(station.view().construction, None);
+
+    let lines = added(&mut station, await_arrival);
+
+    let place = |words| lines.iter().position(|line| line.contains(words));
+    let (offer, hint) = (place("found Construction"), place(SECOND_HINT));
+    assert!(offer.is_some() && hint.is_some(), "{lines:?}");
+    // The newest line comes first.
+    assert!(offer < hint, "{lines:?}");
+}
+
+#[test]
+fn a_saved_station_past_both_hints_gets_only_the_later_one() {
+    let mut station = with_headcount(&with_fabrication_online(), 150);
+    assert_eq!(hints(&station), [0, 1]);
+
+    station.advance(A_WHILE);
+    assert_eq!(hints(&station), [0, 1]);
+
+    let mut resumed = Station::load(&station.save()).unwrap();
+    resumed.advance(A_WHILE);
+    assert_eq!(hints(&resumed), [0, 1]);
 }

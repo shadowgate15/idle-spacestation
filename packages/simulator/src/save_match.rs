@@ -9,7 +9,7 @@ use crate::{
     measures::part_name,
     player::{Eager, Planner, Player},
     prospects::{levels, Levels, Prospects, PARTS},
-    report::STAGES,
+    report::PERIODS,
     table::duration,
 };
 
@@ -60,11 +60,11 @@ pub fn match_save(text: &str) -> Result<String, LoadError> {
     Ok(table)
 }
 
-/// A game that lasts until this many upgrades have been bought, or for the longest stage.
+/// A game that lasts until this many upgrades have been bought, or for the longest period.
 fn looks_until(new_player: NewPlayer, bought: u64) -> Vec<Look> {
     let mut looks = Vec::new();
     // Most playtests are short, so a long game is only played when a shorter one wasn't enough.
-    for (_, length) in STAGES {
+    for (_, length) in PERIODS {
         looks = play(
             &mut Station::new("Long Patience"),
             &mut *new_player(),

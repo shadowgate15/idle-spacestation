@@ -7,8 +7,8 @@ use std::time::Duration;
 use game::{Cause, Gain, Part, Service, Station, View};
 
 use common::{
-    assign, bring_online, limit_power, new_station, operation, remove, settle, staff, upgrade,
-    with_cooling_online, with_headcount, with_life_support_online, with_materials,
+    assign, bring_online, limit_power, new_station, next_upgrade, operation, remove, settle, staff,
+    upgrade, with_cooling_online, with_headcount, with_life_support_online, with_materials,
 };
 
 const COOLING: Service = Service::Cooling;
@@ -234,7 +234,9 @@ fn life_supports_own_crew_are_not_slowed_by_a_lack_of_room() {
 fn staffing_life_support_lifts_the_station_out_of_a_deep_shortage() {
     // Far more crew than reserves support, so that cooling all but stops as well.
     let mut station = with_headcount(&with_materials(&with_too_little_room(), 1e9), 50);
-    while operation(&station, LIFE_SUPPORT).upgrade.missing.is_empty()
+    while next_upgrade(&station, Part::Service(LIFE_SUPPORT))
+        .missing
+        .is_empty()
         && operation(&station, LIFE_SUPPORT).level < 18
     {
         for part in [
@@ -278,7 +280,7 @@ fn a_life_support_upgrade_adds_the_room_and_needs_it_showed() {
     station = with_headcount(&station, 20);
     staff(&mut station, &[(LIFE_SUPPORT, 9), (COOLING, 9)]);
     settle(&mut station);
-    let shown = operation(&station, LIFE_SUPPORT).upgrade;
+    let shown = next_upgrade(&station, Part::Service(LIFE_SUPPORT));
     let Gain::LifeSupport { room } = shown.gain else {
         panic!("a life support upgrade should make more room");
     };

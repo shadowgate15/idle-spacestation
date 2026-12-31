@@ -14,7 +14,8 @@ pub struct Hum {
     voices: Voices,
 }
 
-/// How well each part is doing, from 0 to 1, or `None` when it is offline and so silent.
+/// How well each part is doing, from 0 to 1, or `None` when it is silent, because it is
+/// offline or has no work to do.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Voices {
@@ -24,19 +25,22 @@ struct Voices {
     fabrication: Option<f64>,
     cooling: Option<f64>,
     life_support: Option<f64>,
+    construction: Option<f64>,
 }
 
 impl Hum {
     pub fn of(view: &View) -> Self {
-        let online = |service| match &view.service(service)?.condition {
-            ServiceCondition::Offered => None,
+        let running = |service| match &view.service(service)?.condition {
+            ServiceCondition::Offered | ServiceCondition::Waiting | ServiceCondition::ShutDown => {
+                None
+            }
             ServiceCondition::Online(operation) => Some(operation),
         };
-        let efficiency = |service| Some(rounded(online(service)?.efficiency));
+        let efficiency = |service| Some(rounded(running(service)?.efficiency));
         let upgrades: f64 = view
             .services
             .iter()
-            .filter_map(|service| Some(online(service.service)?.level))
+            .filter_map(|service| Some(running(service.service)?.level))
             .chain([view.reactor.level])
             .map(|level| (level - 1) as f64)
             .sum();
@@ -48,6 +52,7 @@ impl Hum {
                 fabrication: efficiency(Service::Fabrication),
                 cooling: efficiency(Service::Cooling),
                 life_support: efficiency(Service::LifeSupport),
+                construction: efficiency(Service::Construction),
             },
         }
     }

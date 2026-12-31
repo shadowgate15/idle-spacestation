@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use dioxus::prelude::*;
 use game::{Action, AutomationView, ResourceAmount, Service, ServiceCondition};
 
@@ -10,8 +12,15 @@ use crate::game_state::use_game;
 const AUTOMATION_CSS: Asset = asset!("/assets/styling/automation.css");
 const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
 
-/// Where a service comes in the order, in words, counting from 0.
-const PLACES: [&str; 3] = ["first", "second", "last"];
+/// Where a service comes in an order of `count`, in words. `place` counts from 0.
+fn place_name(place: usize, count: usize) -> &'static str {
+    match place {
+        _ if place + 1 == count => "last",
+        0 => "first",
+        1 => "second",
+        _ => "third",
+    }
+}
 
 /// Whether the automation dialog is open. The button that opens it and the dialog are in
 /// different parts of the screen.
@@ -42,7 +51,7 @@ pub fn place_in_order(
         Some(AutomationView::Bought { is_on: true, order }) => order
             .iter()
             .position(|&placed| placed == service)
-            .map(|place| PLACES[place]),
+            .map(|place| place_name(place, order.len())),
         _ => None,
     }
 }
@@ -184,7 +193,7 @@ pub fn Automation() -> Element {
 fn Offer(
     cost: Vec<ResourceAmount>,
     missing: Vec<ResourceAmount>,
-    starting_order: [Service; 3],
+    starting_order: Vec<Service>,
     onmounted: EventHandler<Mounted>,
     onbought: EventHandler,
 ) -> Element {
@@ -234,9 +243,10 @@ struct Moves {
 
 /// The services in the order they are staffed, each with its crew and buttons to move it.
 #[component]
-fn Order(order: [Service; 3]) -> Element {
+fn Order(order: Vec<Service>) -> Element {
     let game = use_game();
-    let mut moves = use_signal(<[Moves; 3]>::default);
+    let mut moves = use_signal(BTreeMap::<usize, Moves>::new);
+    let count = order.len();
     let view = game.view();
 
     rsx! {
@@ -248,27 +258,31 @@ fn Order(order: [Service; 3]) -> Element {
                     span { class: "automation-place", "{place + 1}" }
                     span { class: "automation-service", "{service.name()}" }
                     if let Some(service_view) = view.service(service) {
-                        if let ServiceCondition::Online(operation) = &service_view.condition {
-                            Staffing {
-                                crew: operation.crew,
-                                crew_needed: service_view.crew_needed,
-                            }
+                        match &service_view.condition {
+                            ServiceCondition::Online(operation) => rsx! {
+                                Staffing { crew: operation.crew, crew_needed: service_view.crew_needed }
+                            },
+                            ServiceCondition::Waiting => rsx! {
+                                p { "Needs nobody now" }
+                            },
+                            // Neither has a place in the order.
+                            ServiceCondition::Offered | ServiceCondition::ShutDown => rsx! {},
                         }
                     }
                     div { class: "automation-moves",
                         MoveButton {
                             action: Action::StaffEarlier { service },
-                            label: "Move {service.name()} up, staffed {PLACES[place]} now",
+                            label: "Move {service.name()} up, staffed {place_name(place, count)} now",
                             icon: "M2 8 6 4l4 4",
-                            onmounted: move |element| moves.write()[place].up = element,
-                            onmoved: move |_| focus(moves.read()[place - 1].up.clone()),
+                            onmounted: move |element| moves.write().entry(place).or_default().up = element,
+                            onmoved: move |_| focus(moves.read()[&(place - 1)].up.clone()),
                         }
                         MoveButton {
                             action: Action::StaffLater { service },
-                            label: "Move {service.name()} down, staffed {PLACES[place]} now",
+                            label: "Move {service.name()} down, staffed {place_name(place, count)} now",
                             icon: "M2 4l4 4 4-4",
-                            onmounted: move |element| moves.write()[place].down = element,
-                            onmoved: move |_| focus(moves.read()[place + 1].down.clone()),
+                            onmounted: move |element| moves.write().entry(place).or_default().down = element,
+                            onmoved: move |_| focus(moves.read()[&(place + 1)].down.clone()),
                         }
                     }
                 }

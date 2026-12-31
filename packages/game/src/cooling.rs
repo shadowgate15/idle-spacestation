@@ -21,7 +21,7 @@ impl Station {
     }
 
     pub(crate) fn reactor_cooling(&self) -> ReactorCooling {
-        if self.online_service(Service::Cooling).is_none() {
+        if self.running_service(Service::Cooling).is_none() {
             ReactorCooling::Offline
         } else if self.reactor_target() < tuning::reactor_capacity(self.reactor.level) {
             ReactorCooling::HoldingBack

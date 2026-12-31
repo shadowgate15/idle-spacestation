@@ -5,16 +5,16 @@ use crate::{efficiency::Status, station::Station};
 /// What the player can know about the station's balance.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BalanceView {
-    /// The average efficiency of the online services, from 0 to 1.
+    /// The average efficiency of the online services with work to do, from 0 to 1.
     pub level: f64,
     pub status: Status,
 }
 
 impl Station {
-    /// It is `None` when nothing is online.
+    /// It is `None` when no service that is online has work to do.
     pub(crate) fn balance_view(&self) -> Option<BalanceView> {
         let efficiencies: Vec<f64> = self
-            .online_services()
+            .running_services()
             .map(|running| self.needs_met(running).efficiency())
             .collect();
         if efficiencies.is_empty() {

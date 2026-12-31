@@ -20,6 +20,8 @@ const LONGEST_GAP: Duration = Duration::from_secs(5);
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Cue {
+    Launch,
+    StageFinished,
     Milestone,
     ShortageStarted,
     ServiceOnline,
@@ -28,9 +30,12 @@ pub enum Cue {
 }
 
 impl Cue {
-    /// Crew arrive too often to have a sound, and an offer is there to be found on the screen.
+    /// Crew arrive too often to have a sound, an offer is there to be found on the screen, a hint
+    /// shouldn't interrupt, and a stage that starts is heard in the hum.
     fn of(event: Event) -> Option<Self> {
         match event {
+            Event::Launched => Some(Self::Launch),
+            Event::StageFinished(_) => Some(Self::StageFinished),
             Event::FirstFullBalance | Event::CrewMilestone | Event::AutomationBought => {
                 Some(Self::Milestone)
             }
@@ -42,7 +47,10 @@ impl Cue {
             | Event::FoundCrew
             | Event::Offered(_)
             | Event::Arrived
-            | Event::AutomationOffered => None,
+            | Event::FirstLaunchHint
+            | Event::SecondLaunchHint
+            | Event::AutomationOffered
+            | Event::StageStarted(_) => None,
         }
     }
 }

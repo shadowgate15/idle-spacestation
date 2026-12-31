@@ -32,16 +32,19 @@ fn tables(report: &Report, other: &Report, cell: impl Fn(String, String) -> Stri
     let other_player = |name: &str| other.players.iter().find(|player| player.name == name);
     for player in &report.players {
         line(format!("### {}\n", player.name));
-        line(heading(player.stages.iter().map(|stage| &*stage.name)));
-        for (index, measure) in player.stages[0].measures.iter().enumerate() {
-            let cells = player.stages.iter().map(|stage| {
+        line(heading(player.periods.iter().map(|period| &*period.name)));
+        for (index, measure) in player.periods[0].measures.iter().enumerate() {
+            let cells = player.periods.iter().map(|period| {
                 let value = other_player(&player.name).and_then(|player| {
-                    let stage = player.stages.iter().find(|one| one.name == stage.name)?;
-                    let found = stage.measures.iter().find(|one| one.name == measure.name)?;
+                    let period = player.periods.iter().find(|one| one.name == period.name)?;
+                    let found = period
+                        .measures
+                        .iter()
+                        .find(|one| one.name == measure.name)?;
                     Some(&found.value)
                 });
                 cell(
-                    show(&stage.measures[index].value),
+                    show(&period.measures[index].value),
                     show(value.unwrap_or(&Value::Nothing)),
                 )
             });

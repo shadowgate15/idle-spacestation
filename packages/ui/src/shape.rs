@@ -47,12 +47,13 @@ const CONTOURS: u32 = 4;
 const BADLY_SHORT_SYMBOL: &str = "\u{26A0}\u{FE0E}";
 
 /// The direction each service owns, which is that of its block. In degrees clockwise from the
-/// right. The lower right, at 45, is kept free for a fourth service.
+/// right.
 fn direction(service: Service) -> f64 {
     match service {
         Service::Cooling => -135.0,
         Service::Fabrication => 135.0,
         Service::LifeSupport => -45.0,
+        Service::Construction => 45.0,
     }
 }
 
@@ -242,7 +243,13 @@ impl Figure {
     fn of(view: &View) -> Self {
         let services = view.services.iter().map(|view| {
             let running = match &view.condition {
-                ServiceCondition::Offered => None,
+                ServiceCondition::Offered | ServiceCondition::ShutDown => None,
+                // It needs nothing, so nothing is missing.
+                ServiceCondition::Waiting => Some(Running {
+                    efficiency: 1.0,
+                    status: Status::Healthy,
+                    need: None,
+                }),
                 ServiceCondition::Online(operation) => Some(Running {
                     efficiency: operation.efficiency,
                     status: operation.status,

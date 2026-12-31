@@ -133,7 +133,7 @@ fn a_cooling_upgrade_adds_the_needs_it_showed() {
     let mut station = with_cooling_online();
     let part = Part::Service(COOLING);
     save_up_for(&mut station, part);
-    let added = operation(&station, COOLING).upgrade.added_needs;
+    let added = next_upgrade(&station, Part::Service(COOLING)).added_needs;
     let before = station.view().service(COOLING).unwrap().clone();
 
     upgrade(&mut station, part).unwrap();

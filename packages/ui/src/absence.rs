@@ -40,6 +40,13 @@ pub fn AbsenceDialog() -> Element {
                         "crew"
                     }
                 }
+                if let Some(stage) = absence.stage_finished {
+                    li {
+                        strong { "{stage.name()}" }
+                        // The station has parts of its own with these names.
+                        "stage finished"
+                    }
+                }
             }
             button {
                 class: "small-button",

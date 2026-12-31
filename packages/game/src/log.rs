@@ -10,7 +10,10 @@ use std::mem;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{service::Service, shortage::Shortage, station::Station, tuning, upgrade::Part};
+use crate::{
+    construction::Stage, service::Service, shortage::Shortage, station::Station, tuning,
+    upgrade::Part,
+};
 
 /// Something the station remarks on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -24,9 +27,14 @@ pub enum Event {
     ShortageCleared(Shortage),
     FirstFullBalance,
     CrewMilestone,
+    FirstLaunchHint,
+    SecondLaunchHint,
     Upgraded(Part),
     AutomationOffered,
     AutomationBought,
+    StageStarted(Stage),
+    StageFinished(Stage),
+    Launched,
 }
 
 /// Events in the order they last happened, each at most once.
@@ -80,15 +88,27 @@ impl Station {
     }
 
     pub(crate) fn notice_milestones(&mut self) {
-        let is_fully_balanced = Service::ALL.into_iter().all(|service| {
-            self.online_service(service)
+        let is_fully_balanced = Service::KEEPING_STATION_GOING.into_iter().all(|service| {
+            self.running_service(service)
                 .is_some_and(|running| self.needs_met(running).efficiency() >= 1.0)
         });
         if is_fully_balanced {
             self.log.record_once(Event::FirstFullBalance);
         }
+        self.hint_at_launching();
         if self.headcount >= tuning::CREW_MILESTONE {
             self.log.record_once(Event::CrewMilestone);
+        }
+    }
+
+    /// A station already large enough for the second hint never gives the first.
+    pub(crate) fn hint_at_launching(&mut self) {
+        if self.headcount >= tuning::SECOND_LAUNCH_HINT_CREW {
+            self.log.record_once(Event::SecondLaunchHint);
+        } else if self.headcount >= tuning::FIRST_LAUNCH_HINT_CREW
+            && !self.log.contains(Event::SecondLaunchHint)
+        {
+            self.log.record_once(Event::FirstLaunchHint);
         }
     }
 
@@ -106,6 +126,12 @@ impl Station {
                     "My crew has reached {}. I have started a complaints list. It is already full.",
                     tuning::CREW_MILESTONE
                 )
+            }
+            Event::FirstLaunchHint => {
+                "There is a space beside me the size of another station. I keep noticing it."
+            }
+            Event::SecondLaunchHint => {
+                "I could launch another station one day. The crew have begun suggesting names."
             }
             Event::Woke => {
                 "Power-up complete. I appear to be a space station. This explains the view."
@@ -127,13 +153,16 @@ impl Station {
             Event::AutomationBought => {
                 "I now place the crew myself. They have asked what I did before."
             }
+            Event::Launched => return self.launched(),
+            Event::StageStarted(stage) => stage_started(stage),
+            Event::StageFinished(stage) => stage_finished(stage),
         }
         .to_string()
     }
 
-    /// Only arrivals change the headcount, so this always describes the latest ones. Each wording
-    /// fits one or many. There are five because life support makes room for four at a time, and with
-    /// four the same one would come up every time.
+    /// Describes the latest arrivals. Since then the headcount can only have changed by a launch, and
+    /// those who left with it were still aboard. Each wording fits one or many. There are five because
+    /// life support makes room for four at a time, and with four the same one would come up every time.
     fn arrived(&self) -> String {
         let wordings = [
             "I have told the newest that the noise is normal. It is, now.",
@@ -142,8 +171,22 @@ impl Station {
             "I have given the newest the tour. It is mostly corridor.",
             "The newest asked about the view. I explained that I am mostly in the way of it.",
         ];
-        let wording = wordings[(self.headcount % wordings.len() as u64) as usize];
-        format!("{} aboard. {wording}", self.headcount)
+        let place = |event| self.log.events.iter().position(|&logged| logged == event);
+        let left_since = if place(Event::Launched) > place(Event::Arrived) {
+            tuning::CREW_LEAVING_AT_LAUNCH
+        } else {
+            0
+        };
+        let aboard = self.headcount + left_since;
+        let wording = wordings[(aboard % wordings.len() as u64) as usize];
+        format!("{aboard} aboard. {wording}")
+    }
+
+    fn launched(&self) -> String {
+        let launch = self.construction.launch.as_ref();
+        // A save can't say that it launched without a record, so there is always a name.
+        let name = launch.map_or("The new station", |launch| &launch.name);
+        format!("{name} has launched, and two of my crew with it. They asked to go. I asked twice.")
     }
 
     /// The wording alternates with the part's level, which only an upgrade changes.
@@ -166,6 +209,10 @@ impl Station {
                 "Life support has been upgraded. It can make room for more crew, and more opinions.",
                 "Life support has been upgraded. More air, and more crew needed to keep it moving.",
             ],
+            // It can't happen, but an edited save can say that it did.
+            Part::Service(Service::Construction) => {
+                ["Construction can't be upgraded. I must have imagined it."; 2]
+            }
         };
         wordings[(level % wordings.len() as u64) as usize]
     }
@@ -178,6 +225,9 @@ fn offered(service: Service) -> &'static str {
         Service::LifeSupport => {
             "I have found Life support. The crew have been very patient about it."
         }
+        Service::Construction => {
+            "I have found Construction. It says it could build another of me. I am trying not to take it personally."
+        }
     }
 }
 
@@ -189,6 +239,43 @@ fn brought_online(service: Service) -> &'static str {
         Service::Cooling => "Cooling is online. The reactor may now try harder.",
         Service::LifeSupport => {
             "Life support is online. The emergency reserves would like to know when it starts."
+        }
+        Service::Construction => {
+            "Construction is online. It has shown me a drawing of the new station. I was not consulted."
+        }
+    }
+}
+
+fn stage_started(stage: Stage) -> &'static str {
+    match stage {
+        Stage::Frame => {
+            "Work on the new station's frame has begun. So far it is a gap with good intentions."
+        }
+        Stage::Reactor => {
+            "Work on the new station's reactor has begun. Mine has offered advice. Nobody asked it."
+        }
+        Stage::LifeSupport => {
+            "Work on the new station's life support has begun. The crew are taking an interest in the air."
+        }
+        Stage::Fabrication => {
+            "Work on the new station's fabrication has begun. Mine is making its own replacement, and hasn't noticed."
+        }
+    }
+}
+
+fn stage_finished(stage: Stage) -> &'static str {
+    match stage {
+        Stage::Frame => {
+            "The new station's frame is finished. It has my outline, and none of my draughts."
+        }
+        Stage::Reactor => {
+            "The new station's reactor is finished. It started first time. I have not mentioned mine."
+        }
+        Stage::LifeSupport => {
+            "The new station's life support is finished. The air is fresher over there. I have been told twice."
+        }
+        Stage::Fabrication => {
+            "The new station's fabrication is finished, and so is the rest. The new station is ready. I am nearly."
         }
     }
 }

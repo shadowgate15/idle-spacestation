@@ -165,6 +165,65 @@
     }
 }
 
+/* Too short for every service under the heading, so the order goes beside it. */
+@media (max-height: 400px) {
+    /* Naming what is inside makes this win over `dialog.css`, whichever loads first. */
+    .dialog:has(.automation-order) {
+        display: grid;
+        grid-template: "head order" auto "lead order" 1fr "foot order" auto / minmax(0, 1fr) 290px;
+        column-gap: 20px;
+        width: min(620px, 100% - 24px);
+    }
+
+    .dialog:has(.automation-order) .automation-head {
+        grid-area: head;
+        flex-wrap: wrap;
+        gap: 0 16px;
+    }
+
+    .dialog:has(.automation-order) .automation-lead {
+        grid-area: lead;
+    }
+
+    .dialog:has(.automation-order) .automation-foot {
+        grid-area: foot;
+    }
+
+    .automation-order {
+        grid-area: order;
+        border-top: 0;
+    }
+
+    .automation-order li {
+        grid-template-columns: 26px minmax(0, 1fr) auto;
+        gap: 0 10px;
+    }
+
+    .automation-order li:last-child {
+        border-bottom: 0;
+    }
+
+    .automation-place,
+    .automation-moves {
+        grid-row: 1 / span 2;
+    }
+
+    .automation-moves {
+        grid-column: 3;
+    }
+
+    .automation-order p {
+        grid-area: 2 / 2;
+    }
+
+    .automation-starting-order {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 20px;
+        margin-bottom: 12px;
+    }
+}
+
 @media (pointer: coarse) {
     .automation-switch {
         min-height: 44px;

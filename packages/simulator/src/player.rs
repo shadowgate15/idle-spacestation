@@ -3,11 +3,12 @@
 
 use std::time::Duration;
 
-use game::{Action, AutomationView, Part, PowerLimit, Service, ServiceView, Station};
+use game::{another_name, Action, AutomationView, Part, PowerLimit, Service, Stage, Station};
 
 use crate::prospects::{
-    best_order, crew_needed, is_affordable, levels, next_upgrade, operation, price, Levels,
-    Prospects, PARTS, SERVICES,
+    best_order, cost_of_stages_left, crew_needed, is_affordable, is_stage_next, levels,
+    next_upgrade, operation, price, stage_time_left, stage_under_way, with_stage_started, Levels,
+    Prospects, Purchase, PARTS, SERVICES,
 };
 
 /// How often a player who is watching looks at the screen and acts.
@@ -17,6 +18,15 @@ const FILL: u64 = u64::MAX;
 const LARGE_STEP: u64 = 10;
 /// The screen offers the large step only for services that need more crew than this.
 const LARGE_STEP_ABOVE: u64 = 10;
+
+/// Every service that a careless player may give crew and power to once there is a new station to
+/// build.
+const PLACES: [Service; 4] = [
+    Service::LifeSupport,
+    Service::Cooling,
+    Service::Fabrication,
+    Service::Construction,
+];
 
 /// How often the player used the crew and power controls.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -45,19 +55,22 @@ pub trait Player {
 /// Places crew well, moving as few as it takes.
 #[derive(Default)]
 struct Placement {
-    /// The levels and headcount that crew were last placed for.
-    placed_for: Option<(Levels, u64)>,
+    /// The levels, headcount and stage under way that crew were last placed for.
+    placed_for: Option<(Levels, u64, Option<Stage>)>,
 }
 
 impl Placement {
-    /// Buys automation, or else the first affordable upgrade that is `wanted`, and staffs it. A
-    /// person needs a look for each purchase, so it makes only one.
+    /// Launches the new station, or buys automation, or else buys the first affordable purchase that
+    /// is `wanted` and staffs it. A person needs a look for each, so it does only one.
     fn tend_and_buy(
         &mut self,
         station: &mut Station,
-        wanted: impl FnOnce(&Station) -> Vec<Part>,
+        wanted: impl FnOnce(&Station) -> Vec<Purchase>,
     ) -> Presses {
         let mut presses = self.tend(station);
+        if launch(station) {
+            return presses;
+        }
         if is_automation_worthwhile(station) {
             station
                 .apply(Action::BuyAutomation)
@@ -66,11 +79,9 @@ impl Placement {
         }
         let affordable = wanted(station)
             .into_iter()
-            .find(|&part| is_affordable(station, part));
-        if let Some(part) = affordable {
-            station
-                .apply(Action::Upgrade { part })
-                .expect("it is affordable");
+            .find(|&purchase| is_affordable(station, purchase));
+        if let Some(purchase) = affordable {
+            station.apply(purchase.action()).expect("it is affordable");
             let more = self.tend(station);
             presses.crew += more.crew;
             presses.power += more.power;
@@ -79,7 +90,7 @@ impl Placement {
     }
 
     fn tend(&mut self, station: &mut Station) -> Presses {
-        for service in SERVICES {
+        for service in SERVICES.into_iter().chain([Service::Construction]) {
             _ = station.apply(Action::BringOnline { service });
         }
         Presses {
@@ -94,7 +105,7 @@ impl Placement {
             return 0;
         }
         let headcount = station.view().crew.headcount;
-        let situation = Some((levels(station), headcount));
+        let situation = Some((levels(station), headcount, stage_under_way(station)));
         if self.placed_for == situation {
             return 0;
         }
@@ -103,6 +114,9 @@ impl Placement {
         } else {
             best_order(station)
         };
+        // A stage gets whoever the station can spare.
+        let [first, second, third] = order;
+        let order = [first, second, third, Service::Construction];
         let mut left = headcount;
         let wanted = order.map(|service| {
             let needed = crew_needed_at(station, service);
@@ -137,30 +151,47 @@ fn is_automated(station: &Station) -> bool {
     matches!(automation, Some(AutomationView::Bought { is_on: true, .. }))
 }
 
-/// While power is short, keeps services from drawing power that they have too few crew to use. Says
-/// how many limits it changed.
+/// Launches the new station if it is ready, under the name that the screen suggests.
+fn launch(station: &mut Station) -> bool {
+    let view = station.view();
+    let is_ready = view
+        .construction
+        .is_some_and(|one| one.is_ready_to_launch());
+    let name = another_name(0, &view.name);
+    is_ready && station.apply(Action::Launch { name }).is_ok()
+}
+
+/// While power is short, keeps services from drawing power that they have too few crew to use, and
+/// construction from drawing any that the others need. Says how many limits it changed.
 fn trim_power(station: &mut Station) -> u64 {
     let view = station.view();
-    let online = |service: &ServiceView| operation(station, service.service);
-    let needed: f64 = view
+    let running: Vec<_> = view
         .services
         .iter()
-        .filter(|&service| online(service).is_some())
-        .map(|service| service.power_needed)
+        .filter_map(|service| Some((service, operation(station, service.service)?)))
+        .collect();
+    let needed: f64 = running
+        .iter()
+        .map(|(service, _)| service.power_needed)
         .sum();
     let is_short = needed > view.power.generated;
+    let mut spare = view.power.generated;
     let mut changed = 0;
-    for service in &view.services {
-        let Some(now) = operation(station, service.service) else {
-            continue;
-        };
+    // Construction comes last.
+    for (service, now) in running {
         let limit = if is_short {
             let share = now.crew as f64 / service.crew_needed as f64;
-            let steps = (share * 100.0 / f64::from(PowerLimit::STEP_PERCENT)).ceil() as u8;
+            let mut steps = (share * 100.0 / f64::from(PowerLimit::STEP_PERCENT)).ceil() as u8;
+            if service.service == Service::Construction {
+                let share = (spare / service.power_needed).clamp(0.0, 1.0);
+                let spared = share * 100.0 / f64::from(PowerLimit::STEP_PERCENT);
+                steps = steps.min(spared.floor() as u8);
+            }
             PowerLimit::from_percent(steps * PowerLimit::STEP_PERCENT).expect("a whole step")
         } else {
             PowerLimit::FULL
         };
+        spare -= service.power_needed * limit.fraction();
         if now.power_limit != limit {
             let service = service.service;
             _ = station.apply(Action::LimitPower { service, limit });
@@ -210,7 +241,47 @@ fn assign_up_to(station: &mut Station, service: Service, target: u64, needed: u6
     presses
 }
 
-/// Plans ahead: saves for whatever pays for itself soonest, counting what has to grow with it.
+/// What a player who plans ahead would spend Materials on. Before there is anything to build it is
+/// whatever pays for itself soonest. From then on it is what the build needs next, except for
+/// upgrades that let them pay for the whole build no later. The screen shows what every stage costs.
+fn planned(station: &Station, prospects: &mut Prospects) -> Vec<Purchase> {
+    let outlook = prospects.outlook(station);
+    let upgrades = |parts: Vec<Part>| parts.into_iter().map(Purchase::Upgrade).collect();
+    let is_next = is_stage_next(station);
+    // A stage is of no use without what it needs, so they plan for both.
+    let building = if is_next {
+        with_stage_started(station)
+    } else {
+        station.clone()
+    };
+    let support = prospects.support(&building);
+    let support_cost = support.as_ref().map_or(0.0, |support| support.cost);
+    let stages_cost = cost_of_stages_left(station);
+    // What the build needs next, and how long until there is more to pay for.
+    let (needed, not_before) = if is_next {
+        (vec![Purchase::Stage], 0.0)
+    } else if let Some(support) = support {
+        (upgrades(support.parts), 0.0)
+    } else if stages_cost > 0.0 {
+        let left = stage_time_left(station).map_or(0.0, |left| left.as_secs_f64());
+        (Vec::new(), left)
+    } else {
+        return upgrades(outlook.best);
+    };
+    let materials = station.view().materials;
+    let extra = prospects.best_cost(&building, &outlook) - support_cost;
+    let missing = stages_cost + support_cost - materials.stock;
+    let without = (missing / materials.rate).max(not_before);
+    let with = (missing + extra) / (materials.rate + outlook.best_gain);
+    if with <= without {
+        upgrades(outlook.best)
+    } else {
+        needed
+    }
+}
+
+/// Plans ahead: saves for whatever pays for itself soonest, counting what has to grow with it, and
+/// builds the new station as soon as that allows.
 #[derive(Default)]
 pub struct Planner {
     placement: Placement,
@@ -219,11 +290,12 @@ pub struct Planner {
 impl Player for Planner {
     fn act(&mut self, station: &mut Station, prospects: &mut Prospects, _now: Duration) -> Presses {
         self.placement
-            .tend_and_buy(station, |station| prospects.outlook(station).best)
+            .tend_and_buy(station, |station| planned(station, prospects))
     }
 }
 
-/// Buys the first sensible upgrade they can afford, without saving for a better one.
+/// Buys the first sensible upgrade they can afford, without saving for a better one. The new
+/// station's stages are all they save for, and they do so as soon as one can be started.
 #[derive(Default)]
 pub struct Eager {
     placement: Placement,
@@ -231,8 +303,21 @@ pub struct Eager {
 
 impl Player for Eager {
     fn act(&mut self, station: &mut Station, prospects: &mut Prospects, _now: Duration) -> Presses {
-        self.placement
-            .tend_and_buy(station, |station| prospects.outlook(station).sensible)
+        self.placement.tend_and_buy(station, |station| {
+            if is_stage_next(station) {
+                return vec![Purchase::Stage];
+            }
+            // Whatever a stage under way still needs comes first.
+            let support = prospects
+                .support(station)
+                .map_or(Vec::new(), |one| one.parts);
+            let sensible = prospects.sensible_purchases(station);
+            support
+                .into_iter()
+                .map(Purchase::Upgrade)
+                .chain(sensible)
+                .collect()
+        })
     }
 }
 
@@ -299,7 +384,20 @@ impl Careless {
 
 impl Player for Careless {
     fn act(&mut self, station: &mut Station, _: &mut Prospects, _now: Duration) -> Presses {
-        let service = self.choices.one_of(&SERVICES);
+        // Until there is a new station to build, they play as if there would never be one.
+        let can_build = station.view().construction.is_some();
+        if can_build && self.choices.below(10) == 0 {
+            let service = Service::Construction;
+            _ = station.apply(Action::BringOnline { service });
+            _ = station.apply(Action::StartStage);
+            launch(station);
+            return Presses::default();
+        }
+        let service = if can_build {
+            self.choices.one_of(&PLACES)
+        } else {
+            self.choices.one_of(&SERVICES)
+        };
         let assigned = self.choices.one_of(&[1, FILL]);
         let removed = if crew_needed_at(station, service) > LARGE_STEP_ABOVE {
             self.choices.one_of(&[1, LARGE_STEP])

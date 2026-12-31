@@ -3,7 +3,7 @@
 The game screen shared by every platform. Keep its dependencies platform-neutral.
 
 - `src/screen.rs` places the regions: the headline, a block per service, the central shape and the bottom strip.
-- The screen has two layouts, chosen by the space there is and not by the device. The full one shows every region and needs 1180 by 688 pixels, or 800 in height with touch-sized controls. The compact one keeps the shape in view and shows the other regions one at a time. Below 560 pixels wide, `src/too_narrow.rs` asks for more width. Both layouts are the same elements arranged by the stylesheets' media queries. The compact one has the same condition everywhere. A few rules adjust it below 720 pixels wide, or adjust the full one for touch.
+- The screen has two layouts, chosen by the space there is and not by the device. The full one shows every region and needs 1180 by 688 pixels, or 800 in height with touch-sized controls. The compact one keeps the shape in view and shows the other regions one at a time. Below 560 pixels wide, `src/too_narrow.rs` asks for more width. Both layouts are the same elements arranged by the stylesheets' media queries. The compact one has the same condition everywhere. Below 764 pixels in height, or 820 with touch-sized controls, the full one closes up its service blocks so that no two overlap. A few rules adjust the compact one below 720 pixels wide, or adjust the full one for touch. At 400 pixels high or less, the automation dialog puts the order beside its heading, since every service doesn't fit below it.
 - The page covers a phone's whole screen, notch and all. Anything that reaches an edge keeps clear of it with the `--edge-` sizes in `theme.css`.
 - `src/panels.rs` holds which region a compact screen shows, the list the player picks it from, and the key figures under the shape.
 - Under `pointer: coarse`, everything that can be pressed is at least 44 pixels in both directions, apart from the development tools.
@@ -16,8 +16,10 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/sound/` is the station's hum and the short cues for events. Rust decides what should be heard, and `engine.js` generates it with Web Audio, so there are no sound files. Browsers stay silent until the player first presses something; the desktop app doesn't.
 - `src/automation.rs` is the dialog in which automation is bought and configured, and the button in the strip that opens it. The rest of the screen is `inert` while it is open.
 - `src/absence.rs` is the dialog that tells a returning player what the station did while the game was closed or the computer asleep.
-- `src/dialog.rs` is the box both dialogs share, which keeps the focus inside.
+- `src/launch.rs` is where the new station is named and launched, the closing screen that follows and what construction's block shows from then on, which can open the closing screen again.
+- `src/dialog.rs` is the box all three dialogs share, which keeps the focus inside.
 - `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
+- `src/stage.rs` is what construction's block shows in place of an upgrade: the button that starts a stage, the progress of the one under way, and where the focus goes when it finishes.
 - `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.
 - Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
 - `src/format.rs` writes quantities with their units.

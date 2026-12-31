@@ -1,4 +1,4 @@
-//! Every simulated player's games, measured over each stage of a station's growth.
+//! Every simulated player's games, measured over each period of a station's growth.
 
 use std::{thread, time::Duration};
 
@@ -15,10 +15,12 @@ use crate::{
 const MINUTE: Duration = Duration::from_secs(60);
 
 /// The parts of a game that are measured. Each starts when the station wakes.
-pub const STAGES: [(&str, Duration); 3] = [
+pub const PERIODS: [(&str, Duration); 4] = [
     ("First 10 min", MINUTE.saturating_mul(10)),
     ("First 4 h", MINUTE.saturating_mul(4 * 60)),
     ("First 3 days", MINUTE.saturating_mul(3 * 24 * 60)),
+    // Long enough for every attentive player to launch.
+    ("First 4 days", MINUTE.saturating_mul(4 * 24 * 60)),
 ];
 
 /// Enough for the worst of them to be worth reading.
@@ -36,29 +38,31 @@ pub struct PlayerReport {
     pub name: String,
     /// The seconds after waking at which each milestone was reached.
     pub milestones: Vec<(String, Option<u64>)>,
-    pub stages: Vec<StageReport>,
+    /// Simulators from before new stations had stages called these stages.
+    #[serde(alias = "stages")]
+    pub periods: Vec<PeriodReport>,
     /// The seconds at which Materials/s grew noticeably, and what it grew to, for drawing a chart.
     pub growth: Vec<(u64, f64)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct StageReport {
+pub struct PeriodReport {
     pub name: String,
     pub measures: Vec<Measure>,
 }
 
-/// Plays and measures every game, up to and including the given number of `STAGES`.
-pub fn measure(stages: usize) -> Report {
-    let stages = &STAGES[..stages];
+/// Plays and measures every game, up to and including the given number of `PERIODS`.
+pub fn measure(periods: usize) -> Report {
+    let periods = &PERIODS[..periods];
     let [planner, eager, check_in] = thread::scope(|scope| {
         [
-            scope.spawn(|| attentive("Planner", &mut Planner::default(), stages)),
-            scope.spawn(|| attentive("Eager", &mut Eager::default(), stages)),
-            scope.spawn(|| attentive("Check-in", &mut CheckIn::default(), stages)),
+            scope.spawn(|| attentive("Planner", &mut Planner::default(), periods)),
+            scope.spawn(|| attentive("Eager", &mut Eager::default(), periods)),
+            scope.spawn(|| attentive("Check-in", &mut CheckIn::default(), periods)),
         ]
         .map(|game| game.join().expect("the game can be played"))
     });
-    let careless = careless(stages);
+    let careless = careless(periods);
     let mut report = Report {
         players: vec![planner, eager, check_in, careless],
     };
@@ -70,8 +74,8 @@ fn new_station() -> Station {
     Station::new("Long Patience")
 }
 
-fn attentive(name: &str, player: &mut dyn Player, stages: &[(&str, Duration)]) -> PlayerReport {
-    let length = stages.last().map_or(Duration::ZERO, |stage| stage.1);
+fn attentive(name: &str, player: &mut dyn Player, periods: &[(&str, Duration)]) -> PlayerReport {
+    let length = periods.last().map_or(Duration::ZERO, |period| period.1);
     let looks = play(
         &mut new_station(),
         player,
@@ -89,9 +93,9 @@ fn attentive(name: &str, player: &mut dyn Player, stages: &[(&str, Duration)]) -
                 (milestone.name().to_owned(), at)
             })
             .collect(),
-        stages: stages
+        periods: periods
             .iter()
-            .map(|&(name, length)| StageReport {
+            .map(|&(name, length)| PeriodReport {
                 name: name.to_owned(),
                 measures: measures(within(&looks, length)),
             })
@@ -107,17 +111,17 @@ fn within(looks: &[Look], length: Duration) -> &[Look] {
     &looks[..looks.partition_point(|look| look.at < length)]
 }
 
-/// Many careless games. At the end of each stage a planner takes over from a copy of the station.
-fn careless(stages: &[(&str, Duration)]) -> PlayerReport {
+/// Many careless games. At the end of each period a planner takes over from a copy of the station.
+fn careless(periods: &[(&str, Duration)]) -> PlayerReport {
     let threads = thread::available_parallelism().map_or(1, |count| count.get() as u64);
-    // For each game, the Materials made and the time to recover at the end of each stage.
+    // For each game, the Materials made and the time to recover at the end of each period.
     let games: Vec<Vec<(f64, Option<Duration>)>> = thread::scope(|scope| {
         let started: Vec<_> = (0..threads)
             .map(|first| {
                 scope.spawn(move || {
                     (first..CARELESS_GAMES)
                         .step_by(threads as usize)
-                        .map(|seed| careless_game(seed, stages))
+                        .map(|seed| careless_game(seed, periods))
                         .collect::<Vec<_>>()
                 })
             })
@@ -127,12 +131,12 @@ fn careless(stages: &[(&str, Duration)]) -> PlayerReport {
             .flat_map(|games| games.join().expect("the games can be played"))
             .collect()
     });
-    let stages = stages.iter().enumerate().map(|(stage, &(name, _))| {
-        let mut made: Vec<f64> = games.iter().map(|game| game[stage].0).collect();
+    let periods = periods.iter().enumerate().map(|(period, &(name, _))| {
+        let mut made: Vec<f64> = games.iter().map(|game| game[period].0).collect();
         made.sort_by(f64::total_cmp);
         let mut recoveries: Vec<Duration> = games
             .iter()
-            .map(|game| game[stage].1.unwrap_or(Duration::MAX))
+            .map(|game| game[period].1.unwrap_or(Duration::MAX))
             .collect();
         recoveries.sort();
         let recovery = |length: Duration| {
@@ -146,7 +150,7 @@ fn careless(stages: &[(&str, Duration)]) -> PlayerReport {
             name: name.to_owned(),
             value,
         };
-        StageReport {
+        PeriodReport {
             name: name.to_owned(),
             measures: vec![
                 measure(
@@ -165,27 +169,29 @@ fn careless(stages: &[(&str, Duration)]) -> PlayerReport {
     PlayerReport {
         name: "Careless".to_owned(),
         milestones: Vec::new(),
-        stages: stages.collect(),
+        periods: periods.collect(),
         growth: Vec::new(),
     }
 }
 
-fn careless_game(seed: u64, stages: &[(&str, Duration)]) -> Vec<(f64, Option<Duration>)> {
+fn careless_game(seed: u64, periods: &[(&str, Duration)]) -> Vec<(f64, Option<Duration>)> {
     // Not shared between games, or the results would depend on how many run at once.
     let prospects = &mut Prospects::default();
+    let mut station = new_station();
+    let mut player = Careless::new(seed);
+    let (mut played, mut made) = (Duration::ZERO, 0.0);
     let mut results = Vec::new();
-    for &(_, length) in stages {
-        // Playing again from the start gives the same game, only longer.
-        let mut station = new_station();
-        let looks = play(
-            &mut station,
-            &mut Careless::new(seed),
+    for &(_, length) in periods {
+        // They play the same way at any time, so the game can go on from the period before.
+        let looks = play(&mut station, &mut player, prospects, length - played, false);
+        played = length;
+        made += looks.last().map_or(0.0, |look| look.made);
+        let recovery = time_to_recover(
+            &mut station.clone(),
+            &mut Planner::default(),
             prospects,
-            length,
-            false,
+            PATIENCE,
         );
-        let made = looks.last().map_or(0.0, |look| look.made);
-        let recovery = time_to_recover(&mut station, &mut Planner::default(), prospects, PATIENCE);
         results.push((made, recovery));
     }
     results
@@ -193,8 +199,8 @@ fn careless_game(seed: u64, stages: &[(&str, Duration)]) -> Vec<(f64, Option<Dur
 
 /// Adds how each player's Materials compare with the planner's, which is what good play is worth.
 fn compare_with_planner(report: &mut Report) {
-    let made = |player: &PlayerReport, stage: usize| {
-        let measures = &player.stages[stage].measures;
+    let made = |player: &PlayerReport, period: usize| {
+        let measures = &player.periods[period].measures;
         let found = measures.iter().find(|one| one.name == MATERIALS_MADE);
         match found.map(|measure| &measure.value) {
             Some(&Value::Amount(made)) => made,
@@ -203,9 +209,9 @@ fn compare_with_planner(report: &mut Report) {
     };
     let planner = report.players[0].clone();
     for player in &mut report.players[1..] {
-        for stage in 0..player.stages.len() {
-            let share = made(player, stage) / made(&planner, stage);
-            player.stages[stage].measures.push(Measure {
+        for period in 0..player.periods.len() {
+            let share = made(player, period) / made(&planner, period);
+            player.periods[period].measures.push(Measure {
                 name: "Materials made, as a share of the planner's".to_owned(),
                 value: Value::Share(share),
             });

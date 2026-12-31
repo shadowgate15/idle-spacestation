@@ -20,38 +20,53 @@ impl Station {
     /// depend on how the time is divided between calls.
     pub fn advance(&mut self, elapsed: Duration) {
         self.pending_time += elapsed;
+        if let Some(run) = &mut self.run {
+            run.lasted = run.lasted.saturating_add(elapsed);
+        }
         while self.pending_time >= tuning::TIME_STEP {
-            if self.pending_time >= tuning::CUT_SHORT_FROM && self.only_makes_materials() {
-                self.make_materials_for_pending_steps();
-                break;
+            if self.pending_time >= tuning::CUT_SHORT_FROM {
+                let steps = self.pending_steps_alike();
+                if steps > 0 {
+                    self.run_alike(steps);
+                    continue;
+                }
             }
             self.pending_time -= tuning::TIME_STEP;
             self.step();
         }
     }
 
-    /// Whether time changes nothing but the stockpile, so that every step from here on is the same.
-    /// Nothing in a step may depend on how large the stockpile is, or this would be wrong.
-    fn only_makes_materials(&self) -> bool {
+    /// How many of the steps there is time for would each change nothing but the stockpile and the
+    /// progress of a stage, and those by the same amounts. Nothing in a step may depend on how large
+    /// the stockpile is or how far a stage has come, until it is finished, or this would be wrong.
+    fn pending_steps_alike(&self) -> u128 {
         let mut next = self.clone();
         next.step();
         next.materials = self.materials;
-        next == *self
+        next.run = self.run.clone();
+        next.construction.worked = self.construction.worked;
+        if next != *self {
+            return 0;
+        }
+        let pending = self.pending_time.as_nanos() / tuning::TIME_STEP.as_nanos();
+        self.steps_before_stage_finishes()
+            .map_or(pending, |steps| steps.min(pending))
     }
 
-    /// Runs all the steps there is time for at once. It gives what running each would, but for
-    /// rounding.
-    fn make_materials_for_pending_steps(&mut self) {
-        let step = tuning::TIME_STEP.as_nanos();
-        let pending = self.pending_time.as_nanos();
-        self.make_materials((pending / step) as f64);
-        self.pending_time = Duration::from_nanos((pending % step) as u64);
+    /// Runs this many steps at once. It gives what running each would, but for rounding the
+    /// Materials.
+    fn run_alike(&mut self, steps: u128) {
+        self.make_materials(steps as f64);
+        self.work_for_steps(steps);
+        let passed = tuning::TIME_STEP.as_nanos() * steps;
+        self.pending_time -= Duration::from_nanos_u128(passed);
     }
 
     /// Everything that happens in one `TIME_STEP`.
     fn step(&mut self) {
         self.move_reactor_output();
         self.make_materials(1.0);
+        self.work_on_stage();
         self.receive_crew();
         self.notice_shortages();
         self.notice_milestones();

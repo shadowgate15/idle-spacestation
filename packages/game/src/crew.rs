@@ -32,8 +32,11 @@ impl Station {
     pub(crate) fn assign_crew(&mut self, service: Service, count: u64) -> Result<(), Refusal> {
         self.check_placed_by_hand()?;
         let unassigned = self.unassigned_crew();
+        let needed = self
+            .running_service(service)
+            .map_or(0, RunningService::crew_needed);
         let online = self.online_service_mut(service)?;
-        let vacancies = tuning::crew_needed(service, online.level).saturating_sub(online.crew);
+        let vacancies = needed.saturating_sub(online.crew);
         if vacancies == 0 {
             return Err(Refusal::FullyStaffed);
         }
@@ -54,12 +57,29 @@ impl Station {
         Ok(())
     }
 
+    /// Has this many crew leave the station: the unassigned first, and then those at the services
+    /// staffed last.
+    pub(crate) fn lose_crew(&mut self, count: u64) {
+        let leaving = count.min(self.headcount);
+        let mut from_work = leaving.saturating_sub(self.unassigned_crew());
+        for service in self.staffing_order().into_iter().rev() {
+            if let Ok(online) = self.online_service_mut(service) {
+                let taken = online.crew.min(from_work);
+                online.crew -= taken;
+                from_work -= taken;
+            }
+        }
+        self.headcount -= leaving;
+    }
+
     /// How well the crew of one service work, from 0 to 1.
     pub(crate) fn crew_effectiveness_at(&self, service: Service) -> f64 {
         match service {
             // Otherwise a lack of room would keep life support from making more.
             Service::LifeSupport => 1.0,
-            Service::Fabrication | Service::Cooling => self.crew_effectiveness(),
+            Service::Fabrication | Service::Cooling | Service::Construction => {
+                self.crew_effectiveness()
+            }
         }
     }
 
@@ -98,6 +118,9 @@ impl Station {
             self.headcount += arriving;
             self.place_crew();
             self.log.record(Event::Arrived);
+            // As when loading, what the hint is about isn't offered before it.
+            self.hint_at_launching();
+            self.offer_construction();
             self.next_arrival_in = tuning::ARRIVAL_INTERVAL;
         }
     }
@@ -109,13 +132,13 @@ impl Station {
 
     /// The crew that all online services need to run fully.
     pub(crate) fn crew_needed(&self) -> u64 {
-        self.online_services()
+        self.running_services()
             .map(RunningService::crew_needed)
             .sum()
     }
 
     fn unassigned_crew(&self) -> u64 {
-        let assigned: u64 = self.online_services().map(|running| running.crew).sum();
+        let assigned: u64 = self.running_services().map(|running| running.crew).sum();
         self.headcount - assigned
     }
 

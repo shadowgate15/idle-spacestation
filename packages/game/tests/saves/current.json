@@ -12,6 +12,8 @@
       "Cooling": "Offered"
     },
     "automation": "NotOffered",
+    "construction": { "stages_finished": 0, "worked": null, "launch": null },
+    "run": { "lasted": { "secs": 754, "nanos": 540000000 }, "materials_made": 93.5 },
     "pending_time": { "secs": 0, "nanos": 40000000 },
     "shortages": { "Crew": { "is_noticed": true, "changed_for": { "secs": 1, "nanos": 0 } } },
     "log": ["Woke", { "BroughtOnline": "Fabrication" }, { "Offered": "Cooling" }]

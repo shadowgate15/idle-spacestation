@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     automation::{Automation, CrewPlacement},
+    construction::{Construction, Stage},
+    launch::{Launch, Run},
     log::{Event, Log},
     name,
     reactor::Reactor,
@@ -93,7 +95,7 @@ impl Station {
     }
 
     /// The station that `save` wrote as `text`. One from an earlier build may also be offered a
-    /// service, or automation, that it hadn't been yet.
+    /// service, or automation, that it hadn't been yet, and be given a hint about launching.
     pub fn load(text: &str) -> Result<Self, LoadError> {
         let header: Header = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
         if header.version != VERSION {
@@ -105,9 +107,15 @@ impl Station {
             return Err(LoadError::Unreadable);
         }
         station.next_arrival_in = station.next_arrival_in.min(tuning::ARRIVAL_INTERVAL);
-        // An earlier build may have saved it before making an offer that this one would have made.
+        // An earlier build may have saved it before giving a hint or making an offer that this one
+        // would have. The hint comes first so that what it hints at isn't offered before it.
+        station.hint_at_launching();
         station.offer_services();
         station.offer_automation();
+        // The order was saved before construction had a place in it.
+        if station.is_online(Service::Construction) {
+            station.add_to_order(Service::Construction);
+        }
         // The station can need its crew elsewhere if it was tuned differently then.
         station.place_crew();
         Ok(station)
@@ -128,6 +136,8 @@ impl Station {
             materials,
             services,
             automation,
+            construction,
+            run,
             pending_time,
             shortages,
             log,
@@ -137,33 +147,101 @@ impl Station {
             .values()
             .try_fold(0_u64, |total, state| total.checked_add(state.crew()));
 
+        // Nobody dies, and nobody leaves but those who go with the new station.
+        let fewest_crew = match construction.launch {
+            Some(_) => 0,
+            None => tuning::STARTING_CREW,
+        };
+
         name::accepted(name) == Ok(name)
             && reactor.is_possible()
-            // Nobody dies or leaves.
-            && (tuning::STARTING_CREW..=tuning::HIGHEST_COUNT).contains(headcount)
+            && (fewest_crew..=tuning::HIGHEST_COUNT).contains(headcount)
             && *next_arrival_in <= LONGEST_ARRIVAL_INTERVAL
             && crew_at_work.is_some_and(|at_work| at_work <= *headcount)
             && (0.0..=f64::MAX).contains(materials)
-            // Earlier builds offered the other two in another order, so either may be missing.
+            // Earlier builds offered the next two in another order, so either may be missing.
             && services.contains_key(&Service::Fabrication)
             && services.iter().all(|(&service, state)| state.is_possible(service))
+            && construction.is_possible(services.get(&Service::Construction))
+            && run.as_ref().is_none_or(Run::is_possible)
             && *pending_time < tuning::TIME_STEP
             && shortages.values().all(ShortageWatch::is_possible)
             && log.is_possible()
-            && automation.is_possible(log)
+            && log.contains(Event::Launched) == construction.launch.is_some()
+            && automation.is_possible(log, self.is_online(Service::Construction))
     }
 }
 
 impl Automation {
-    fn is_possible(&self, log: &Log) -> bool {
+    fn is_possible(&self, log: &Log, is_construction_online: bool) -> bool {
         match self {
             Self::NotOffered => true,
             Self::Offered => log.contains(Event::FirstFullBalance),
             Self::Bought(CrewPlacement { is_on: _, order }) => {
                 log.contains(Event::FirstFullBalance)
-                    && Service::ALL.iter().all(|service| order.contains(service))
+                    && Service::KEEPING_STATION_GOING
+                        .iter()
+                        .all(|service| order.contains(service))
+                    && (is_construction_online || !order.contains(&Service::Construction))
+                    && order.iter().collect::<BTreeSet<_>>().len() == order.len()
             }
         }
+    }
+}
+
+impl Construction {
+    /// `service` is how construction itself stands, which is shut down from the launch on. Its crew
+    /// are checked here, as only a stage under way needs any.
+    fn is_possible(&self, service: Option<&ServiceState>) -> bool {
+        let Self {
+            stages_finished,
+            worked,
+            launch,
+        } = self;
+        let online = match service {
+            None | Some(ServiceState::Offered) => return *self == Self::default(),
+            Some(ServiceState::ShutDown) => {
+                return *stages_finished == Stage::ALL.len()
+                    && worked.is_none()
+                    && launch.as_ref().is_some_and(Launch::is_possible)
+            }
+            Some(ServiceState::Online(online)) => online,
+        };
+        launch.is_none()
+            && *stages_finished <= Stage::ALL.len()
+            && match (worked, self.stage_under_way()) {
+                (Some(worked), Some(stage)) => {
+                    *worked < tuning::stage_duration(stage)
+                        && online.crew <= tuning::stage_crew(stage)
+                }
+                (None, _) => online.crew == 0,
+                // Work on a stage there isn't.
+                (Some(_), None) => false,
+            }
+    }
+}
+
+impl Launch {
+    fn is_possible(&self) -> bool {
+        let Self {
+            name,
+            lasted: _,
+            materials_made,
+            upgrades: _,
+            crew: _,
+        } = self;
+        name::accepted(name) == Ok(name)
+            && materials_made.is_none_or(|made| (0.0..=f64::MAX).contains(&made))
+    }
+}
+
+impl Run {
+    fn is_possible(&self) -> bool {
+        let Self {
+            lasted: _,
+            materials_made,
+        } = self;
+        (0.0..=f64::MAX).contains(materials_made)
     }
 }
 
@@ -211,18 +289,22 @@ impl ServiceState {
     fn is_possible(&self, service: Service) -> bool {
         match self {
             Self::Offered => true,
+            Self::ShutDown => service == Service::Construction,
             Self::Online(OnlineService {
                 level,
                 crew,
                 // Only a limit the player can choose can be read.
                 power_limit: _,
-            }) => is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level),
+            }) => match service {
+                Service::Construction => *level == tuning::STARTING_LEVEL,
+                _ => is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level),
+            },
         }
     }
 
     fn crew(&self) -> u64 {
         match self {
-            Self::Offered => 0,
+            Self::Offered | Self::ShutDown => 0,
             Self::Online(online) => online.crew,
         }
     }

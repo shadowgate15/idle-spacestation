@@ -12,8 +12,17 @@
     grid-area: upper-right;
 }
 
+.service-block.lower-right {
+    /* The longest name, which has to fit at its widest. */
+    --name-size: 40px;
+
+    grid-area: lower-right;
+    align-self: end;
+    padding-bottom: 14px;
+}
+
 .service-name {
-    font: 700 42px/1 var(--font-display);
+    font: 700 var(--name-size, 42px) / 1 var(--font-display);
     letter-spacing: -0.02em;
     white-space: nowrap;
     transition: font-stretch 1s ease-out;
@@ -98,5 +107,51 @@
     .service-needs {
         grid-template-columns: 188px minmax(0, 1fr);
         gap: 14px;
+    }
+}
+
+/* Below 764px, or 820px where the controls are sized for touch, the full layout is too short for two
+   blocks above each other, so they close up a little for each pixel that is missing. The headline
+   does the same below 763px. Naming the block makes these win over each part's own stylesheet,
+   whichever loads first. */
+@media (min-width: 1180px) and (min-height: 688px) and (max-height: 763px) and (pointer: fine),
+    (min-width: 1180px) and (min-height: 688px) and (max-height: 763px) and (pointer: none),
+    (min-width: 1180px) and (min-height: 800px) and (max-height: 819px) and (pointer: coarse) {
+    .service-block {
+        --missing: calc(764px - 100vh);
+    }
+
+    .service-block:is(.lower-left, .lower-right) {
+        padding-bottom: calc(14px - var(--missing) * 0.1);
+    }
+
+    .service-block .service-name {
+        font-size: calc(var(--name-size, 42px) - var(--missing) * 0.12);
+    }
+
+    .service-block .service-needs {
+        margin-block: calc(8px - var(--missing) * 0.05) calc(6px - var(--missing) * 0.03);
+    }
+
+    .service-block .crew-control-refusal {
+        margin-top: calc(5px - var(--missing) * 0.05);
+    }
+
+    .service-block .power-control-limit {
+        margin-bottom: calc(5px - var(--missing) * 0.05);
+    }
+
+    .service-block .action-button {
+        padding-block: calc(8px - var(--missing) * 0.04) calc(9px - var(--missing) * 0.04);
+    }
+
+    .service-block .stage-progress {
+        min-height: calc(70px - var(--missing) * 0.08);
+    }
+}
+
+@media (min-width: 1180px) and (min-height: 800px) and (max-height: 819px) and (pointer: coarse) {
+    .service-block {
+        --missing: calc(820px - 100vh);
     }
 }
