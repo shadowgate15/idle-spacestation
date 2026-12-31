@@ -12,6 +12,13 @@ fn main() {
         .with_title("Idle Spacestation")
         .with_inner_size(LogicalSize::new(1280.0, 800.0));
 
+    // Linux takes a window's icon from here. The other systems take it from the app itself.
+    #[cfg(target_os = "linux")]
+    let window = window.with_window_icon(
+        dioxus::desktop::icon_from_memory(include_bytes!("../../app-icon/exports/linux/256.png"))
+            .ok(),
+    );
+
     // This is the only event that comes with every way of closing the app: quitting from the menu
     // doesn't close the window first, and closing the window from code doesn't request it.
     let config = Config::new()

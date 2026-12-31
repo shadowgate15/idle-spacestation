@@ -36,3 +36,5 @@ objc2-ui-kit = { version = "0.3", default-features = false, features = [
 default = ["mobile"]
 mobile = ["dioxus/mobile"]
 
+[build-dependencies]
+app-icon = { workspace = true }

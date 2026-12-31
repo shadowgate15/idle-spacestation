@@ -1,3 +1,21 @@
+[bundle]
+# Phones keep the player's station by this. Under another identifier the app is a different one,
+# installed beside this one and with no station.
+identifier = "com.example.Mobile"
+
+# The icon's files, which the build script adds. The app's name is in `packages/app-icon` too.
+[ios.plist.CFBundleIcons.CFBundlePrimaryIcon]
+CFBundleIconFiles = ["AppIcon20x20", "AppIcon29x29", "AppIcon40x40", "AppIcon60x60"]
+
+[ios.plist."CFBundleIcons~ipad".CFBundlePrimaryIcon]
+CFBundleIconFiles = [
+    "AppIcon20x20",
+    "AppIcon29x29",
+    "AppIcon40x40",
+    "AppIcon76x76",
+    "AppIcon83.5x83.5",
+]
+
 # iOS requires a scene from apps built with the iOS 27 SDK or later. The class is in src/scene.rs.
 [ios.plist.UIApplicationSceneManifest]
 UIApplicationSupportsMultipleScenes = false
