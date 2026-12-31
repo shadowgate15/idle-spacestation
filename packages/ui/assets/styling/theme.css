@@ -27,6 +27,13 @@
     --backdrop: light-dark(rgb(28 26 80 / 0.42), rgb(0 0 0 / 0.66));
     --focus: light-dark(#0b0b14, #ffffff);
 
+    /* How much of each edge a phone or tablet takes for itself, such as for a notch or the bar that
+       is swiped up. `screen.rs` asks for the whole screen, so nothing else keeps controls clear. */
+    --edge-top: env(safe-area-inset-top, 0px);
+    --edge-right: env(safe-area-inset-right, 0px);
+    --edge-bottom: env(safe-area-inset-bottom, 0px);
+    --edge-left: env(safe-area-inset-left, 0px);
+
     --font-body: "Instrument Sans", system-ui, sans-serif;
     --font-display: "Anybody", system-ui, sans-serif;
 }

@@ -161,7 +161,8 @@
         align-content: start;
         gap: 10px 26px;
         width: auto;
-        padding: 12px max(16px, (100vw - 660px) / 2);
+        padding: max(12px, var(--edge-top)) max(16px, var(--edge-right), (100vw - 660px) / 2)
+            max(12px, var(--edge-bottom)) max(16px, var(--edge-left), (100vw - 660px) / 2);
         border: 0;
         border-radius: 0;
         overflow-y: auto;

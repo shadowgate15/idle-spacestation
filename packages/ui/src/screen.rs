@@ -22,6 +22,14 @@ const SCREEN_CSS: Asset = asset!("/assets/styling/screen.css");
 /// The whole folder is an asset so that the font licenses ship with the fonts.
 const FONTS: Asset = asset!("/assets/fonts");
 
+/// Lets the page reach every edge of a phone's screen. Only then do browsers say how much of each
+/// edge the phone takes for itself, which `theme.css` passes on. The page that `dx` generates has
+/// the tag already, and a second one isn't reliably combined with it.
+const USE_WHOLE_SCREEN: &str = r#"
+const viewport = document.querySelector("meta[name=viewport]");
+if (viewport) viewport.content += ", viewport-fit=cover";
+"#;
+
 /// The game's only screen. It places the regions; each region owns its contents and styles.
 ///
 /// The stylesheets choose between a full and a compact layout by the space there is. Both are made
@@ -34,6 +42,8 @@ pub fn GameScreen() -> Element {
     use_shown_panel_provider();
     let appearance = use_appearance_provider();
     let automation_dialog = use_automation_dialog_provider();
+
+    use_hook(|| document::eval(USE_WHOLE_SCREEN));
 
     let is_returning = use_memo(move || game.absence().is_some());
     let mut screen = use_signal(|| Mounted::None);

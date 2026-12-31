@@ -10,7 +10,8 @@
         / 372px minmax(0, 1fr) 372px;
     column-gap: 24px;
     height: 100vh;
-    padding: 22px 44px 12px;
+    padding: max(22px, var(--edge-top)) max(44px, var(--edge-right)) max(12px, var(--edge-bottom))
+        max(44px, var(--edge-left));
 }
 
 /* It has the focus only for a moment after a dialog closes, and nothing in it is chosen yet. */
@@ -36,7 +37,8 @@
         /* On a tablet held upright, the parts stay together in the middle. */
         max-height: 688px;
         margin-block: max(0px, (100dvh - 688px) / 2);
-        padding: 8px 12px 6px;
+        padding: max(8px, var(--edge-top)) max(12px, var(--edge-right)) max(6px, var(--edge-bottom))
+            max(12px, var(--edge-left));
         font-size: var(--compact-text);
     }
 }

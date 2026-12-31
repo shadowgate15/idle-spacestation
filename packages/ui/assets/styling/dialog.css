@@ -5,13 +5,14 @@
     inset: 0;
     display: grid;
     place-items: center;
+    padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
     overflow: auto;
     background: var(--backdrop);
 }
 
 .dialog {
     width: min(500px, 100% - 24px);
-    max-height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px - var(--edge-top) - var(--edge-bottom));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 24px 28px;
