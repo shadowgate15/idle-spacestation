@@ -163,6 +163,9 @@ pub(crate) const CONSTRUCTION_OFFERED_FROM: u64 = 150;
 pub(crate) fn stage_cost(stage: Stage) -> Vec<ResourceAmount> {
     let amount = match stage {
         Stage::Frame => 2e6,
+        Stage::Reactor => 4e6,
+        Stage::LifeSupport => 8e6,
+        Stage::Fabrication => 14e6,
     };
     vec![ResourceAmount {
         resource: Resource::Materials,
@@ -174,6 +177,9 @@ pub(crate) fn stage_cost(stage: Stage) -> Vec<ResourceAmount> {
 pub(crate) fn stage_crew(stage: Stage) -> u64 {
     match stage {
         Stage::Frame => 20,
+        Stage::Reactor => 35,
+        Stage::LifeSupport => 50,
+        Stage::Fabrication => 70,
     }
 }
 
@@ -181,6 +187,9 @@ pub(crate) fn stage_crew(stage: Stage) -> u64 {
 pub(crate) fn stage_power(stage: Stage) -> f64 {
     match stage {
         Stage::Frame => 60.0,
+        Stage::Reactor => 130.0,
+        Stage::LifeSupport => 220.0,
+        Stage::Fabrication => 330.0,
     }
 }
 
@@ -190,6 +199,9 @@ pub(crate) fn stage_duration(stage: Stage) -> Duration {
     const HOUR: Duration = Duration::from_secs(60 * 60);
     match stage {
         Stage::Frame => HOUR * 4,
+        Stage::Reactor => HOUR * 5,
+        Stage::LifeSupport => HOUR * 6,
+        Stage::Fabrication => HOUR * 8,
     }
 }
 

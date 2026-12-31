@@ -1,12 +1,12 @@
-//! The service that builds a new station, from its offer to the end of its first stage.
+//! The service that builds a new station, from its offer to the end of its last stage.
 
 mod common;
 
-use std::time::Duration;
+use std::{collections::BTreeSet, time::Duration};
 
 use game::{
     Action, AutomationView, Cause, Event, Part, Refusal, Service, ServiceCondition, Stage,
-    StageCondition, Station,
+    StageCondition, StageView, Station,
 };
 
 use common::{
@@ -49,8 +49,33 @@ fn done_in(station: &mut Station, time: Duration) -> f64 {
 fn with_stage_finished() -> Station {
     let mut station = building();
     station.take_events();
-    while matches!(condition(&station), Some(ServiceCondition::Online(_))) {
-        station.advance(MINUTE);
+    finish_stage(&mut station);
+    station
+}
+
+/// Waits until the stage under way is finished, which it must have the crew and power for.
+fn finish_stage(station: &mut Station) {
+    while matches!(condition(station), Some(ServiceCondition::Online(_))) {
+        let left = time_left(station).expect("the work has stopped");
+        station.advance(left.max(Duration::from_secs(1)));
+    }
+}
+
+/// Starts the next stage with as many crew as it can be given.
+fn start_next_stage(station: &Station) -> Station {
+    let mut station = with_materials(station, 1e12);
+    start_stage(&mut station).unwrap();
+    assign(&mut station, CONSTRUCTION, u64::MAX).unwrap();
+    station
+}
+
+/// Every stage has been finished, and nothing has happened since.
+fn with_every_stage_finished() -> Station {
+    let mut station = with_stage_finished();
+    while station.view().construction.unwrap().current().is_some() {
+        station = start_next_stage(&station);
+        station.take_events();
+        finish_stage(&mut station);
     }
     station
 }
@@ -313,19 +338,148 @@ fn a_power_limit_no_longer_counts_once_the_stage_is_finished() {
 }
 
 #[test]
+fn the_stages_come_in_order_and_each_needs_more_than_the_last() {
+    let stages = ready_to_build().view().construction.unwrap().stages;
+
+    assert_eq!(
+        stages.iter().map(|stage| stage.stage).collect::<Vec<_>>(),
+        [
+            Stage::Frame,
+            Stage::Reactor,
+            Stage::LifeSupport,
+            Stage::Fabrication
+        ]
+    );
+    for pair in stages.windows(2) {
+        let [earlier, later] = pair else {
+            unreachable!()
+        };
+        assert!(earlier.cost[0].amount < later.cost[0].amount);
+        assert!(earlier.crew_needed < later.crew_needed);
+        assert!(earlier.power_needed < later.power_needed);
+        assert!(earlier.duration < later.duration);
+    }
+}
+
+#[test]
+fn only_the_first_unfinished_stage_can_be_next_or_under_way() {
+    let mut station = ready_to_build();
+    for number in 1..=4 {
+        let stages = |station: &Station| station.view().construction.unwrap().stages;
+        let around = |stages: &[StageView]| {
+            stages[..number - 1]
+                .iter()
+                .all(|stage| stage.condition == StageCondition::Finished)
+                && stages[number..]
+                    .iter()
+                    .all(|stage| stage.condition == StageCondition::Later)
+        };
+        assert_eq!(current_stage(&station).number, number);
+        assert!(matches!(
+            stages(&station)[number - 1].condition,
+            StageCondition::Next { .. }
+        ));
+        assert!(around(&stages(&station)));
+
+        station = start_next_stage(&station);
+        assert_eq!(current_stage(&station).number, number);
+        assert!(matches!(
+            stages(&station)[number - 1].condition,
+            StageCondition::UnderWay { .. }
+        ));
+        assert!(around(&stages(&station)));
+
+        finish_stage(&mut station);
+    }
+}
+
+#[test]
+fn every_stage_is_logged_when_it_starts_and_when_it_finishes() {
+    let mut station = ready_to_build();
+    let mut lines = BTreeSet::new();
+    for stage in [
+        Stage::Frame,
+        Stage::Reactor,
+        Stage::LifeSupport,
+        Stage::Fabrication,
+    ] {
+        station = start_next_stage(&station);
+        let name = stage.name().to_lowercase();
+        let started = station.view().log[0].clone();
+        assert!(started.contains(&name), "{started}");
+        station.take_events();
+
+        finish_stage(&mut station);
+        assert!(station.take_events().contains(&Event::StageFinished(stage)));
+        // The crew it gives back can end a shortage at the same moment.
+        let finished = station
+            .view()
+            .log
+            .into_iter()
+            .find(|line| line.contains(&name) && line.contains("finished"));
+        assert!(lines.insert(started) && lines.insert(finished.unwrap()));
+    }
+    assert!(station
+        .view()
+        .log
+        .iter()
+        .any(|line| line.contains("The new station is ready")));
+}
+
+#[test]
+fn a_finished_stage_never_starts_the_next_however_long_the_player_is_away() {
+    let mut station = with_materials(&building(), 1e12);
+
+    let absence = station.advance_through_absence(30 * DAY).unwrap();
+
+    assert_eq!(absence.stage_finished, Some(Stage::Frame));
+    assert_eq!(condition(&station), Some(ServiceCondition::Waiting));
+    let next = current_stage(&station);
+    assert_eq!(next.stage, Stage::Reactor);
+    assert_eq!(next.condition, StageCondition::Next { missing: vec![] });
+    assert!(station.view().materials.stock >= 1e12);
+}
+
+#[test]
+fn a_later_stage_that_finishes_during_an_absence_is_reported_by_name() {
+    let mut station = start_next_stage(&with_stage_finished());
+
+    let absence = station.advance_through_absence(30 * DAY).unwrap();
+
+    assert_eq!(absence.stage_finished, Some(Stage::Reactor));
+}
+
+#[test]
+fn the_power_limit_is_kept_from_one_stage_to_the_next() {
+    let mut station = building();
+    limit_power(&mut station, CONSTRUCTION, 70).unwrap();
+    finish_stage(&mut station);
+
+    let station = start_next_stage(&Station::load(&station.save()).unwrap());
+
+    assert_eq!(operation(&station, CONSTRUCTION).power_limit.percent(), 70);
+}
+
+#[test]
 fn nothing_can_be_started_after_the_last_stage() {
-    let mut station = with_stage_finished();
+    let mut station = with_every_stage_finished();
     let before = station.view();
 
     assert_eq!(start_stage(&mut station), Err(Refusal::NoStageLeft));
 
     assert_eq!(station.view(), before);
     assert_eq!(before.construction.unwrap().current(), None);
+    assert_eq!(condition(&station), Some(ServiceCondition::Waiting));
 }
 
 #[test]
 fn construction_cannot_be_upgraded() {
-    for mut station in [ready_to_build(), building(), with_stage_finished()] {
+    for mut station in [
+        ready_to_build(),
+        building(),
+        with_stage_finished(),
+        with_every_stage_finished(),
+    ] {
         let before = station.view();
 
         assert_eq!(
@@ -456,6 +610,8 @@ fn construction_can_be_saved_and_resumed_in_every_state() {
         with_stage_started(),
         part_way,
         with_stage_finished(),
+        start_next_stage(&with_stage_finished()),
+        with_every_stage_finished(),
     ] {
         let mut resumed = Station::load(&left.save()).unwrap();
 
@@ -513,7 +669,16 @@ fn a_save_describing_an_impossible_build_is_reported_as_unreadable() {
         );
     }
 
-    let finished = with_stage_finished();
+    // The second stage needs more crew, and takes longer.
+    let second = [
+        (FINISHED, 1.into()),
+        ("/station/headcount", 1_000.into()),
+        (CREW, (needed + 1).into()),
+        (WORKED, time(duration)),
+    ];
+    assert!(possible(&station, &second));
+
+    let finished = with_every_stage_finished();
     assert!(possible(&finished, &[]));
     for change in [
         (FINISHED, 99.into()),

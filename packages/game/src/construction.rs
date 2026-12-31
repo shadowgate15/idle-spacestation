@@ -17,15 +17,26 @@ use crate::{
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Stage {
     Frame,
+    Reactor,
+    LifeSupport,
+    Fabrication,
 }
 
 impl Stage {
     /// In the order they are built.
-    pub(crate) const ALL: [Self; 1] = [Self::Frame];
+    pub(crate) const ALL: [Self; 4] = [
+        Self::Frame,
+        Self::Reactor,
+        Self::LifeSupport,
+        Self::Fabrication,
+    ];
 
     pub const fn name(self) -> &'static str {
         match self {
             Stage::Frame => "Frame",
+            Stage::Reactor => "Reactor",
+            Stage::LifeSupport => "Life support",
+            Stage::Fabrication => "Fabrication",
         }
     }
 }
@@ -73,6 +84,8 @@ impl ConstructionView {
 #[derive(Clone, Debug, PartialEq)]
 pub struct StageView {
     pub stage: Stage,
+    /// Its place in the order, counted from 1.
+    pub number: usize,
     pub cost: Vec<ResourceAmount>,
     /// In kW, to work on it fully.
     pub power_needed: f64,
@@ -97,6 +110,8 @@ pub enum StageCondition {
         time_left: Option<Duration>,
     },
     Finished,
+    /// The stages before it have to be finished first.
+    Later,
 }
 
 impl Station {
@@ -179,6 +194,7 @@ impl Station {
             let cost = tuning::stage_cost(stage);
             StageView {
                 stage,
+                number: index + 1,
                 power_needed: tuning::stage_power(stage),
                 crew_needed: tuning::stage_crew(stage),
                 duration: tuning::stage_duration(stage),
@@ -199,6 +215,9 @@ impl Station {
     ) -> StageCondition {
         if index < self.construction.stages_finished {
             return StageCondition::Finished;
+        }
+        if index > self.construction.stages_finished {
+            return StageCondition::Later;
         }
         let Some(worked) = self.construction.worked else {
             return StageCondition::Next {

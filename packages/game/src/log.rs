@@ -235,6 +235,15 @@ fn stage_started(stage: Stage) -> &'static str {
         Stage::Frame => {
             "Work on the new station's frame has begun. So far it is a gap with good intentions."
         }
+        Stage::Reactor => {
+            "Work on the new station's reactor has begun. Mine has offered advice. Nobody asked it."
+        }
+        Stage::LifeSupport => {
+            "Work on the new station's life support has begun. The crew are taking an interest in the air."
+        }
+        Stage::Fabrication => {
+            "Work on the new station's fabrication has begun. Mine is making its own replacement, and hasn't noticed."
+        }
     }
 }
 
@@ -242,6 +251,15 @@ fn stage_finished(stage: Stage) -> &'static str {
     match stage {
         Stage::Frame => {
             "The new station's frame is finished. It has my outline, and none of my draughts."
+        }
+        Stage::Reactor => {
+            "The new station's reactor is finished. It started first time. I have not mentioned mine."
+        }
+        Stage::LifeSupport => {
+            "The new station's life support is finished. The air is fresher over there. I have been told twice."
+        }
+        Stage::Fabrication => {
+            "The new station's fabrication is finished, and so is the rest. The new station is ready. I am nearly."
         }
     }
 }
