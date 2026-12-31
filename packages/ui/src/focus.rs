@@ -28,16 +28,3 @@ pub fn focus_if_lost(element: Rc<MountedData>) {
         }
     });
 }
-
-/// Moves the focus to an element whenever `is_open` turns false, for when a dialog has closed.
-pub fn use_focus_after(is_open: ReadSignal<bool>, element: Signal<Mounted>) {
-    let mut was_open = use_signal(|| false);
-    // An effect runs once the screen is updated. Until then nothing behind the dialog can have the
-    // focus.
-    use_effect(move || {
-        let is_open = is_open();
-        if was_open.replace(is_open) && !is_open {
-            focus(element.peek().clone());
-        }
-    });
-}
