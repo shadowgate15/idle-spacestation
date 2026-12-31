@@ -5,7 +5,8 @@ use std::{collections::BTreeSet, error::Error, fmt, time::Duration};
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    log::Log,
+    automation::{Automation, CrewPlacement},
+    log::{Event, Log},
     name,
     reactor::Reactor,
     service::{OnlineService, Service, ServiceState},
@@ -71,7 +72,7 @@ impl Station {
     }
 
     /// The station that `save` wrote as `text`. One from an earlier build may also be offered a
-    /// service that it hadn't been yet.
+    /// service, or automation, that it hadn't been yet.
     pub fn load(text: &str) -> Result<Self, LoadError> {
         let header: Header = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
         if header.version != VERSION {
@@ -85,6 +86,9 @@ impl Station {
         station.next_arrival_in = station.next_arrival_in.min(tuning::ARRIVAL_INTERVAL);
         // An earlier build may have saved it before making an offer that this one would have made.
         station.offer_services();
+        station.offer_automation();
+        // The station can need its crew elsewhere if it was tuned differently then.
+        station.place_crew();
         Ok(station)
     }
 }
@@ -102,6 +106,7 @@ impl Station {
             next_arrival_in,
             materials,
             services,
+            automation,
             pending_time,
             shortages,
             log,
@@ -124,6 +129,20 @@ impl Station {
             && *pending_time < tuning::TIME_STEP
             && shortages.values().all(ShortageWatch::is_possible)
             && log.is_possible()
+            && automation.is_possible(log)
+    }
+}
+
+impl Automation {
+    fn is_possible(&self, log: &Log) -> bool {
+        match self {
+            Self::NotOffered => true,
+            Self::Offered => log.contains(Event::FirstFullBalance),
+            Self::Bought(CrewPlacement { is_on: _, order }) => {
+                log.contains(Event::FirstFullBalance)
+                    && Service::ALL.iter().all(|service| order.contains(service))
+            }
+        }
     }
 }
 

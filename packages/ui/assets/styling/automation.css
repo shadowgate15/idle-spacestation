@@ -1,0 +1,173 @@
+/* Naming both classes makes this win over `small_button.css`, whichever loads first. */
+.small-button.automation-open {
+    margin-top: 5px;
+    padding: 3px 8px;
+    font-size: 13px;
+}
+
+/* It covers the game, which keeps running behind it. */
+.automation-backdrop {
+    position: fixed;
+    z-index: 5;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: auto;
+    background: var(--backdrop);
+}
+
+.automation {
+    width: 500px;
+    padding: 24px 28px;
+    border: 1.5px solid var(--text);
+    border-radius: 22px;
+    background: var(--surface);
+}
+
+.automation h2 {
+    font: 650 29px/1.1 var(--font-display);
+    letter-spacing: -0.015em;
+}
+
+.automation-head,
+.automation-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.automation-foot {
+    margin-top: 16px;
+}
+
+.automation-lead {
+    margin: 8px 0 16px;
+    font-size: 15px;
+}
+
+.automation-starting-order {
+    display: grid;
+    gap: 4px;
+    margin: 4px 0 18px;
+    padding: 0;
+    list-style: none;
+}
+
+.automation-starting-order li {
+    display: flex;
+    gap: 10px;
+}
+
+.automation-order {
+    padding: 0;
+    border-top: 1.5px solid var(--text);
+    list-style: none;
+}
+
+.automation-order li {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 0;
+    border-bottom: 1.5px solid var(--self-line);
+}
+
+.automation-place {
+    font: 650 27px/1 var(--font-display);
+}
+
+.automation-service {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.automation-moves {
+    display: flex;
+    gap: 5px;
+}
+
+.automation-move {
+    display: grid;
+    place-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1.5px solid var(--control);
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.automation-move:hover {
+    background: var(--action);
+    color: var(--on-action);
+}
+
+.automation-move[aria-disabled="true"] {
+    border-color: var(--control-off);
+    background: none;
+    color: var(--control-off);
+    cursor: not-allowed;
+}
+
+.automation-move svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.automation-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.automation-switch-track {
+    flex: none;
+    width: 42px;
+    height: 24px;
+    padding: 3px;
+    border: 1.5px solid var(--control);
+    border-radius: 12px;
+}
+
+.automation-switch-track::before {
+    display: block;
+    width: 15px;
+    height: 15px;
+    border: 1.5px solid var(--control);
+    border-radius: 50%;
+    content: "";
+}
+
+.automation-switch[aria-checked="true"] .automation-switch-track {
+    background: var(--control);
+}
+
+.automation-switch[aria-checked="true"] .automation-switch-track::before {
+    margin-left: 18px;
+    border-color: var(--surface);
+    background: var(--surface);
+}
+
+/* Wide enough for either word, so that the switch doesn't move. */
+.automation-switch-word {
+    min-width: 1.7em;
+    text-align: left;
+}

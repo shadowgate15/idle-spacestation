@@ -7,6 +7,7 @@
 //! outside is passed in.
 
 mod action;
+mod automation;
 mod balance;
 mod cooling;
 mod crew;
@@ -27,6 +28,7 @@ mod upgrade;
 mod view;
 
 pub use action::{Action, Refusal};
+pub use automation::AutomationView;
 pub use balance::BalanceView;
 pub use cooling::ReactorCooling;
 pub use crew::CrewView;

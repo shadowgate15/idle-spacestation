@@ -126,6 +126,20 @@ pub(crate) fn upgrade_cost(part: Part, level: u64) -> Vec<ResourceAmount> {
     }]
 }
 
+/// What it costs for the station to place crew itself. It is about as much as fabrication's next
+/// upgrade when it is offered.
+pub(crate) fn automation_cost() -> Vec<ResourceAmount> {
+    vec![ResourceAmount {
+        resource: Resource::Materials,
+        amount: 400.0,
+    }]
+}
+
+/// The order that services get crew in until the player changes it. Life support is first because
+/// without it nobody new arrives, and cooling before fabrication because it brings power.
+pub(crate) const STARTING_ORDER: [Service; 3] =
+    [Service::LifeSupport, Service::Cooling, Service::Fabrication];
+
 /// How far apart the power limits a player can choose are. 100 must be a multiple of it.
 pub(crate) const POWER_LIMIT_STEP_PERCENT: u8 = 10;
 

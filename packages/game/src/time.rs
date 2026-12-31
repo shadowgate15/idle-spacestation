@@ -32,5 +32,6 @@ impl Station {
         self.receive_crew();
         self.notice_shortages();
         self.notice_milestones();
+        self.offer_automation();
     }
 }

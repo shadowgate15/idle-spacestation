@@ -1,20 +1,9 @@
 use dioxus::prelude::*;
-use game::{Action, AddedNeeds, Gain, Part, Resource, ResourceAmount, UpgradeView};
+use game::{Action, AddedNeeds, Gain, Part, UpgradeView};
 
 use crate::action_button::ActionButton;
 use crate::format;
 use crate::game_state::use_game;
-
-/// Amounts are rounded up, so that nothing looks closer than it is.
-fn list(amounts: &[ResourceAmount]) -> String {
-    amounts
-        .iter()
-        .map(|amount| match amount.resource {
-            Resource::Materials => format!("{} Materials", format::amount_needed(amount.amount)),
-        })
-        .collect::<Vec<_>>()
-        .join(", ")
-}
 
 /// Each line says how much more of one thing the part can do when it runs fully, or how much more
 /// the reactor would give now. It is worded as an increase, so that it can't be read as the new total.
@@ -72,11 +61,6 @@ pub fn UpgradeButton(part: Part, upgrade: UpgradeView) -> Element {
         Part::Reactor => "the reactor",
         Part::Service(service) => service.name(),
     };
-    let affordability = if upgrade.missing.is_empty() {
-        "Affordable".to_string()
-    } else {
-        format!("{} short", list(&upgrade.missing))
-    };
 
     rsx! {
         ActionButton {
@@ -87,13 +71,13 @@ pub fn UpgradeButton(part: Part, upgrade: UpgradeView) -> Element {
             },
             span { class: "action-button-line",
                 span { "Upgrade {name}" }
-                span { "{list(&upgrade.cost)}" }
+                span { "{format::cost(&upgrade.cost)}" }
             }
             for (index, gain) in describe_gain(&upgrade.gain).into_iter().enumerate() {
                 span { key: "{index}", class: "action-button-line",
                     span { "{gain}" }
                     if index == 0 {
-                        strong { "{affordability}" }
+                        strong { "{format::affordability(&upgrade.missing)}" }
                     }
                 }
             }

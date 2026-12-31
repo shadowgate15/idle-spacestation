@@ -341,7 +341,7 @@ fn in_full_balance() -> Station {
 #[test]
 fn the_first_full_balance_is_marked_only_once() {
     let mut station = in_full_balance();
-    assert!(newest(&station).contains("First full balance"));
+    assert_eq!(count(&station, "First full balance"), 1);
 
     remove(&mut station, FABRICATION, 1).unwrap();
     station.advance(A_MOMENT);

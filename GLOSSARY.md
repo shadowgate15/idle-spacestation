@@ -47,6 +47,10 @@ _Avoid_: Productivity, uptime
 A permanent, repeatable increase in what one part of a station can do, paid for in materials. It also raises what that part needs from the rest of the station.
 _Avoid_: Research, tech, build
 
+**Automation**:
+A task the player used to do by hand that the station now does by itself, bought once with materials. It takes over the doing and leaves every real choice to the player.
+_Avoid_: Bot, manager, autopilot
+
 **Balance**:
 The degree to which a station's power, services and crew meet each other's needs, expressed as the average efficiency of the services that are online. Poor balance makes a station inefficient but never causes loss.
 

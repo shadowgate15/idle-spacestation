@@ -30,6 +30,7 @@ pub struct CrewView {
 
 impl Station {
     pub(crate) fn assign_crew(&mut self, service: Service, count: u64) -> Result<(), Refusal> {
+        self.check_placed_by_hand()?;
         let unassigned = self.unassigned_crew();
         let online = self.online_service_mut(service)?;
         let vacancies = tuning::crew_needed(service, online.level).saturating_sub(online.crew);
@@ -44,6 +45,7 @@ impl Station {
     }
 
     pub(crate) fn remove_crew(&mut self, service: Service, count: u64) -> Result<(), Refusal> {
+        self.check_placed_by_hand()?;
         let online = self.online_service_mut(service)?;
         if online.crew == 0 {
             return Err(Refusal::NobodyAssigned);
@@ -94,6 +96,7 @@ impl Station {
         self.next_arrival_in = self.next_arrival_in.saturating_sub(tuning::TIME_STEP);
         if self.next_arrival_in.is_zero() {
             self.headcount += arriving;
+            self.place_crew();
             self.log.record(Event::Arrived);
             self.next_arrival_in = tuning::ARRIVAL_INTERVAL;
         }

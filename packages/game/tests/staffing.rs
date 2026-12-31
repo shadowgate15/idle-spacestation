@@ -4,7 +4,10 @@ mod common;
 
 use game::{Action, Refusal, Service};
 
-use common::{assign, new_station, operation, remove, with_fabrication_online};
+use common::{
+    assign, crew_needed, new_station, operation, remove, staff, with_fabrication_online,
+    with_headcount, with_life_support_online, SERVICES,
+};
 
 const FABRICATION: Service = Service::Fabrication;
 
@@ -136,4 +139,33 @@ fn checking_an_action_reports_what_it_would_do_without_doing_it() {
     assert_eq!(station.check(assign), Ok(()));
     assert_eq!(station.check(remove), Err(Refusal::NobodyAssigned));
     assert_eq!(station.view(), before);
+}
+
+#[test]
+fn filling_a_service_takes_what_it_needs_from_the_unassigned_and_from_nowhere_else() {
+    let mut station = with_headcount(&with_life_support_online(), 50);
+    for service in SERVICES {
+        _ = remove(&mut station, service, u64::MAX);
+    }
+    for service in SERVICES {
+        let before = station.view().crew.unassigned;
+
+        assign(&mut station, service, u64::MAX).unwrap();
+
+        let needed = crew_needed(&station, service);
+        assert_eq!(operation(&station, service).crew, needed);
+        assert_eq!(station.view().crew.unassigned, before - needed);
+        assert_eq!(
+            assign(&mut station, service, u64::MAX),
+            Err(Refusal::FullyStaffed)
+        );
+    }
+
+    let mut station = with_life_support_online();
+    staff(&mut station, &[(FABRICATION, u64::MAX)]);
+    assert_eq!(station.view().crew.unassigned, 0);
+    assert_eq!(
+        assign(&mut station, Service::LifeSupport, u64::MAX),
+        Err(Refusal::NobodyUnassigned)
+    );
 }

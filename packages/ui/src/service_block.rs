@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use game::{Action, Cause, Operation, Part, Service, ServiceCondition};
 
 use crate::action_button::ActionButton;
+use crate::automation::place_in_order;
 use crate::crew_control::CrewControl;
 use crate::format;
 use crate::game_state::use_game;
@@ -112,7 +113,8 @@ pub fn ServiceBlock(service: Service) -> Element {
                                 service,
                                 crew: *crew,
                                 crew_needed,
-                                autofocus: just_brought_online(),
+                                place: place_in_order(&view.automation, service),
+                                autofocus: just_brought_online,
                             }
                             PowerControl {
                                 service,

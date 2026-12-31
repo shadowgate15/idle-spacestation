@@ -20,7 +20,7 @@
     width: 100%;
 }
 
-.settings > .settings-button {
+.settings > .small-button {
     width: auto;
 }
 
@@ -37,24 +37,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
-}
-
-.settings-button {
-    padding: 4px 14px;
-    border: 1.5px solid var(--control-border);
-    border-radius: 16px;
-    background: none;
-    color: var(--text);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-.settings-button:hover {
-    background: var(--action);
-    color: var(--on-action);
 }
 
 .settings-name {
@@ -124,12 +106,13 @@
     overflow-wrap: anywhere;
 }
 
-.settings-replace {
+/* Naming both classes makes these win over `small_button.css`, whichever loads first. */
+.small-button.settings-replace {
     border-color: var(--status-short);
     color: var(--status-short);
 }
 
-.settings-replace:hover {
+.small-button.settings-replace:hover {
     background: var(--status-short);
     color: var(--surface);
 }
