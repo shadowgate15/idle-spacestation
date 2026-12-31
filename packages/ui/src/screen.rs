@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 use game::Service;
+use session::SystemClock;
 
 use crate::appearance::use_appearance_provider;
 use crate::construction_block::ConstructionBlock;
@@ -28,7 +29,7 @@ const FONTS: Asset = asset!("/assets/fonts");
 /// when a keyboard opens over a tablet.
 #[component]
 pub fn GameScreen() -> Element {
-    let game = use_game_provider();
+    let game = use_game_provider(SystemClock::start);
     use_sound_provider(game);
     use_shown_panel_provider();
     let appearance = use_appearance_provider();

@@ -2,7 +2,7 @@ use std::{sync::Arc, time::Duration};
 
 use dioxus::prelude::*;
 use game::{Absence, Action, Event, Refusal, View};
-use session::{Session, SystemClock};
+use session::{Clock, Session};
 
 use crate::storage::use_storage;
 use crate::wait::use_wait;
@@ -29,6 +29,11 @@ impl GameState {
 
     pub fn apply(mut self, action: Action) -> Result<(), Refusal> {
         self.session.write().apply(action)
+    }
+
+    /// Runs the station for the time that has passed.
+    pub fn catch_up(mut self) {
+        self.session.write().catch_up();
     }
 
     pub fn advance(mut self, elapsed: Duration) {
@@ -81,11 +86,12 @@ impl GameState {
     }
 }
 
-/// Resumes the saved station or starts a new one, keeps it running and shares it with the components below.
-pub fn use_game_provider() -> GameState {
+/// Resumes the saved station or starts a new one, keeps it running and shares it with the components
+/// below. `start_clock` is called once, as the game opens.
+pub fn use_game_provider<C: Clock + 'static>(start_clock: fn() -> C) -> GameState {
     let storage = use_storage();
     let wait = use_wait();
-    let mut session = use_signal(|| Session::open(storage, Arc::new(SystemClock::start())));
+    let session = use_signal(|| Session::open(storage, Arc::new(start_clock())));
     let view = use_memo(move || session.read().view());
     let absence = use_memo(move || session.read().absence());
     let notice = use_memo(move || session.read().notice());
@@ -101,7 +107,7 @@ pub fn use_game_provider() -> GameState {
         async move {
             loop {
                 wait(UPDATE_EVERY).await;
-                session.write().catch_up();
+                game.catch_up();
             }
         }
     });

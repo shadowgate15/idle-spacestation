@@ -42,6 +42,13 @@ impl Openable {
     }
 }
 
+/// Which dialog one is, whatever it says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Name {
+    Absence,
+    Opened(Openable),
+}
+
 /// The dialog on screen, with what it says. It holds that itself, so that the screen can't be
 /// blocked by a dialog with nothing in it.
 #[derive(Clone, Debug, PartialEq)]
@@ -51,13 +58,23 @@ enum Shown {
     ClosingScreen(Launch),
 }
 
+impl Shown {
+    fn name(&self) -> Name {
+        match self {
+            Shown::Absence(_) => Name::Absence,
+            Shown::Automation(_) => Name::Opened(Openable::Automation),
+            Shown::ClosingScreen(_) => Name::Opened(Openable::ClosingScreen),
+        }
+    }
+}
+
 /// Which dialog shows, shared with every region of the screen.
 #[derive(Clone, Copy)]
 pub struct Dialogs {
+    game: GameState,
     /// The one the player has open. It stays open while an absence is told in its place.
     opened: Signal<Option<Openable>>,
     shown: Memo<Option<Shown>>,
-    dismiss_absence: Callback,
     /// The screen behind, and the button that opens each dialog.
     screen: Signal<Mounted>,
     openers: Signal<BTreeMap<Openable, Rc<MountedData>>>,
@@ -70,14 +87,23 @@ impl Dialogs {
         self.opened.set(Some(dialog));
     }
 
-    /// Closes the dialog that shows. One that waited behind an absence comes back.
-    pub fn close(mut self) {
-        let is_absence = matches!(*self.shown.peek(), Some(Shown::Absence(_)));
-        if is_absence {
-            self.dismiss_absence.call(());
-        } else {
-            self.opened.set(None);
+    /// Closes this dialog. One that waited behind an absence comes back.
+    ///
+    /// It does nothing if another dialog has taken its place, such as an absence that came just as
+    /// the player pressed Escape, which would otherwise go before they saw it.
+    fn close(mut self, dialog: Name) {
+        if self.showing() != Some(dialog) {
+            return;
         }
+        match dialog {
+            Name::Absence => self.game.dismiss_absence(),
+            Name::Opened(_) => self.opened.set(None),
+        }
+    }
+
+    /// The dialog that shows, without subscribing to changes.
+    fn showing(&self) -> Option<Name> {
+        self.shown.peek().as_ref().map(Shown::name)
     }
 
     /// Whether the rest of the screen is out of use, which is only while a dialog shows. Reading it
@@ -94,11 +120,21 @@ impl Dialogs {
 
 /// Shares the dialogs with the components below. Show them with [`ShownDialog`].
 pub fn use_dialogs_provider(game: GameState) -> Dialogs {
-    let dialogs = use_dialogs_of(
-        move || game.absence(),
-        move |dialog| dialog.content(&game.view()),
-        move || game.dismiss_absence(),
-    );
+    let opened = use_signal(|| None::<Openable>);
+    let dialogs = Dialogs {
+        game,
+        opened,
+        // The news comes first. The dialog that was open comes back after it.
+        shown: use_memo(move || {
+            game.absence()
+                .map(Shown::Absence)
+                .or_else(|| opened().and_then(|dialog| dialog.content(&game.view())))
+        }),
+        screen: use_signal(|| None),
+        openers: use_signal(BTreeMap::new),
+        close_button: use_signal(|| None),
+    };
+    use_focus_return(dialogs);
     use_context_provider(|| dialogs)
 }
 
@@ -106,58 +142,29 @@ pub fn use_dialogs() -> Dialogs {
     use_context()
 }
 
-/// The dialogs of whatever says these things, so that tests need no station.
-fn use_dialogs_of(
-    absence: impl Fn() -> Option<Absence> + 'static,
-    content: impl Fn(Openable) -> Option<Shown> + 'static,
-    mut dismiss_absence: impl FnMut() + 'static,
-) -> Dialogs {
-    let opened = use_signal(|| None::<Openable>);
-    let dialogs = Dialogs {
-        opened,
-        // The news comes first. The dialog that was open comes back after it.
-        shown: use_memo(move || {
-            absence()
-                .map(Shown::Absence)
-                .or_else(|| opened().and_then(&content))
-        }),
-        dismiss_absence: use_callback(move |()| dismiss_absence()),
-        screen: use_signal(|| None),
-        openers: use_signal(BTreeMap::new),
-        close_button: use_signal(|| None),
-    };
-    use_focus_return(dialogs);
-    dialogs
-}
-
-/// Where the focus goes once no dialog shows.
-#[derive(Clone, Copy)]
-enum FocusAfter {
-    /// The focus may have been anywhere before the player went away, so they start from the top.
-    Absence,
-    Opened(Openable),
+/// The dialog that a component is inside, which is the one that shows as the component appears.
+fn use_dialog_around() -> Option<Name> {
+    let dialogs = use_dialogs();
+    use_hook(|| dialogs.showing())
 }
 
 /// Puts the focus back once no dialog shows. A dialog that takes another's place takes the focus
 /// itself.
 fn use_focus_return(dialogs: Dialogs) {
-    let mut last_shown = use_signal(|| None::<FocusAfter>);
+    let mut last_shown = use_signal(|| None::<Name>);
     // An effect runs once the screen is updated. Until then nothing behind the dialog can have the
     // focus.
     use_effect(move || {
-        let shows = match &*dialogs.shown.read() {
-            None => None,
-            Some(Shown::Absence(_)) => Some(FocusAfter::Absence),
-            Some(_) => (*dialogs.opened.peek()).map(FocusAfter::Opened),
-        };
+        let shows = dialogs.shown.read().as_ref().map(Shown::name);
         let closed = last_shown.replace(shows);
         if shows.is_some() {
             return;
         }
         match closed {
             None => {}
-            Some(FocusAfter::Absence) => focus(dialogs.screen.peek().clone()),
-            Some(FocusAfter::Opened(dialog)) => {
+            // The focus may have been anywhere before the player went away, so they start from the top.
+            Some(Name::Absence) => focus(dialogs.screen.peek().clone()),
+            Some(Name::Opened(dialog)) => {
                 focus(dialogs.openers.peek().get(&dialog).cloned());
             }
         }
@@ -218,6 +225,7 @@ pub fn Dialog(
     children: Element,
 ) -> Element {
     let dialogs = use_dialogs();
+    let this = use_dialog_around();
     let last_control = dialogs.close_button;
     let first_control = first_control.unwrap_or(last_control);
 
@@ -227,8 +235,8 @@ pub fn Dialog(
         div {
             class: "dialog-backdrop",
             onkeydown: move |event| {
-                if event.key() == Key::Escape {
-                    dialogs.close();
+                if let (Key::Escape, Some(this)) = (event.key(), this) {
+                    dialogs.close(this);
                 }
             },
             // Pressing on the backdrop would otherwise take the focus out of the dialog.
@@ -262,6 +270,7 @@ pub fn Dialog(
 #[component]
 pub fn CloseButton(children: Element) -> Element {
     let mut dialogs = use_dialogs();
+    let this = use_dialog_around();
 
     rsx! {
         document::Stylesheet { href: SMALL_BUTTON_CSS }
@@ -270,7 +279,11 @@ pub fn CloseButton(children: Element) -> Element {
             class: "small-button",
             r#type: "button",
             onmounted: move |event| dialogs.close_button.set(Some(event.data())),
-            onclick: move |_| dialogs.close(),
+            onclick: move |_| {
+                if let Some(this) = this {
+                    dialogs.close(this);
+                }
+            },
             {children}
         }
     }
@@ -278,139 +291,212 @@ pub fn CloseButton(children: Element) -> Element {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Duration;
+    use std::{any::Any, cell::Cell, time::Duration};
+
+    use serde_json::{json, Value};
+    use session::{Clock, Moment, Storage, StorageError, StorageKey};
 
     use super::*;
+    use crate::game_state::use_game_provider;
+    use crate::storage::use_storage_provider;
+    use crate::wait::use_wait_provider;
 
-    /// Two dialogs that have something to say from the start, and an absence that can be set.
+    const AUTOMATION: Name = Name::Opened(Openable::Automation);
+    const CLOSING_SCREEN: Name = Name::Opened(Openable::ClosingScreen);
+
+    /// Long enough to be told about.
+    const AN_ABSENCE: Duration = Duration::from_secs(60 * 60);
+
+    thread_local! {
+        /// What the calendar shows. Each test runs on a thread of its own.
+        static CALENDAR: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+    }
+
+    struct PretendClock;
+
+    impl Clock for PretendClock {
+        fn now(&self) -> Moment {
+            Moment {
+                timer: Duration::ZERO,
+                calendar: CALENDAR.get(),
+            }
+        }
+    }
+
+    /// Holds a save to start from, and keeps nothing.
+    struct Saved(String);
+
+    impl Storage for Saved {
+        fn load(&self, _: StorageKey) -> Result<Option<String>, StorageError> {
+            Ok(Some(self.0.clone()))
+        }
+
+        fn save(&self, _: StorageKey, _: &str) -> Result<(), StorageError> {
+            Ok(())
+        }
+
+        fn lock(&self) -> Box<dyn Any> {
+            Box::new(())
+        }
+
+        fn keep_saving(&self, _: Duration, _: Box<dyn Fn() + Send>) {}
+    }
+
+    /// The game with only its dialogs on screen.
     #[component]
-    fn Screen() -> Element {
-        let mut absence = use_signal(|| None::<Absence>);
-        let is_launched = use_signal(|| true);
-        let dialogs = use_dialogs_of(
-            move || absence.read().clone(),
-            move |dialog| match dialog {
-                Openable::Automation => Some(automation()),
-                Openable::ClosingScreen => is_launched().then(closing_screen),
-            },
-            move || absence.set(None),
-        );
-        use_hook(|| {
-            provide_context(Player {
-                dialogs,
-                absence,
-                is_launched,
-            })
-        });
-        rsx! {}
+    fn Screen(save: String) -> Element {
+        use_storage_provider(Saved(save));
+        // The tests say when the station catches up.
+        use_wait_provider(|_| std::future::pending());
+        let game = use_game_provider(|| PretendClock);
+        use_dialogs_provider(game);
+
+        rsx! {
+            ShownDialog {}
+        }
     }
 
-    #[derive(Clone, Copy)]
-    struct Player {
-        dialogs: Dialogs,
-        absence: Signal<Option<Absence>>,
-        is_launched: Signal<bool>,
-    }
+    struct Player(VirtualDom);
 
     impl Player {
-        fn goes_away_for(mut self, minutes: u64) {
-            self.absence.set(Some(away_for(minutes)));
+        /// Opens the game on a station that has automation but has launched nothing.
+        fn new() -> Self {
+            Self::with_save(|_| {})
         }
 
+        fn after_a_launch() -> Self {
+            Self::with_save(|station| {
+                station["services"]["Construction"] = json!("ShutDown");
+                station["construction"] = json!({
+                    "stages_finished": game::Stage::ALL.len(),
+                    "worked": null,
+                    "launch": {
+                        "name": "Patient Lantern",
+                        "lasted": null,
+                        "materials_made": null,
+                        "upgrades": 0,
+                        "crew": 0,
+                    },
+                });
+                station["log"]
+                    .as_array_mut()
+                    .unwrap()
+                    .push(json!("Launched"));
+            })
+        }
+
+        fn with_save(change: impl FnOnce(&mut Value)) -> Self {
+            let mut save: Value =
+                serde_json::from_str(&game::Station::new("Long Patience").save()).unwrap();
+            let station = &mut save["station"];
+            station["automation"] = json!({
+                "Bought": { "is_on": true, "order": ["LifeSupport", "Cooling", "Fabrication"] },
+            });
+            station["log"] = json!(["Woke", "FirstFullBalance"]);
+            change(station);
+            let save = save.to_string();
+            assert!(game::Station::load(&save).is_ok());
+
+            let mut dom = VirtualDom::new_with_props(Screen, ScreenProps { save });
+            dom.rebuild_in_place();
+            Self(dom)
+        }
+
+        fn does(&mut self, action: impl FnOnce(Dialogs)) {
+            let shown_dialog = ScopeId(ScopeId::APP.0 + 1);
+            self.0.in_scope(shown_dialog, || action(use_dialogs()));
+            self.0.process_events();
+            self.0.render_immediate(&mut dioxus::core::NoOpMutations);
+        }
+
+        fn opens(&mut self, dialog: Openable) {
+            self.does(|dialogs| dialogs.open(dialog));
+        }
+
+        fn closes(&mut self, dialog: Name) {
+            self.does(|dialogs| dialogs.close(dialog));
+        }
+
+        fn is_away(&mut self) {
+            CALENDAR.set(CALENDAR.get() + AN_ABSENCE);
+            self.does(|dialogs| dialogs.game.catch_up());
+        }
+
+        /// Sees only this dialog, by the id of its heading, or none of them.
         #[track_caller]
-        fn sees(self, dialog: Shown) {
-            assert_eq!(*self.dialogs.shown.read(), Some(dialog));
-            assert!(self.dialogs.is_screen_blocked());
-        }
-
-        #[track_caller]
-        fn sees_only_the_screen(self) {
-            assert_eq!(*self.dialogs.shown.read(), None);
-            assert!(!self.dialogs.is_screen_blocked());
-        }
-    }
-
-    fn play(game: impl FnOnce(Player)) {
-        let mut dom = VirtualDom::new(Screen);
-        dom.rebuild_in_place();
-        dom.in_scope(ScopeId::APP, || game(consume_context()));
-    }
-
-    fn away_for(minutes: u64) -> Absence {
-        Absence {
-            lasted: Duration::from_secs(minutes * 60),
-            materials_made: 0.0,
-            crew_arrived: 0,
-            stage_finished: None,
+        fn sees(&mut self, heading: Option<&str>) {
+            let page = dioxus_ssr::render(&self.0);
+            let headings: Vec<&str> = page
+                .split("aria-labelledby=\"")
+                .skip(1)
+                .filter_map(|rest| rest.split('"').next())
+                .collect();
+            assert_eq!(headings, Vec::from_iter(heading));
+            self.does(|dialogs| assert_eq!(dialogs.is_screen_blocked(), heading.is_some()));
         }
     }
 
-    fn automation() -> Shown {
-        Shown::Automation(AutomationView::Bought {
-            is_on: true,
-            order: Vec::new(),
-        })
-    }
-
-    fn closing_screen() -> Shown {
-        Shown::ClosingScreen(Launch {
-            name: "Patient Lantern".to_string(),
-            lasted: None,
-            materials_made: None,
-            upgrades: 0,
-            crew: 0,
-        })
-    }
+    const ABSENCE_HEADING: Option<&str> = Some("absence-title");
+    const AUTOMATION_HEADING: Option<&str> = Some("automation-title");
+    const CLOSING_HEADING: Option<&str> = Some("closing-title");
 
     #[test]
     fn the_screen_is_blocked_only_while_the_opened_dialog_shows() {
-        play(|player| {
-            player.sees_only_the_screen();
-            player.dialogs.open(Openable::Automation);
-            player.sees(automation());
-            player.dialogs.close();
-            player.sees_only_the_screen();
-            player.dialogs.open(Openable::ClosingScreen);
-            player.sees(closing_screen());
-        });
+        let mut player = Player::after_a_launch();
+        player.sees(None);
+        player.opens(Openable::Automation);
+        player.sees(AUTOMATION_HEADING);
+        player.closes(AUTOMATION);
+        player.sees(None);
+        player.opens(Openable::ClosingScreen);
+        player.sees(CLOSING_HEADING);
+        player.closes(CLOSING_SCREEN);
+        player.sees(None);
     }
 
     #[test]
     fn an_absence_shows_by_itself_and_closes_to_the_screen() {
-        play(|player| {
-            player.goes_away_for(10);
-            player.sees(Shown::Absence(away_for(10)));
-            player.goes_away_for(60);
-            player.sees(Shown::Absence(away_for(60)));
-            player.dialogs.close();
-            player.sees_only_the_screen();
-        });
+        let mut player = Player::new();
+        player.is_away();
+        player.sees(ABSENCE_HEADING);
+        player.is_away();
+        player.sees(ABSENCE_HEADING);
+        player.closes(Name::Absence);
+        player.sees(None);
     }
 
     #[test]
     fn a_dialog_with_nothing_to_say_neither_shows_nor_blocks_the_screen() {
-        play(|mut player| {
-            player.is_launched.set(false);
-            player.dialogs.open(Openable::ClosingScreen);
-            player.sees_only_the_screen();
-        });
+        let mut player = Player::new();
+        player.opens(Openable::ClosingScreen);
+        player.sees(None);
     }
 
     #[test]
     fn an_absence_comes_before_the_open_dialog_which_returns_after_it() {
-        for (dialog, shown) in [
-            (Openable::Automation, automation()),
-            (Openable::ClosingScreen, closing_screen()),
+        for (dialog, heading) in [
+            (Openable::Automation, AUTOMATION_HEADING),
+            (Openable::ClosingScreen, CLOSING_HEADING),
         ] {
-            play(|player| {
-                player.dialogs.open(dialog);
-                player.goes_away_for(10);
-                player.sees(Shown::Absence(away_for(10)));
-                player.dialogs.close();
-                player.sees(shown);
-                player.dialogs.close();
-                player.sees_only_the_screen();
-            });
+            let mut player = Player::after_a_launch();
+            player.opens(dialog);
+            player.is_away();
+            player.sees(ABSENCE_HEADING);
+            player.closes(Name::Absence);
+            player.sees(heading);
+            player.closes(Name::Opened(dialog));
+            player.sees(None);
         }
+    }
+
+    #[test]
+    fn closing_a_dialog_that_an_absence_has_replaced_leaves_the_absence_to_be_seen() {
+        let mut player = Player::new();
+        player.opens(Openable::Automation);
+        player.is_away();
+        player.closes(AUTOMATION);
+        player.sees(ABSENCE_HEADING);
+        player.closes(Name::Absence);
+        player.sees(AUTOMATION_HEADING);
     }
 }
