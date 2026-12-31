@@ -1,5 +1,7 @@
 mod app_data;
 mod clock;
+#[cfg(target_os = "ios")]
+mod scene;
 
 use app_data::app_data;
 use clock::MobileClock;
@@ -10,11 +12,17 @@ use file_storage::FileStorage;
 use ui::{use_clock_provider, use_out_of_sight_provider, use_storage_provider, GameScreen};
 
 fn main() {
+    #[cfg(target_os = "ios")]
+    scene::register_scene_delegate();
+
     dioxus::launch(App);
 }
 
 #[component]
 fn App() -> Element {
+    #[cfg(target_os = "ios")]
+    use_hook(scene::join_scene);
+
     use_clock_provider(MobileClock::start);
     use_storage_provider(FileStorage::new(app_data()));
 

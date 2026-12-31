@@ -3287,6 +3287,8 @@ dependencies = [
  "dirs",
  "file-storage",
  "manganis",
+ "objc2",
+ "objc2-ui-kit",
  "tokio",
  "ui",
 ]
