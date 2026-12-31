@@ -10,6 +10,7 @@ The `dioxus` crate and the `dx` CLI are pinned separately, in `Cargo.toml` and `
 - **`packages/simulator`**: simulated players that measure how the game paces. No app depends on it.
 - **`packages/ui`**: components used by more than one platform. Keep its dependencies platform-neutral.
 - **`packages/file-storage`**: saving to files, shared by `desktop` and `mobile`.
+- **`packages/app-icon`**: the app's icon, exported for every platform. Its README says where each platform gets its icon and name.
 - **`packages/{web,desktop,mobile}`**: each platform's entry point and platform-specific dependencies. They all open `ui`'s `GameScreen`.
 
 ## RSX

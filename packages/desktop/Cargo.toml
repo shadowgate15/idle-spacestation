@@ -3,12 +3,20 @@ name = "desktop"
 version = "0.1.0"
 edition = "2021"
 
+# `dx` names the app after this.
+[[bin]]
+name = "idle-spacestation"
+path = "src/main.rs"
+
 [dependencies]
 dioxus = { workspace = true }
 dirs = "6"
 file-storage = { workspace = true }
 tokio = { version = "1", features = ["time"] }
 ui = { workspace = true }
+
+[build-dependencies]
+app-icon = { workspace = true }
 
 [features]
 default = ["desktop"]

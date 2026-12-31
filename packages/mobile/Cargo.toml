@@ -20,3 +20,5 @@ manganis = "=0.7.10"
 default = ["mobile"]
 mobile = ["dioxus/mobile"]
 
+[build-dependencies]
+app-icon = { workspace = true }
