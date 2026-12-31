@@ -1,0 +1,11 @@
+[package]
+name = "simulator"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# By path rather than from the workspace, so that `compare` can put an earlier `game` beside it.
+game = { path = "../game" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
