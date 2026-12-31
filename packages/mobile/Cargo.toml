@@ -16,10 +16,9 @@ dirs = "6"
 [target.'cfg(target_os = "android")'.dependencies]
 manganis = "=0.7.10"
 
-[build-dependencies]
-app-icon = { workspace = true }
-
 [features]
 default = ["mobile"]
 mobile = ["dioxus/mobile"]
 
+[build-dependencies]
+app-icon = { workspace = true }
