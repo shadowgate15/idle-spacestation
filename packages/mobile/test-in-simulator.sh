@@ -16,6 +16,7 @@ fail() {
 target="$(cd "$(dirname "$0")/../.." && pwd)/target"
 screenshot="${2:-$target/simulator-screenshot.png}"
 mkdir -p "$target"
+rm -f "$screenshot" # so a failed test can't leave an earlier build's picture
 work="$(mktemp -d "$target/private-simulator.XXXXXX")"
 devices="$work/devices"
 mkdir "$devices"
@@ -29,6 +30,7 @@ simctl() {
 clean_up() {
     local status=$?
     trap - EXIT
+    trap '' INT TERM HUP # stopping halfway would leave the simulator behind
     if [[ -n "$id" ]]; then
         simctl shutdown "$id" 2>/dev/null || true # already off if it never booted
         if ! simctl delete "$id"; then
@@ -49,10 +51,10 @@ cp -R "$1" "$app"
 bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
 
 check_installed_build() {
-    local installed
-    installed="$(simctl get_app_container "$id" "$bundle_id" app)" || fail "$1, the app is not installed"
-    diff -rq "$app" "$installed" >&2 || fail "$1, the installed build is not the one being tested"
-    echo "$1, the installed build is the one being tested"
+    local when="$1" installed
+    installed="$(simctl get_app_container "$id" "$bundle_id" app)" || fail "$when, the app is not installed"
+    diff -rq "$app" "$installed" >&2 || fail "$when, the installed build is not the one being tested"
+    echo "$when, the installed build is the one being tested"
 }
 
 id="$(simctl create "Private test" "iPhone 16")"
@@ -62,9 +64,9 @@ simctl install "$id" "$app"
 check_installed_build "Before the test"
 
 launched="$(simctl launch "$id" "$bundle_id")" # "<bundle id>: <process id>"
-sleep 10                                       # for the game to draw itself
-kill -0 "${launched##*: }" 2>/dev/null || fail "the app closed within 10 seconds of opening"
+sleep 30 # for the game to draw itself, which is slow when several simulators are starting
 simctl io "$id" screenshot "$screenshot"
 
 check_installed_build "After the test"
+kill -0 "${launched##*: }" 2>/dev/null || fail "the app opened, then closed"
 echo "PASSED: the app opened and stayed open. Check the screenshot: $screenshot"
