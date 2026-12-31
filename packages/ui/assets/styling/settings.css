@@ -152,20 +152,18 @@
 }
 
 @media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    /* The whole screen, so that nothing behind it can be pressed. */
     .settings {
         position: fixed;
         z-index: 2;
-        inset: 8px 12px;
+        inset: 0;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
         align-content: start;
         gap: 10px 26px;
         width: auto;
-        max-width: 660px;
-        height: fit-content;
-        max-height: calc(100dvh - 16px);
-        margin: auto;
-        padding: 12px 18px;
-        border-radius: 18px;
+        padding: 12px max(16px, (100vw - 660px) / 2);
+        border: 0;
+        border-radius: 0;
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -183,8 +181,17 @@
         background: var(--surface);
     }
 
+}
+
+@media (hover: hover) {
     .settings > .small-button:hover {
         background: var(--action);
+    }
+}
+
+@media (max-width: 720px) {
+    .settings-confirm .small-button.small-button {
+        padding-inline: 9px;
     }
 }
 

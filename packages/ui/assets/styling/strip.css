@@ -76,7 +76,7 @@
         grid-column: 1;
     }
 
-    .strip-crew > .small-button {
+    .strip-crew > .small-button.automation-open {
         grid-area: 1 / 2 / span 2;
         align-self: center;
         margin: 0;

@@ -69,15 +69,6 @@
     .action-button {
         font-stretch: 88%;
     }
-
-    /* The heading above already names the part. */
-    .upgrade-name {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
 }
 
 @media (pointer: coarse) {

@@ -26,7 +26,8 @@ pub fn StatusLine(status: Status, children: Element) -> Element {
         p { class: "status-line {class}",
             StatusSymbol { status }
             span {
-                span { class: "status-word", "{status_word(status)}, " }
+                // The symbol says it too.
+                span { class: "spare-words", "{status_word(status)}, " }
                 {children}
             }
         }

@@ -73,6 +73,18 @@ h3 {
     white-space: nowrap;
 }
 
+/* Words that the smallest screens show some other way. Screen readers still read them. */
+@media (max-width: 720px) {
+    .spare-words {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
 :focus-visible {
     outline: 3px solid var(--focus);
     outline-offset: 3px;

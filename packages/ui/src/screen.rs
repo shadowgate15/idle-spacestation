@@ -60,6 +60,7 @@ pub fn GameScreen() -> Element {
             // Left out rather than false, because the attribute counts whatever its value is.
             inert: (automation_dialog.is_open() || is_returning()).then_some(true),
             Headline {}
+            PanelList {}
             ServiceBlock { service: Service::Cooling }
             ServiceBlock { service: Service::Fabrication }
             Shape {}
@@ -67,7 +68,6 @@ pub fn GameScreen() -> Element {
             {development_tools}
             Strip {}
             KeyFigures {}
-            PanelList {}
         }
         // The news comes first. An open automation dialog comes back after it.
         if is_returning() {

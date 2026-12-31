@@ -40,10 +40,3 @@
         font-size: 23px;
     }
 }
-
-/* The message about turning the phone takes its place. */
-@media (max-width: 559px) {
-    .dialog-backdrop {
-        display: none;
-    }
-}

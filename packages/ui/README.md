@@ -3,9 +3,9 @@
 The game screen shared by every platform. Keep its dependencies platform-neutral.
 
 - `src/screen.rs` places the regions: the headline, a block per service, the central shape and the bottom strip.
-- The screen has two layouts, chosen by the space there is and not by the device. The full one shows every region and needs 1180 by 688 pixels, or 800 in height with touch-sized controls. The compact one keeps the shape in view and shows the other regions one at a time. Below 560 pixels wide, `src/too_narrow.rs` asks for more width. Both layouts are the same elements arranged by the stylesheets' media queries, which all repeat the same condition.
+- The screen has two layouts, chosen by the space there is and not by the device. The full one shows every region and needs 1180 by 688 pixels, or 800 in height with touch-sized controls. The compact one keeps the shape in view and shows the other regions one at a time. Below 560 pixels wide, `src/too_narrow.rs` asks for more width. Both layouts are the same elements arranged by the stylesheets' media queries. The compact one has the same condition everywhere. A few rules adjust it below 720 pixels wide, or adjust the full one for touch.
 - `src/panels.rs` holds which region a compact screen shows, the list the player picks it from, and the key figures under the shape.
-- Under `pointer: coarse`, everything that can be pressed is at least 44 pixels in both directions.
+- Under `pointer: coarse`, everything that can be pressed is at least 44 pixels in both directions, apart from the development tools.
 - `src/game_state.rs` holds the station and shares it. Components read `use_game().view()` and send player actions with `apply`; the rules are in `packages/game`.
 - `src/live_station.rs` is the station itself, shared between the interface and saving.
 - `src/clock.rs` is how each platform crate tells the game how much time has passed. It checks a timer against the calendar, because many computers stop their timers while asleep.

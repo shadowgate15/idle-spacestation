@@ -72,7 +72,8 @@ pub fn UpgradeButton(part: Part, upgrade: UpgradeView) -> Element {
             span { class: "action-button-line",
                 span {
                     "Upgrade"
-                    span { class: "upgrade-name", " {name}" }
+                    // The heading above names the part too.
+                    span { class: "spare-words", " {name}" }
                 }
                 span { "{format::cost(&upgrade.cost)}" }
             }

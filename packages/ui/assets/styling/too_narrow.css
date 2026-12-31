@@ -1,5 +1,5 @@
-/* Below this width not even the compact layout fits. `screen.css` and `dialog.css` hide the game at
-   the same width. */
+/* Below this width not even the compact layout fits. `screen.css` hides the game at the same width.
+   A dialog is only covered, so that it keeps the focus until there is room for it again. */
 .too-narrow {
     display: none;
 }
@@ -9,8 +9,10 @@
         display: grid;
         align-content: center;
         gap: 16px;
-        height: 100vh;
-        height: 100dvh;
+        position: fixed;
+        z-index: 6;
+        inset: 0;
+        background: var(--surface);
         padding: 28px;
         font-size: 17px;
     }

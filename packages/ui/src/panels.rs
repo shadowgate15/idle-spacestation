@@ -68,7 +68,7 @@ fn first_panel(view: &View) -> Panel {
 pub fn PanelList() -> Element {
     let game = use_game();
     let view = game.view();
-    let offer = |action, words| game.check(action).is_ok().then_some(words);
+    let ready = |action, words| game.check(action).is_ok().then_some(words);
     let reactor_status = if view.power.shortfall > 0.0 {
         Status::Strained
     } else {
@@ -86,7 +86,7 @@ pub fn PanelList() -> Element {
                             key: "{service_view.service.name()}",
                             panel: Panel::Service(service_view.service),
                             name: service_view.service.name(),
-                            offer: offer(
+                            ready: ready(
                                 Action::BringOnline {
                                     service: service_view.service,
                                 },
@@ -102,7 +102,7 @@ pub fn PanelList() -> Element {
                             name: service_view.service.name(),
                             status: operation.status,
                             cause: operation.cause,
-                            offer: offer(
+                            ready: ready(
                                 Action::Upgrade {
                                     part: Part::Service(service_view.service),
                                 },
@@ -123,7 +123,7 @@ pub fn PanelList() -> Element {
                 panel: Panel::Reactor,
                 name: "Reactor",
                 status: reactor_status,
-                offer: offer(
+                ready: ready(
                     Action::Upgrade {
                         part: Part::Reactor,
                     },
@@ -134,21 +134,21 @@ pub fn PanelList() -> Element {
             PanelButton {
                 panel: Panel::Station,
                 name: "Station",
-                offer: offer(Action::BuyAutomation, "Automate"),
+                ready: ready(Action::BuyAutomation, "Automate"),
                 "Crew, log"
             }
         }
     }
 }
 
-/// Shows a panel. `offer` names what can be bought there now, and `children` say how it is doing.
+/// Shows a panel. `ready` names what the player can do there now, if they can afford it, and `children` say how it is doing.
 #[component]
 fn PanelButton(
     panel: Panel,
     name: &'static str,
     #[props(default)] status: Option<Status>,
     #[props(default)] cause: Option<Cause>,
-    offer: Option<&'static str>,
+    ready: Option<&'static str>,
     children: Element,
 ) -> Element {
     let shown = use_shown_panel();
@@ -174,9 +174,13 @@ fn PanelButton(
                 {children}
             }
             // Its space is kept while there is nothing to buy, so that nothing moves.
-            span { class: "panel-button-offer",
-                if let Some(offer) = offer {
-                    span { "{offer}" }
+            span { class: "panel-button-ready",
+                if let Some(ready) = ready {
+                    span {
+                        "{ready}"
+                        // Pressing it only shows the panel.
+                        span { class: "visually-hidden", " available" }
+                    }
                 }
             }
         }

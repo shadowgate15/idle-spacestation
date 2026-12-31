@@ -37,8 +37,8 @@
 }
 
 .panel-button {
-    --offer: var(--action);
-    --on-offer: var(--on-action);
+    --ready: var(--action);
+    --on-ready: var(--on-action);
 
     display: grid;
     align-content: center;
@@ -68,8 +68,8 @@
 }
 
 .panel-button[aria-current] {
-    --offer: var(--on-action);
-    --on-offer: var(--action);
+    --ready: var(--on-action);
+    --on-ready: var(--action);
     --status-symbol-behind: var(--action);
 
     border-top-color: transparent;
@@ -95,7 +95,7 @@
     padding-right: 5px;
 }
 
-.panel-button-offer {
+.panel-button-ready {
     height: 17px;
     margin-top: 1px;
     font-size: 12px;
@@ -104,10 +104,10 @@
     line-height: 17px;
 }
 
-.panel-button-offer span {
+.panel-button-ready > span {
     display: inline-block;
     padding: 0 7px;
     border-radius: 9px;
-    background: var(--offer);
-    color: var(--on-offer);
+    background: var(--ready);
+    color: var(--on-ready);
 }

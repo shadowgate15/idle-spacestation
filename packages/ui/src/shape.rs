@@ -46,15 +46,6 @@ const CONTOURS: u32 = 4;
 /// character asks for a plain symbol rather than a colored emoji.
 const BADLY_SHORT_SYMBOL: &str = "\u{26A0}\u{FE0E}";
 
-/// The quarter of the shape's square that a service owns, as grid lines.
-fn quarter(service: Service) -> &'static str {
-    match service {
-        Service::Cooling => "grid-area: 1 / 1",
-        Service::Fabrication => "grid-area: 2 / 1",
-        Service::LifeSupport => "grid-area: 1 / 2",
-    }
-}
-
 /// The direction each service owns, which is that of its block. In degrees clockwise from the
 /// right. The lower right, at 45, is kept free for a fourth service.
 fn direction(service: Service) -> f64 {
@@ -63,6 +54,14 @@ fn direction(service: Service) -> f64 {
         Service::Fabrication => 135.0,
         Service::LifeSupport => -45.0,
     }
+}
+
+/// The quarter of the shape's square that lies in a service's direction, as a place in a grid.
+fn quarter(service: Service) -> String {
+    let direction = direction(service);
+    let row = if direction < 0.0 { 1 } else { 2 };
+    let column = if direction.abs() > 90.0 { 1 } else { 2 };
+    format!("grid-area: {row} / {column}")
 }
 
 /// The station's balance as a shape in the central area: a full circle when every online service
