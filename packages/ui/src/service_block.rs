@@ -88,17 +88,22 @@ pub fn ServiceBlock(service: Service) -> Element {
     };
     let power_needed = service_view.power_needed;
     let crew_needed = service_view.crew_needed;
-    let ServiceCondition::Online(operation) = &service_view.condition else {
-        let needs = format!(
-            "Needs {}, {} crew",
-            format::power(power_needed),
-            format::headcount(crew_needed)
-        );
-        return rsx! {
-            Block { service, efficiency: 0.0,
-                Offer { service, needs, just_changed }
-            }
-        };
+    let operation = match &service_view.condition {
+        ServiceCondition::Online(operation) => operation,
+        ServiceCondition::Offered => {
+            let needs = format!(
+                "Needs {}, {} crew",
+                format::power(power_needed),
+                format::headcount(crew_needed)
+            );
+            return rsx! {
+                Block { service, efficiency: 0.0,
+                    Offer { service, needs, just_changed }
+                }
+            };
+        }
+        // Only construction ever is.
+        ServiceCondition::Waiting | ServiceCondition::ShutDown => return rsx! {},
     };
 
     rsx! {

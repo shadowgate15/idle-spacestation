@@ -76,6 +76,16 @@ pub fn PanelList() -> Element {
     } else {
         Status::Healthy
     };
+    let idle_construction = |state, ready| {
+        rsx! {
+            PanelButton {
+                panel: Panel::Service(Service::Construction),
+                name: Service::Construction.name(),
+                ready,
+                {state}
+            }
+        }
+    };
 
     rsx! {
         document::Stylesheet { href: PANELS_CSS }
@@ -83,32 +93,29 @@ pub fn PanelList() -> Element {
         nav { class: "panel-list", "aria-label": "Parts of the station",
             // Construction comes last, as it is offered last.
             for service_view in view.services.iter().filter(|one| one.service != Service::Construction) {
-                if let ServiceCondition::Online(operation) = &service_view.condition {
-                    RunningButton {
-                        key: "{service_view.service.name()}",
-                        service: service_view.service,
-                        operation: operation.clone(),
-                        crew_needed: service_view.crew_needed,
-                    }
-                } else {
-                    OfferedButton {
-                        key: "{service_view.service.name()}",
-                        service: service_view.service,
-                    }
+                match &service_view.condition {
+                    ServiceCondition::Online(operation) => rsx! {
+                        RunningButton {
+                            key: "{service_view.service.name()}",
+                            service: service_view.service,
+                            operation: operation.clone(),
+                            crew_needed: service_view.crew_needed,
+                        }
+                    },
+                    ServiceCondition::Offered => rsx! {
+                        OfferedButton {
+                            key: "{service_view.service.name()}",
+                            service: service_view.service,
+                        }
+                    },
+                    // Only construction ever is.
+                    ServiceCondition::Waiting | ServiceCondition::ShutDown => rsx! {},
                 }
             }
             match &view.construction {
                 None => rsx! {},
                 Some(ConstructionView::Offered) => rsx! {
                     OfferedButton { service: Service::Construction }
-                },
-                Some(ConstructionView::ReadyForStage { .. }) => rsx! {
-                    PanelButton {
-                        panel: Panel::Service(Service::Construction),
-                        name: Service::Construction.name(),
-                        ready: ready(Action::StartStage, "Start stage"),
-                        "Waiting"
-                    }
                 },
                 Some(ConstructionView::Building { stage, operation, .. }) => rsx! {
                     RunningButton {
@@ -117,22 +124,13 @@ pub fn PanelList() -> Element {
                         crew_needed: stage.crew_needed,
                     }
                 },
-                Some(ConstructionView::ReadyToLaunch) => rsx! {
-                    PanelButton {
-                        panel: Panel::Service(Service::Construction),
-                        name: Service::Construction.name(),
-                        ready: Some("Launch"),
-                        "Finished"
-                    }
-                },
-                Some(ConstructionView::Launched(_)) => rsx! {
-                    PanelButton {
-                        panel: Panel::Service(Service::Construction),
-                        name: Service::Construction.name(),
-                        ready: None,
-                        "Launched"
-                    }
-                },
+                Some(ConstructionView::ReadyForStage { .. }) => {
+                    idle_construction("Waiting", ready(Action::StartStage, "Start stage"))
+                }
+                Some(ConstructionView::ReadyToLaunch) => {
+                    idle_construction("Finished", Some("Launch"))
+                }
+                Some(ConstructionView::Launched(_)) => idle_construction("Launched", None),
             }
             PanelButton {
                 panel: Panel::Reactor,
