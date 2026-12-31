@@ -10,6 +10,7 @@
         display: grid;
         grid-auto-rows: minmax(44px, 1fr);
         min-height: 0;
+        margin-block: calc(-1 * var(--space-above)) calc(-1 * var(--space-below));
         border-left: 1.5px solid var(--text);
     }
 
@@ -60,6 +61,7 @@
 }
 
 .panel-button:first-child {
+    padding-top: var(--edge-top);
     border-top-color: transparent;
 }
 
