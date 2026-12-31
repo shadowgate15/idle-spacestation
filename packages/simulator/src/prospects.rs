@@ -114,9 +114,11 @@ impl Prospects {
         let mut parts: Vec<Part> = parts_in(plan).collect();
         // What the stage has least of comes first, since the other would be of no use alone.
         let now = &self.settled(station, [0; 4], Aim::Stage).station.view();
-        if let Some(stage) = now.service(Service::Construction) {
-            let crew = operation_in(now, Service::Construction).map_or(0, |one| one.crew);
-            let crew = crew as f64 / stage.crew_needed as f64;
+        if let Some(ConstructionView::Building {
+            stage, operation, ..
+        }) = &now.construction
+        {
+            let crew = operation.crew as f64 / stage.crew_needed as f64;
             let power = 1.0 - now.power.shortfall / stage.power_needed;
             if power < crew {
                 parts.sort_by_key(|&part| part == Part::Service(Service::LifeSupport));
@@ -376,7 +378,10 @@ fn with_stage_staffed(mut station: Station) -> Station {
 
 /// Also when the stage is finished, since then it needs nothing more.
 fn is_stage_running_fully(station: &Station) -> bool {
-    operation(station, Service::Construction).is_none_or(|operation| operation.efficiency >= 1.0)
+    match station.view().construction {
+        Some(ConstructionView::Building { operation, .. }) => operation.efficiency >= 1.0,
+        _ => true,
+    }
 }
 
 pub(crate) fn stage_under_way(station: &Station) -> Option<Stage> {
