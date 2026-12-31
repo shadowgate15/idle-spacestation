@@ -7,7 +7,7 @@ use game::{Absence, Station};
 
 use crate::{
     clock::{Clock, Moment, Stopwatch},
-    session::lock,
+    lock::lock,
 };
 
 /// The station being played, and what says how much time it has yet to live through. The interface

@@ -5,7 +5,7 @@ use std::{
 
 use web_time::{Instant, SystemTime};
 
-use crate::session::lock;
+use crate::lock::lock;
 
 /// Where a session gets all it knows of the time. It may be asked from any thread.
 pub trait Clock: Send + Sync {

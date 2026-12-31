@@ -6,6 +6,7 @@
 
 mod clock;
 mod live_station;
+mod lock;
 mod notice;
 mod session;
 mod storage;

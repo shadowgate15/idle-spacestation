@@ -1,5 +1,5 @@
 use std::{
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex},
     time::Duration,
 };
 
@@ -8,6 +8,7 @@ use game::{another_name, suggested_name, Absence, Action, Event, Refusal, Statio
 use crate::{
     clock::{Clock, Moment},
     live_station::LiveStation,
+    lock::lock,
     notice::{Notice, Standing},
     storage::{Storage, StorageError, StorageKey},
 };
@@ -159,10 +160,6 @@ impl Session {
     fn standing(&self) -> Standing {
         *lock(&self.standing)
     }
-}
-
-pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// A station that has just woken, with a suggested name.
