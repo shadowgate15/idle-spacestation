@@ -1,6 +1,7 @@
 mod app_data;
 mod clock;
 mod orientation;
+mod whole_screen;
 
 use app_data::app_data;
 use clock::MobileClock;
@@ -10,6 +11,7 @@ use dioxus::prelude::*;
 use file_storage::FileStorage;
 use orientation::{sideways_window, stay_sideways};
 use ui::{use_clock_provider, use_out_of_sight_provider, use_storage_provider, GameScreen};
+use whole_screen::cover_whole_screen;
 
 fn main() {
     LaunchBuilder::mobile()
@@ -20,6 +22,7 @@ fn main() {
 #[component]
 fn App() -> Element {
     use_hook(stay_sideways);
+    use_hook(cover_whole_screen);
     use_clock_provider(MobileClock::start);
     use_storage_provider(FileStorage::new(app_data()));
 
