@@ -5507,6 +5507,8 @@ version = "0.1.0"
 dependencies = [
  "dioxus",
  "game",
+ "serde",
+ "serde_json",
  "web-time",
 ]
 

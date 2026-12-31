@@ -27,6 +27,8 @@ pub enum StorageKey {
     Station,
     /// Light or dark. It is the player's choice rather than the station's, so it is kept apart.
     Appearance,
+    /// Volumes and the like, kept apart for the same reason.
+    Sound,
 }
 
 /// Each platform's way of keeping text between sessions. The text is `game`'s to interpret.

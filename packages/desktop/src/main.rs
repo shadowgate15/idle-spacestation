@@ -2,11 +2,11 @@ mod clock;
 mod storage;
 
 use clock::DesktopClock;
-use dioxus::desktop::tao::event::Event;
-use dioxus::desktop::{Config, LogicalSize, WindowBuilder};
+use dioxus::desktop::tao::event::{Event, WindowEvent};
+use dioxus::desktop::{use_wry_event_handler, window, Config, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
 use storage::DesktopStorage;
-use ui::{use_clock_provider, use_storage_provider, GameScreen};
+use ui::{use_clock_provider, use_minimized_provider, use_storage_provider, GameScreen};
 
 fn main() {
     let window = WindowBuilder::new()
@@ -30,6 +30,21 @@ fn main() {
 fn App() -> Element {
     use_clock_provider(DesktopClock::start);
     use_storage_provider(DesktopStorage);
+
+    // There is no event for being minimized, but it always comes with one of these.
+    let mut is_minimized = use_minimized_provider();
+    use_wry_event_handler(move |event, _| {
+        if let Event::WindowEvent {
+            event: WindowEvent::Resized(_) | WindowEvent::Focused(_),
+            ..
+        } = event
+        {
+            let is_minimized_now = window().is_minimized();
+            if *is_minimized.peek() != is_minimized_now {
+                is_minimized.set(is_minimized_now);
+            }
+        }
+    });
 
     rsx! {
         GameScreen {}

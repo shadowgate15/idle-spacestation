@@ -8,7 +8,8 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/clock.rs` is how each platform crate tells the game how much time has passed. It checks a timer against the calendar, because many computers stop their timers while asleep.
 - `src/shape.rs` works out the central shape's outline from the balance. All easing and drifting is CSS, in `shape.css`, so it runs no code while nothing changes.
 - `src/saving.rs` resumes the station and saves it through the storage each platform crate supplies. Each platform runs the saves itself, so they carry on while Dioxus is stalled. The copy of the game opened last has the save, and any other stops saving.
-- `src/settings.rs` is the panel for the station's name, the appearance and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.
+- `src/settings.rs` is the panel for the station's name, the appearance, sound and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.
+- `src/sound/` is the station's hum and the short cues for events. Rust decides what should be heard, and `engine.js` generates it with Web Audio, so there are no sound files. Browsers stay silent until the player first presses something; the desktop app doesn't.
 - `src/automation.rs` is the dialog in which automation is bought and configured, and the button in the strip that opens it. The rest of the screen is `inert` while it is open.
 - `src/absence.rs` is the dialog that tells a returning player what the station did while the game was closed or the computer asleep.
 - `src/dialog.rs` is the box both dialogs share, which keeps the focus inside.

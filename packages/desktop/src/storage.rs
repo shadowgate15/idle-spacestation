@@ -91,5 +91,6 @@ fn file_name(key: StorageKey) -> &'static str {
     match key {
         StorageKey::Station => "station.json",
         StorageKey::Appearance => "appearance.txt",
+        StorageKey::Sound => "sound.json",
     }
 }

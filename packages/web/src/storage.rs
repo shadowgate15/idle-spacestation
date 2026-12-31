@@ -56,6 +56,7 @@ fn name(key: StorageKey) -> &'static str {
     match key {
         StorageKey::Station => "idle-spacestation.station",
         StorageKey::Appearance => "idle-spacestation.appearance",
+        StorageKey::Sound => "idle-spacestation.sound",
     }
 }
 

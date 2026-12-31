@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use dioxus::prelude::*;
-use game::{Absence, Action, Refusal, View};
+use game::{Absence, Action, Event, Refusal, View};
 
 use crate::clock::use_clock;
 use crate::live_station::LiveStation;
@@ -57,6 +57,11 @@ impl GameState {
 
     pub fn dismiss_absence(mut self) {
         self.station.write().dismiss_absence();
+    }
+
+    /// What has happened since this was last called. Reading it subscribes the component to changes.
+    pub fn take_events(&self) -> Vec<Event> {
+        self.station.read().lock().take_events()
     }
 
     /// Replaces the station and its save with a new one.

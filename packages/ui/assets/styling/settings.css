@@ -57,17 +57,17 @@
     font-size: 13px;
 }
 
-.settings-appearance {
+.settings-group {
     min-width: 0;
     padding: 0;
     border: 0;
 }
 
-.settings-appearance .settings-row {
+.settings-group .settings-row {
     gap: 20px;
 }
 
-.settings-appearance label {
+.settings-option {
     display: flex;
     align-items: center;
     gap: 7px;
@@ -75,7 +75,7 @@
 }
 
 /* Drawn here because a browser's own unselected option is too faint in dark. */
-.settings-appearance input {
+.settings-option input {
     display: grid;
     place-content: center;
     width: 18px;
@@ -89,12 +89,44 @@
     cursor: inherit;
 }
 
-.settings-appearance input:checked::before {
+.settings-option input:checked::before {
     width: 9px;
     height: 9px;
     border-radius: 50%;
     background: var(--control);
     content: "";
+}
+
+.settings-option input[type="checkbox"] {
+    border-radius: 5px;
+}
+
+.settings-option input[type="checkbox"]:checked::before {
+    border-radius: 2px;
+}
+
+.settings-group > .settings-option {
+    width: fit-content;
+    margin-top: 8px;
+}
+
+.settings-volume {
+    display: grid;
+    grid-template-columns: 52px 1fr 40px;
+    align-items: center;
+    gap: 10px;
+    min-height: 28px;
+}
+
+.settings-volume input {
+    width: 100%;
+    margin: 0;
+    accent-color: var(--control);
+    cursor: pointer;
+}
+
+.settings-volume span {
+    text-align: right;
 }
 
 .settings-confirm {
