@@ -1,15 +1,26 @@
 /* Over the end of the log. */
-.fast-forward {
+.development-tools {
     grid-area: strip;
     z-index: 1;
-    justify-self: end;
+    place-self: end;
     display: flex;
     align-items: center;
-    align-self: end;
-    justify-content: flex-end;
-    gap: 8px;
+    gap: 12px;
     color: var(--text-muted);
     font-size: 13px;
+    white-space: nowrap;
+}
+
+.built-from {
+    font-size: 12px;
+    pointer-events: none;
+}
+
+.fast-forward {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
 }
 
 .fast-forward-button {
@@ -28,12 +39,26 @@
 }
 
 @media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .development-tools {
+        display: contents;
+    }
+
+    /* Under the shape, where it shows whichever panel is open. */
+    .built-from {
+        grid-area: shape;
+        z-index: 1;
+        place-self: end start;
+        font-size: 11px;
+        line-height: 1.3;
+    }
+
     /* At the foot of the station's panel, over the end of its log. */
     .fast-forward {
         grid-area: panel;
+        z-index: 1;
+        place-self: end;
         display: none;
         padding: 6px 0 0;
-        white-space: nowrap;
     }
 
     .screen:has(.shows-station) .fast-forward {
@@ -49,7 +74,8 @@
     }
 }
 
-@media (max-width: 720px) {
+/* The first is a small phone. In the second, the commit would reach the button for automation. */
+@media (max-width: 720px), (min-width: 1180px) and (max-width: 1239px) {
     .fast-forward span {
         display: none;
     }

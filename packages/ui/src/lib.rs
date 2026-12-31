@@ -6,9 +6,9 @@ mod appearance;
 mod automation;
 mod construction_block;
 mod crew_control;
-mod dialog;
 #[cfg(debug_assertions)]
-mod fast_forward;
+mod development_tools;
+mod dialog;
 mod focus;
 mod format;
 mod game_state;

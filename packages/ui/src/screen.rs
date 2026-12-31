@@ -4,9 +4,9 @@ use session::SystemClock;
 
 use crate::appearance::use_appearance_provider;
 use crate::construction_block::ConstructionBlock;
-use crate::dialog::{use_dialogs_provider, ShownDialog};
 #[cfg(debug_assertions)]
-use crate::fast_forward::FastForward;
+use crate::development_tools::DevelopmentTools;
+use crate::dialog::{use_dialogs_provider, ShownDialog};
 use crate::game_state::use_game_provider;
 use crate::headline::Headline;
 use crate::panels::{use_shown_panel_provider, KeyFigures, PanelList};
@@ -39,7 +39,7 @@ pub fn GameScreen() -> Element {
 
     #[cfg(debug_assertions)]
     let development_tools = rsx! {
-        FastForward {}
+        DevelopmentTools {}
     };
     #[cfg(not(debug_assertions))]
     let development_tools = rsx! {};
