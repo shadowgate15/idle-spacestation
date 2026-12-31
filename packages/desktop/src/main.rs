@@ -1,12 +1,11 @@
 mod clock;
-mod storage;
 
 use clock::DesktopClock;
 use dioxus::desktop::tao::event::{Event, WindowEvent};
 use dioxus::desktop::{use_wry_event_handler, window, Config, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
-use storage::DesktopStorage;
-use ui::{use_clock_provider, use_minimized_provider, use_storage_provider, GameScreen};
+use file_storage::FileStorage;
+use ui::{use_clock_provider, use_out_of_sight_provider, use_storage_provider, GameScreen};
 
 fn main() {
     let window = WindowBuilder::new()
@@ -19,7 +18,7 @@ fn main() {
         .with_window(window)
         .with_custom_event_handler(|event, _| {
             if let Event::LoopDestroyed = event {
-                storage::save_on_exit();
+                file_storage::save_on_exit();
             }
         });
 
@@ -29,11 +28,11 @@ fn main() {
 #[component]
 fn App() -> Element {
     use_clock_provider(DesktopClock::start);
-    use_storage_provider(DesktopStorage);
+    use_storage_provider(FileStorage::new(dirs::data_dir()));
 
     // There is no event for being minimized, but it always comes with one of these. On macOS it
     // doesn't, but there the page is told that it is hidden.
-    let mut is_minimized = use_minimized_provider();
+    let mut is_out_of_sight = use_out_of_sight_provider();
     use_wry_event_handler(move |event, _| {
         if cfg!(target_os = "macos") {
             return;
@@ -44,8 +43,8 @@ fn App() -> Element {
         } = event
         {
             let is_minimized_now = window().is_minimized();
-            if *is_minimized.peek() != is_minimized_now {
-                is_minimized.set(is_minimized_now);
+            if *is_out_of_sight.peek() != is_minimized_now {
+                is_out_of_sight.set(is_minimized_now);
             }
         }
     });

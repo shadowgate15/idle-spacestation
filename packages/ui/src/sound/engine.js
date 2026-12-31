@@ -2,7 +2,7 @@
 //   { hum: { fullness, voices: { reactor, fabrication, cooling, lifeSupport } } }
 //   { cue: "milestone" | "shortageStarted" | "serviceOnline" | "shortageCleared" | "upgrade" }
 //   { settings: { humVolume, eventVolume, isMuted, playsInBackground } }
-//   { isMinimized: true | false }
+//   { isOutOfSight: true | false }
 // Fullness and each voice's efficiency go from 0 to 1, and a voice that is offline is null.
 // Volumes are percentages.
 
@@ -10,6 +10,10 @@
 window.stationSoundChannel = dioxus;
 
 if (!window.AudioContext) return;
+
+// On an iPhone this makes the silent switch count, and lets the player's own music carry on.
+if (navigator.audioSession) navigator.audioSession.type = "ambient";
+
 const context = new AudioContext({ latencyHint: "balanced" });
 
 // Everything is in D major, tuned so that the voices' overtones line up.
@@ -244,14 +248,14 @@ const CUES = {
 const setHum = makeHum(humVolume);
 let hum = null;
 let settings = null;
-let isMinimized = false;
+let isOutOfSight = false;
 let stopping = 0;
 // A cue that came while the context was starting, and when.
 let waiting = null;
 
 function mayBeHeard() {
     if (!settings || settings.isMuted) return false;
-    return settings.playsInBackground || !(document.hidden || isMinimized);
+    return settings.playsInBackground || !(document.hidden || isOutOfSight);
 }
 
 // 60% is the loudness the sounds were chosen at, and the default in `settings.rs`.
@@ -292,9 +296,15 @@ function update() {
     follow();
 }
 
+// Returning to an iPhone app, the first try to start again can come too early to succeed.
+function onSightChange() {
+    update();
+    setTimeout(update, 500);
+}
+
 // The answer may have changed while it was starting or stopping.
 context.addEventListener("statechange", update);
-document.addEventListener("visibilitychange", update);
+document.addEventListener("visibilitychange", onSightChange);
 for (const press of ["pointerup", "keydown"]) {
     document.addEventListener(
         press,
@@ -317,6 +327,10 @@ while (true) {
         continue;
     }
     if ("settings" in message) settings = message.settings;
-    if ("isMinimized" in message) isMinimized = message.isMinimized;
+    if ("isOutOfSight" in message) {
+        isOutOfSight = message.isOutOfSight;
+        onSightChange();
+        continue;
+    }
     update();
 }

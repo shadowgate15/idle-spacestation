@@ -5,8 +5,16 @@ edition = "2021"
 
 [dependencies]
 dioxus = { workspace = true }
+file-storage = { workspace = true }
 tokio = { version = "1", features = ["time"] }
 ui = { workspace = true }
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+dirs = "6"
+
+# Part of Dioxus, so it must match the workspace's version.
+[target.'cfg(target_os = "android")'.dependencies]
+manganis = "=0.7.10"
 
 [features]
 default = ["mobile"]

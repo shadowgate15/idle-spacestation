@@ -6,6 +6,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::saving::{use_storage, StorageKey};
 
+/// Phones pause an app that the player has left, so there the choice isn't offered.
+pub const CAN_PLAY_IN_BACKGROUND: bool = !cfg!(any(target_os = "ios", target_os = "android"));
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct SoundSettings {

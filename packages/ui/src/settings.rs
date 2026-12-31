@@ -4,7 +4,7 @@ use game::{Action, Refusal};
 use crate::appearance::{use_appearance, Appearance};
 use crate::focus::{focus, Mounted};
 use crate::game_state::use_game;
-use crate::sound::{use_sound_settings, SoundSettings};
+use crate::sound::{use_sound_settings, SoundSettings, CAN_PLAY_IN_BACKGROUND};
 
 const SETTINGS_CSS: Asset = asset!("/assets/styling/settings.css");
 const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
@@ -178,13 +178,15 @@ fn SoundChoices() -> Element {
                     store.call(());
                 },
             }
-            Checkbox {
-                name: "Keep playing in the background",
-                checked: plays_in_background,
-                onchange: move |checked| {
-                    settings.write().plays_in_background = checked;
-                    store.call(());
-                },
+            if CAN_PLAY_IN_BACKGROUND {
+                Checkbox {
+                    name: "Keep playing in the background",
+                    checked: plays_in_background,
+                    onchange: move |checked| {
+                        settings.write().plays_in_background = checked;
+                        store.call(());
+                    },
+                }
             }
         }
     }

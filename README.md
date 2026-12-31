@@ -51,6 +51,7 @@ The hooks format and lint your code and check that commit messages follow [Conve
 - **`packages/game`**: the station's state and every rule, in plain Rust.
 - **`packages/simulator`**: simulated players that measure how the game paces. It isn't part of any app.
 - **`packages/ui`**: the shared game screen, with its styles and fonts.
+- **`packages/file-storage`**: saving to files, shared by desktop and mobile.
 - **`packages/web`**, **`packages/desktop`**, **`packages/mobile`**: an entry point per platform that opens the shared screen, plus anything only that platform needs.
 
 ### Running the game

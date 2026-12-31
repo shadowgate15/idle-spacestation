@@ -15,7 +15,7 @@ use crate::game_state::GameState;
 use cue::{Cue, CuePicker};
 use hum::Hum;
 use settings::use_sound_settings_provider;
-pub use settings::{use_sound_settings, SoundSettings};
+pub use settings::{use_sound_settings, SoundSettings, CAN_PLAY_IN_BACKGROUND};
 
 /// What `engine.js` can be told.
 #[derive(Serialize)]
@@ -24,23 +24,24 @@ enum Message {
     Hum(Hum),
     Cue(Cue),
     Settings(SoundSettings),
-    IsMinimized(bool),
+    IsOutOfSight(bool),
 }
 
-/// Whether the game's window is minimized.
+/// Whether the platform says that the player can't see the game.
 #[derive(Clone, Copy)]
-struct IsMinimized(Signal<bool>);
+struct IsOutOfSight(Signal<bool>);
 
-/// Lets a platform say when its window is minimized. Only some webviews tell the page themselves.
+/// Lets a platform say when the game is out of sight, because its window is minimized or the player
+/// has left the app. Only some webviews tell the page themselves.
 /// Call it in a component above `GameScreen`.
-pub fn use_minimized_provider() -> Signal<bool> {
-    use_context_provider(|| IsMinimized(Signal::new(false))).0
+pub fn use_out_of_sight_provider() -> Signal<bool> {
+    use_context_provider(|| IsOutOfSight(Signal::new(false))).0
 }
 
 /// Gives the station its sound for as long as the component is there.
 pub fn use_sound_provider(game: GameState) {
     let settings = use_sound_settings_provider();
-    let is_minimized = use_hook(try_consume_context::<IsMinimized>);
+    let is_out_of_sight = use_hook(try_consume_context::<IsOutOfSight>);
     let hum = use_memo(move || Hum::of(&game.view()));
 
     // Effects wait for the page, which has to be there to run the engine.
@@ -56,8 +57,8 @@ pub fn use_sound_provider(game: GameState) {
     use_effect(move || tell(Message::Settings(settings())));
     use_effect(move || tell(Message::Hum(hum())));
     use_effect(move || {
-        if let Some(IsMinimized(is_minimized)) = is_minimized {
-            tell(Message::IsMinimized(is_minimized()));
+        if let Some(IsOutOfSight(is_out_of_sight)) = is_out_of_sight {
+            tell(Message::IsOutOfSight(is_out_of_sight()));
         }
     });
 

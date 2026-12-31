@@ -29,4 +29,4 @@ mod upgrade_button;
 pub use clock::{use_clock_provider, Clock, Stopwatch};
 pub use saving::{use_storage_provider, Storage, StorageError, StorageKey};
 pub use screen::GameScreen;
-pub use sound::use_minimized_provider;
+pub use sound::use_out_of_sight_provider;
