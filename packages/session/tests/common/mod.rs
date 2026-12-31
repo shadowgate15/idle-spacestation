@@ -14,9 +14,9 @@ use std::{
 };
 
 use game::Action;
-use session::{Clock, Session, Storage, StorageError, StorageKey};
+use session::{Clock, Moment, Session, Storage, StorageError, StorageKey};
 
-/// Long after 1970, as it is on a real one.
+/// What the calendar shows when the computer is new. Long after 1970, as it is on a real one.
 const TODAY: Duration = Duration::from_secs(1_800_000_000);
 
 /// A computer that keeps one save. Every copy of the game opened on it shares its save and time.
@@ -28,8 +28,7 @@ struct Parts {
     trouble: Mutex<Trouble>,
     /// Whether some copy holds `Storage::lock`.
     is_locked: AtomicBool,
-    /// How long it has been running.
-    time: Mutex<Duration>,
+    time: Mutex<Moment>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -47,7 +46,10 @@ impl Computer {
             text: Mutex::new(None),
             trouble: Mutex::new(Trouble::None),
             is_locked: AtomicBool::new(false),
-            time: Mutex::new(Duration::ZERO),
+            time: Mutex::new(Moment {
+                timer: Duration::ZERO,
+                calendar: TODAY,
+            }),
         }))
     }
 
@@ -65,7 +67,7 @@ impl Computer {
         });
         let clock = PretendClock {
             computer: self.clone(),
-            last_asked: Mutex::new(self.time()),
+            opened: self.time().timer,
         };
         Copy {
             session: Session::open(storage.clone(), Arc::new(clock)),
@@ -90,11 +92,22 @@ impl Computer {
         *self.0.trouble.lock().unwrap() == trouble
     }
 
+    /// Lets time pass, whether or not the game is open.
     pub fn wait(&self, duration: Duration) {
-        *self.0.time.lock().unwrap() += duration;
+        self.0.time.lock().unwrap().timer += duration;
+        self.sleep(duration);
     }
 
-    fn time(&self) -> Duration {
+    /// The same, but asleep, which stops the timer as it does on many real computers.
+    pub fn sleep(&self, duration: Duration) {
+        self.0.time.lock().unwrap().calendar += duration;
+    }
+
+    pub fn put_calendar_back(&self, by: Duration) {
+        self.0.time.lock().unwrap().calendar -= by;
+    }
+
+    fn time(&self) -> Moment {
         *self.0.time.lock().unwrap()
     }
 }
@@ -178,17 +191,17 @@ impl Drop for Locked {
 
 struct PretendClock {
     computer: Computer,
-    last_asked: Mutex<Duration>,
+    /// The computer's timer when this copy was opened. A copy's own timer starts then, so it says
+    /// nothing about the time before.
+    opened: Duration,
 }
 
 impl Clock for PretendClock {
-    fn take_elapsed(&self) -> Duration {
-        let now = self.computer.time();
-        let mut last_asked = self.last_asked.lock().unwrap();
-        now - std::mem::replace(&mut *last_asked, now)
-    }
-
-    fn calendar(&self) -> Duration {
-        TODAY + self.computer.time()
+    fn now(&self) -> Moment {
+        let Moment { timer, calendar } = self.computer.time();
+        Moment {
+            timer: timer - self.opened,
+            calendar,
+        }
     }
 }

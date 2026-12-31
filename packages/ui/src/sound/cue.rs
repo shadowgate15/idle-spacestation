@@ -12,8 +12,8 @@ const SHORTAGE_REPEATS_AFTER: Duration = Duration::from_secs(30);
 const SAME_MOMENT: Duration = Duration::from_secs(2);
 
 /// Events are taken several times a second. After a gap longer than this the computer was asleep
-/// or the game stalled, so whatever is reported then is old news. The gap is measured by the
-/// calendar, because many computers stop their timers while asleep.
+/// or the game stalled, so whatever is reported then is old news. The session measures the
+/// gap, with any time asleep.
 const LONGEST_GAP: Duration = Duration::from_secs(5);
 
 /// A short sound that marks an event, the most important first.
@@ -55,7 +55,7 @@ impl Cue {
     }
 }
 
-/// Picks the cue for what has just happened. Moments are times since the start of 1970.
+/// Picks the cue for what has just happened. Moments are times since the game was opened.
 #[derive(Default)]
 pub struct CuePicker {
     /// When events were last taken, or `None` before the first time.

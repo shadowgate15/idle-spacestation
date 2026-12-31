@@ -4,7 +4,6 @@ mod absence;
 mod action_button;
 mod appearance;
 mod automation;
-mod clock;
 mod crew_control;
 mod dialog;
 #[cfg(debug_assertions)]
@@ -28,8 +27,9 @@ mod storage;
 mod strip;
 mod too_narrow;
 mod upgrade_button;
+mod wait;
 
-pub use clock::{use_clock_provider, Clock, Stopwatch};
 pub use screen::GameScreen;
 pub use sound::use_out_of_sight_provider;
 pub use storage::use_storage_provider;
+pub use wait::use_wait_provider;

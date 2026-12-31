@@ -6,7 +6,7 @@ use std::{
 use game::{another_name, suggested_name, Absence, Action, Event, Refusal, Station, View};
 
 use crate::{
-    clock::Clock,
+    clock::{Clock, Moment},
     live_station::LiveStation,
     notice::{Notice, Standing},
     storage::{Storage, StorageError, StorageKey},
@@ -32,9 +32,11 @@ pub struct Session {
 impl Session {
     /// Resumes the saved station, or starts a new one, and has the storage keep it saved.
     pub fn open(storage: Arc<dyn Storage>, clock: Arc<dyn Clock>) -> Arc<Self> {
-        let resumed = resume(&*storage, &*clock);
+        // Time before this moment is what the save missed, and time after it is measured from here.
+        let now = clock.now();
+        let resumed = resume(&*storage, now);
         let session = Arc::new(Self {
-            station: LiveStation::new(resumed.station, clock.clone()),
+            station: LiveStation::new(resumed.station, clock.clone(), now),
             storage: storage.clone(),
             clock,
             last_saved: Mutex::new(None),
@@ -55,6 +57,11 @@ impl Session {
     /// Saving does the same, so the station misses nothing if this isn't called for a while.
     pub fn catch_up(&self) {
         self.station.catch_up();
+    }
+
+    /// How long the game has been open, with any time that the computer was asleep.
+    pub fn open_for(&self) -> Duration {
+        self.station.open_for()
     }
 
     /// What the player can know about the station, as it was last caught up.
@@ -102,12 +109,12 @@ impl Session {
 
     /// A name to suggest for the station that this one launches.
     pub fn name_to_suggest(&self) -> &'static str {
-        another_name(name_choice(&*self.clock), &self.view().name)
+        another_name(name_choice(self.clock.now()), &self.view().name)
     }
 
     /// Replaces the station with a new one, and the save as well if it is this copy's to replace.
     pub fn start_over(&self) {
-        self.station.replace(new_station(&*self.clock));
+        self.station.replace(new_station(self.clock.now()));
         // Nothing said about the last station's save is about this one, so start afresh. The
         // player may have dismissed something that is just as true of the new one.
         *lock(&self.notice) = Notice::new(None);
@@ -119,8 +126,7 @@ impl Session {
         if matches!(self.standing(), Standing::OutOfReach | Standing::TakenOver) {
             return;
         }
-        self.station.catch_up();
-        let text = self.station.lock().save_at(self.clock.calendar());
+        let text = self.station.save();
         let standing = self
             .save_unless_taken_over(&mut last_saved, text)
             .unwrap_or_else(|error| {
@@ -160,14 +166,14 @@ pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// A station that has just woken, with a suggested name.
-fn new_station(clock: &dyn Clock) -> Station {
-    Station::new(suggested_name(name_choice(clock)))
+fn new_station(now: Moment) -> Station {
+    Station::new(suggested_name(name_choice(now)))
 }
 
 /// Picks one of the names there are to suggest. The moment is random enough, and the next second
 /// picks another.
-fn name_choice(clock: &dyn Clock) -> u64 {
-    clock.calendar().as_secs()
+fn name_choice(now: Moment) -> u64 {
+    now.calendar.as_secs()
 }
 
 struct Resumed {
@@ -179,10 +185,10 @@ struct Resumed {
     standing: Standing,
 }
 
-fn resume(storage: &dyn Storage, clock: &dyn Clock) -> Resumed {
+fn resume(storage: &dyn Storage, now: Moment) -> Resumed {
     let mut closed_for = Duration::ZERO;
     let (station, notice, standing) = match storage.load(StorageKey::Station) {
-        Ok(None) => (new_station(clock), None, Standing::Working),
+        Ok(None) => (new_station(now), None, Standing::Working),
         Ok(Some(text)) => match Station::load(&text) {
             Ok(mut station) => {
                 // Without this the first save could be the same as the one it replaces, and the
@@ -190,19 +196,15 @@ fn resume(storage: &dyn Storage, clock: &dyn Clock) -> Resumed {
                 station.advance(Duration::from_nanos(1));
                 // The computer's clock may have been put back since.
                 closed_for = game::saved_at(&text)
-                    .map(|saved_at| clock.calendar().saturating_sub(saved_at))
+                    .map(|saved_at| now.calendar.saturating_sub(saved_at))
                     .unwrap_or_default();
                 (station, None, Standing::Working)
             }
-            Err(error) => (
-                new_station(clock),
-                Some(error.to_string()),
-                Standing::Working,
-            ),
+            Err(error) => (new_station(now), Some(error.to_string()), Standing::Working),
         },
         Err(error) => {
             tracing::error!("Couldn't read the save: {error}");
-            (new_station(clock), None, Standing::OutOfReach)
+            (new_station(now), None, Standing::OutOfReach)
         }
     };
     Resumed {

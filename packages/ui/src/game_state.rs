@@ -2,10 +2,10 @@ use std::{sync::Arc, time::Duration};
 
 use dioxus::prelude::*;
 use game::{Absence, Action, Event, Refusal, View};
-use session::Session;
+use session::{Session, SystemClock};
 
-use crate::clock::{use_clock, SessionClock};
 use crate::storage::use_storage;
+use crate::wait::use_wait;
 
 /// How often the station catches up with the clock.
 const UPDATE_EVERY: Duration = Duration::from_millis(250);
@@ -64,6 +64,12 @@ impl GameState {
         self.session.read().take_events()
     }
 
+    /// How long the game has been open, with any time that the computer was asleep. It changes all
+    /// the time, so reading it subscribes to nothing.
+    pub fn open_for(&self) -> Duration {
+        self.session.peek().open_for()
+    }
+
     /// Replaces the station and its save with a new one.
     pub fn start_over(mut self) {
         self.session.write().start_over();
@@ -78,8 +84,8 @@ impl GameState {
 /// Resumes the saved station or starts a new one, keeps it running and shares it with the components below.
 pub fn use_game_provider() -> GameState {
     let storage = use_storage();
-    let clock = use_clock();
-    let mut session = use_signal(|| Session::open(storage, Arc::new(SessionClock(clock.clone()))));
+    let wait = use_wait();
+    let mut session = use_signal(|| Session::open(storage, Arc::new(SystemClock::start())));
     let view = use_memo(move || session.read().view());
     let absence = use_memo(move || session.read().absence());
     let notice = use_memo(move || session.read().notice());
@@ -91,10 +97,10 @@ pub fn use_game_provider() -> GameState {
     });
 
     use_future(move || {
-        let clock = clock.clone();
+        let wait = wait.clone();
         async move {
             loop {
-                clock.sleep(UPDATE_EVERY).await;
+                wait(UPDATE_EVERY).await;
                 session.write().catch_up();
             }
         }

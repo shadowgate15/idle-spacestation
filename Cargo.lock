@@ -4862,6 +4862,7 @@ version = "0.1.0"
 dependencies = [
  "game",
  "tracing",
+ "web-time",
 ]
 
 [[package]]
@@ -5757,7 +5758,6 @@ dependencies = [
  "serde",
  "serde_json",
  "session",
- "web-time",
 ]
 
 [[package]]

@@ -1,11 +1,8 @@
-mod clock;
-
-use clock::DesktopClock;
 use dioxus::desktop::tao::event::{Event, WindowEvent};
 use dioxus::desktop::{use_wry_event_handler, window, Config, LogicalSize, WindowBuilder};
 use dioxus::prelude::*;
 use file_storage::FileStorage;
-use ui::{use_clock_provider, use_out_of_sight_provider, use_storage_provider, GameScreen};
+use ui::{use_out_of_sight_provider, use_storage_provider, use_wait_provider, GameScreen};
 
 fn main() {
     let window = WindowBuilder::new()
@@ -34,7 +31,7 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-    use_clock_provider(DesktopClock::start);
+    use_wait_provider(tokio::time::sleep);
     use_storage_provider(FileStorage::new(dirs::data_dir()));
 
     // There is no event for being minimized, but it always comes with one of these. On macOS it
