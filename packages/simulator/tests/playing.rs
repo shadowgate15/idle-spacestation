@@ -23,7 +23,7 @@ fn played(player: &mut dyn Player, length: Duration, judges_purchases: bool) -> 
 }
 
 /// Measured once for every test that only needs a report.
-fn first_stage() -> &'static Report {
+fn first_period() -> &'static Report {
     static REPORT: LazyLock<Report> = LazyLock::new(|| measure(1));
     &REPORT
 }
@@ -167,7 +167,7 @@ fn a_player_who_checks_in_only_acts_during_visits() {
 
 #[test]
 fn the_same_game_always_gives_the_same_report() {
-    let first = first_stage();
+    let first = first_period();
     let second = measure(1);
 
     assert_eq!(*first, second);
@@ -176,10 +176,10 @@ fn the_same_game_always_gives_the_same_report() {
 
 #[test]
 fn a_comparison_shows_both_values_of_what_changed() {
-    let before = first_stage();
+    let before = first_period();
     let mut after = before.clone();
-    after.players[0].stages[0].measures[0].value = Value::Share(0.123);
-    let Value::Share(share) = before.players[0].stages[0].measures[0].value else {
+    after.players[0].periods[0].measures[0].value = Value::Share(0.123);
+    let Value::Share(share) = before.players[0].periods[0].measures[0].value else {
         panic!("the first measure is a share of the time");
     };
 
@@ -188,6 +188,15 @@ fn a_comparison_shows_both_values_of_what_changed() {
     let changed = format!("{:.0}% → **12%**", share * 100.0);
     assert!(text.contains(&changed), "{text}");
     assert_eq!(text.matches('→').count(), 1, "{text}");
+}
+
+#[test]
+fn a_report_from_before_periods_had_that_name_can_be_compared() {
+    let report = first_period();
+    let text = serde_json::to_string(report).unwrap();
+    let earlier: Report = serde_json::from_str(&text.replace("\"periods\"", "\"stages\"")).unwrap();
+
+    assert_eq!(comparison(&earlier, report), summary(report));
 }
 
 #[test]

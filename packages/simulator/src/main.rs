@@ -4,7 +4,7 @@ mod compare;
 
 use std::{env, error::Error, fs, process::ExitCode};
 
-use simulator::{comparison, match_save, measure, summary, STAGES};
+use simulator::{comparison, match_save, measure, summary, PERIODS};
 
 const USAGE: &str = "\
 Plays the game with simulated players and measures how each game went.
@@ -32,7 +32,7 @@ fn main() -> ExitCode {
 fn run() -> Result<String, Box<dyn Error>> {
     let args: Vec<String> = env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
-    let here = || measure(STAGES.len());
+    let here = || measure(PERIODS.len());
     Ok(match args[..] {
         [] => summary(&here()),
         ["compare", before] => comparison(&compare::measure_commit(before)?, &here()),

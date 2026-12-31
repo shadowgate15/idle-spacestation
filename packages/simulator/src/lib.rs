@@ -16,6 +16,6 @@ pub use game_play::{play, Choice, Look, Milestone, Upgrades};
 pub use measures::{measures, Measure, Value};
 pub use player::{Careless, CheckIn, Eager, Planner, Player, Presses};
 pub use prospects::{Prospects, Purchase, PARTS};
-pub use report::{measure, PlayerReport, Report, StageReport, STAGES};
+pub use report::{measure, PeriodReport, PlayerReport, Report, PERIODS};
 pub use save_match::match_save;
 pub use table::{comparison, summary};

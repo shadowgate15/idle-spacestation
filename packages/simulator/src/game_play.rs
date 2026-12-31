@@ -121,8 +121,8 @@ pub struct Look {
     pub reached: Vec<Milestone>,
 }
 
-/// Plays a station for this long, counted as if it had just woken. Working out what was worth buying at every
-/// look takes most of the time, so only do it when it is measured.
+/// Plays a station for this long, counted as if it had just woken. Working out what was worth buying
+/// at every look takes most of the time, so only do it when it is measured.
 pub fn play(
     station: &mut Station,
     player: &mut dyn Player,
