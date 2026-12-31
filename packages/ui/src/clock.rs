@@ -29,6 +29,19 @@ pub(crate) fn use_clock() -> Arc<dyn Clock> {
     use_context()
 }
 
+/// What the session needs to know of the time, from the platform's clock and the calendar.
+pub(crate) struct SessionClock(pub Arc<dyn Clock>);
+
+impl session::Clock for SessionClock {
+    fn take_elapsed(&self) -> Duration {
+        self.0.take_elapsed()
+    }
+
+    fn calendar(&self) -> Duration {
+        calendar_time()
+    }
+}
+
 /// Measures the time between laps, for building a [`Clock`]. Timers can fire late, so time is
 /// always measured and never counted in ticks.
 pub struct Stopwatch(Mutex<Moment>);
