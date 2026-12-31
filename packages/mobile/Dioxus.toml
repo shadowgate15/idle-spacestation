@@ -1,0 +1,7 @@
+# Required of apps built with the iOS 27 SDK. The class is in src/scene.rs.
+[ios.plist.UIApplicationSceneManifest]
+UIApplicationSupportsMultipleScenes = false
+
+[[ios.plist.UIApplicationSceneManifest.UISceneConfigurations.UIWindowSceneSessionRoleApplication]]
+UISceneConfigurationName = "Default"
+UISceneDelegateClassName = "SpacestationSceneDelegate"
