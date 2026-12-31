@@ -88,7 +88,7 @@ impl Station {
     }
 
     pub(crate) fn notice_milestones(&mut self) {
-        let is_fully_balanced = Service::FIRST_THREE.into_iter().all(|service| {
+        let is_fully_balanced = Service::KEEPING_STATION_GOING.into_iter().all(|service| {
             self.running_service(service)
                 .is_some_and(|running| self.needs_met(running).efficiency() >= 1.0)
         });
@@ -161,8 +161,8 @@ impl Station {
     }
 
     /// Describes the latest arrivals. Since then the headcount can only have changed by a launch, and
-    /// those who left with it were still aboard. Each wording fits one or many. There are five because life support makes room for four at a time, and with
-    /// four the same one would come up every time.
+    /// those who left with it were still aboard. Each wording fits one or many. There are five because
+    /// life support makes room for four at a time, and with four the same one would come up every time.
     fn arrived(&self) -> String {
         let wordings = [
             "I have told the newest that the noise is normal. It is, now.",
@@ -173,7 +173,7 @@ impl Station {
         ];
         let place = |event| self.log.events.iter().position(|&logged| logged == event);
         let left_since = if place(Event::Launched) > place(Event::Arrived) {
-            tuning::STARTING_CREW
+            tuning::CREW_LEAVING_AT_LAUNCH
         } else {
             0
         };

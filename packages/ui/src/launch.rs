@@ -1,7 +1,7 @@
 //! Launching the new station, the closing screen that follows and what construction shows from then on.
 
 use dioxus::prelude::*;
-use game::{another_name, Action};
+use game::{another_name, Action, Launch, View};
 
 use crate::action_button::ActionButton;
 use crate::dialog::Dialog;
@@ -29,6 +29,11 @@ impl ClosingScreenState {
 pub fn use_closing_screen_provider() -> ClosingScreenState {
     let is_open = use_signal(|| false);
     use_context_provider(|| ClosingScreenState { is_open })
+}
+
+/// What is kept of the launch, or `None` before it.
+fn launch_record(view: &View) -> Option<&Launch> {
+    view.construction.as_ref()?.launch.as_ref()
 }
 
 /// Names the finished new station and launches it. Only the button launches, and not Enter in the
@@ -92,11 +97,7 @@ pub fn Launched() -> Element {
     use_focus_after(is_open.into(), button);
 
     let view = game.view();
-    let Some(launch) = view
-        .construction
-        .as_ref()
-        .and_then(|built| built.launch.as_ref())
-    else {
+    let Some(launch) = launch_record(&view) else {
         return rsx! {};
     };
 
@@ -128,11 +129,7 @@ pub fn ClosingScreen() -> Element {
         return rsx! {};
     }
     let view = game.view();
-    let Some(launch) = view
-        .construction
-        .as_ref()
-        .and_then(|built| built.launch.as_ref())
-    else {
+    let Some(launch) = launch_record(&view) else {
         return rsx! {};
     };
 

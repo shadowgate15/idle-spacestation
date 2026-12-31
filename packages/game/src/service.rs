@@ -27,7 +27,8 @@ pub enum Service {
 impl Service {
     /// Those that keep the station itself going, in the order they are offered. Construction comes
     /// after them. Services are declared, and so sorted, in this order too.
-    pub(crate) const FIRST_THREE: [Self; 3] = [Self::Fabrication, Self::LifeSupport, Self::Cooling];
+    pub(crate) const KEEPING_STATION_GOING: [Self; 3] =
+        [Self::Fabrication, Self::LifeSupport, Self::Cooling];
 
     pub const fn name(self) -> &'static str {
         match self {

@@ -72,7 +72,8 @@ impl Station {
         Ok(())
     }
 
-    /// The level of the reactor or an online service, or `None` for any other service.
+    /// The level of the reactor or a running service, or `None` for a service that is offline or has
+    /// no work to do, as construction has none between stages.
     pub(crate) fn level(&self, part: Part) -> Option<u64> {
         match part {
             Part::Reactor => Some(self.reactor.level),
@@ -82,7 +83,7 @@ impl Station {
 
     /// How many upgrades the player has bought, which the levels add up to.
     pub(crate) fn upgrades_bought(&self) -> u64 {
-        let services = Service::FIRST_THREE.map(Part::Service);
+        let services = Service::KEEPING_STATION_GOING.map(Part::Service);
         services
             .into_iter()
             .chain([Part::Reactor])

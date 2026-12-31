@@ -127,13 +127,18 @@ pub enum StageCondition {
 }
 
 impl Station {
-    pub(crate) fn start_stage(&mut self) -> Result<(), Refusal> {
+    /// Whether construction can still be given something to do, or why not.
+    pub(crate) fn check_construction_online(&self) -> Result<(), Refusal> {
         match self.services.get(&Service::Construction) {
-            None => return Err(Refusal::NotOffered),
-            Some(ServiceState::Offered) => return Err(Refusal::NotOnline),
-            Some(ServiceState::ShutDown) => return Err(Refusal::AlreadyLaunched),
-            Some(ServiceState::Online(_)) => {}
+            None => Err(Refusal::NotOffered),
+            Some(ServiceState::Offered) => Err(Refusal::NotOnline),
+            Some(ServiceState::ShutDown) => Err(Refusal::AlreadyLaunched),
+            Some(ServiceState::Online(_)) => Ok(()),
         }
+    }
+
+    pub(crate) fn start_stage(&mut self) -> Result<(), Refusal> {
+        self.check_construction_online()?;
         if self.construction.worked.is_some() {
             return Err(Refusal::StageUnderWay);
         }

@@ -51,12 +51,7 @@ impl Launch {
 
 impl Station {
     pub(crate) fn launch(&mut self, name: &str) -> Result<(), Refusal> {
-        match self.services.get(&Service::Construction) {
-            None => return Err(Refusal::NotOffered),
-            Some(ServiceState::Offered) => return Err(Refusal::NotOnline),
-            Some(ServiceState::ShutDown) => return Err(Refusal::AlreadyLaunched),
-            Some(ServiceState::Online(_)) => {}
-        }
+        self.check_construction_online()?;
         if !self.is_ready_to_launch() {
             return Err(Refusal::NotBuilt);
         }
@@ -65,8 +60,7 @@ impl Station {
         self.services
             .insert(Service::Construction, ServiceState::ShutDown);
         self.remove_from_order(Service::Construction);
-        // The new station begins as this one did.
-        self.lose_crew(tuning::STARTING_CREW);
+        self.lose_crew(tuning::CREW_LEAVING_AT_LAUNCH);
         self.construction.launch = Some(Launch {
             name,
             lasted: self.run.as_ref().map(|run| run.lasted),

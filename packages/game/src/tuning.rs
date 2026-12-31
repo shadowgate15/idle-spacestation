@@ -35,6 +35,10 @@ pub(crate) const SHORTEST_ABSENCE_MENTIONED: Duration = Duration::from_secs(5 * 
 pub(crate) const HIGHEST_COUNT: u64 = 1 << f64::MANTISSA_DIGITS;
 
 pub(crate) const STARTING_CREW: u64 = 2;
+/// The crew who leave with a new station, which begins with as many as this one did. The log's line
+/// about the launch (`log.rs`), the farewell (`launch.rs`) and the Launch button (`launch.rs` in `ui`)
+/// say "two", so change them along with it.
+pub(crate) const CREW_LEAVING_AT_LAUNCH: u64 = STARTING_CREW;
 /// The crew that emergency reserves always support, whatever life support does.
 pub(crate) const EMERGENCY_RESERVES_ROOM: f64 = 2.0;
 /// How long crew take to arrive once there is room. Everyone there is room for arrives together, so

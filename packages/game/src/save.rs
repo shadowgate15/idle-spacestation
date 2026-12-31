@@ -179,7 +179,7 @@ impl Automation {
             Self::Offered => log.contains(Event::FirstFullBalance),
             Self::Bought(CrewPlacement { is_on: _, order }) => {
                 log.contains(Event::FirstFullBalance)
-                    && Service::FIRST_THREE
+                    && Service::KEEPING_STATION_GOING
                         .iter()
                         .all(|service| order.contains(service))
                     && (is_construction_online || !order.contains(&Service::Construction))
@@ -190,8 +190,8 @@ impl Automation {
 }
 
 impl Construction {
-    /// `service` is how construction itself stands, which is shut down from the launch on. Its crew are checked here, as only a stage under
-    /// way needs any.
+    /// `service` is how construction itself stands, which is shut down from the launch on. Its crew
+    /// are checked here, as only a stage under way needs any.
     fn is_possible(&self, service: Option<&ServiceState>) -> bool {
         let Self {
             stages_finished,
