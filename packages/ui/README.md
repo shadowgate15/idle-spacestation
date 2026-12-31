@@ -8,7 +8,7 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/panels.rs` holds which region a compact screen shows, the list the player picks it from, and the key figures under the shape.
 - Under `pointer: coarse`, everything that can be pressed is at least 44 pixels in both directions, apart from the development tools.
 - `src/game_state.rs` opens the session and turns its changes into signals. Components read `use_game().view()` and send player actions with `apply`; the rules are in [`packages/game`](../game), and resuming and saving are in [`packages/session`](../session).
-- `src/clock.rs` is how each platform crate tells the game how much time has passed. It checks a timer against the calendar, because many computers stop their timers while asleep.
+- `src/wait.rs` shares the way to wait that each platform crate supplies. The session measures how much time has really passed.
 - `src/shape.rs` works out the central shape's outline from the balance. All easing and drifting is CSS, in `shape.css`, so it runs no code while nothing changes.
 - `src/storage.rs` shares the storage that each platform crate supplies. The session keeps the station in it, and the appearance and the sound settings are kept there too.
 - `src/settings.rs` is the panel for the station's name, the appearance, sound and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.

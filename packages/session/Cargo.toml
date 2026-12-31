@@ -6,3 +6,4 @@ edition = "2021"
 [dependencies]
 game = { workspace = true }
 tracing = "0.1"
+web-time = "1.1"

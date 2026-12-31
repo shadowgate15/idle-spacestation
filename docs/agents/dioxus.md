@@ -7,7 +7,7 @@ The `dioxus` crate and the `dx` CLI are pinned separately, in `Cargo.toml` and `
 ## Where code goes
 
 - **`packages/game`**: the station's state and every rule, with no Dioxus or platform dependency. `ui` only shows its `View` and sends it `Action`s.
-- **`packages/session`**: resuming the station, keeping it up to date, saving it and what to tell the player about their save, with no Dioxus. It defines the `Storage` that platforms implement. `ui` only turns its changes into signals.
+- **`packages/session`**: resuming the station, keeping it up to date, saving it, measuring time and what to tell the player about their save, with no Dioxus. It defines the `Storage` that platforms implement, and it is the only place that reads a timer or the calendar. `ui` only turns its changes into signals.
 - **`packages/simulator`**: simulated players that measure how the game paces. No app depends on it.
 - **`packages/ui`**: components used by more than one platform. Keep its dependencies platform-neutral.
 - **`packages/file-storage`**: saving to files, shared by `desktop` and `mobile`.

@@ -5,23 +5,28 @@ use std::{
 
 use game::{Absence, Station};
 
-use crate::{clock::Clock, session::lock};
+use crate::{
+    clock::{Clock, Moment, Stopwatch},
+    session::lock,
+};
 
-/// The station being played, and the clock that says how much time it has yet to live through.
-/// The interface and saving share it, and saving may happen on a thread of its own.
+/// The station being played, and what says how much time it has yet to live through. The interface
+/// and saving share it. Saving may happen on a thread of its own, which then keeps the time while
+/// the interface is stalled.
 pub struct LiveStation {
     station: Mutex<Station>,
     /// What the station did while the player was away, until they have seen it.
     absence: Mutex<Option<Absence>>,
-    clock: Arc<dyn Clock>,
+    stopwatch: Stopwatch,
 }
 
 impl LiveStation {
-    pub fn new(station: Station, clock: Arc<dyn Clock>) -> Self {
+    /// The station lives through the time from `now` on.
+    pub fn new(station: Station, clock: Arc<dyn Clock>, now: Moment) -> Self {
         Self {
             station: Mutex::new(station),
             absence: Mutex::new(None),
-            clock,
+            stopwatch: Stopwatch::start(clock, now),
         }
     }
 
@@ -34,7 +39,20 @@ impl LiveStation {
     pub fn catch_up(&self) {
         // The time is taken with the station locked, so that it can't go to a replacement.
         let mut station = self.lock();
-        self.pass(&mut station, self.clock.take_elapsed());
+        self.pass(&mut station, self.stopwatch.lap().lasted);
+    }
+
+    /// The station as text, caught up to the very moment that the text says it was saved.
+    pub fn save(&self) -> String {
+        let mut station = self.lock();
+        let lap = self.stopwatch.lap();
+        self.pass(&mut station, lap.lasted);
+        station.save_at(lap.ended.calendar)
+    }
+
+    /// How long ago this was made, whether or not the station has caught up.
+    pub fn open_for(&self) -> Duration {
+        self.stopwatch.total()
     }
 
     /// Runs the station for time that passed before the game was opened.
@@ -68,7 +86,7 @@ impl LiveStation {
     /// Puts another station in this one's place. Time that has already passed isn't its own.
     pub fn replace(&self, new: Station) {
         let mut station = self.lock();
-        self.clock.take_elapsed();
+        self.stopwatch.lap();
         *station = new;
         self.dismiss_absence();
     }
