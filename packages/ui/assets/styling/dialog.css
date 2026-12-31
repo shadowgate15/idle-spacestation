@@ -10,7 +10,10 @@
 }
 
 .dialog {
-    width: 500px;
+    width: min(500px, 100% - 24px);
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 24px 28px;
     border: 1.5px solid var(--text);
     border-radius: 22px;
@@ -25,4 +28,22 @@
 /* It has the focus only until the player moves to a control inside. */
 .dialog:focus-visible {
     outline: none;
+}
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .dialog {
+        padding: 14px 18px;
+        border-radius: 18px;
+    }
+
+    .dialog h2 {
+        font-size: 23px;
+    }
+}
+
+/* The message about turning the phone takes its place. */
+@media (max-width: 559px) {
+    .dialog-backdrop {
+        display: none;
+    }
 }

@@ -19,7 +19,7 @@ pub fn Reactor() -> Element {
     let view = game.view();
 
     rsx! {
-        section {
+        section { class: "strip-reactor",
             h3 { class: "strip-title", "Reactor, level {format::amount(view.reactor.level as f64)}" }
             p { class: "strip-figure", "{format::power(view.reactor.output)}" }
             p { "of {format::power(view.reactor.capacity)} capacity" }

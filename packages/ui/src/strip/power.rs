@@ -13,7 +13,7 @@ pub fn Power() -> Element {
     let shown = format::compare_power(view.power.generated, view.power.wanted);
 
     rsx! {
-        section {
+        section { class: "strip-power",
             h3 { class: "strip-title", "Power" }
             if view.power.wanted > 0.0 {
                 p { "{shown.generated} generated, {shown.wanted} wanted" }

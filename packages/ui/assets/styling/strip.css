@@ -24,3 +24,65 @@
 .strip .action-button {
     margin-top: 6px;
 }
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .strip {
+        grid-area: panel;
+        display: none;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        font-size: inherit;
+    }
+
+    .strip.shows-reactor,
+    .strip.shows-station {
+        display: flex;
+    }
+
+    /* The station's name and settings are above it. */
+    .strip.shows-station {
+        padding-top: 48px;
+    }
+
+    .strip-materials,
+    .shows-reactor > :is(.strip-crew, .log),
+    .shows-station > :is(.strip-reactor, .strip-power) {
+        display: none;
+    }
+
+    .shows-reactor .strip-power {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .strip .action-button {
+        margin-top: auto;
+    }
+
+    .shows-station .strip-crew {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .strip-crew > * {
+        grid-column: 1 / -1;
+    }
+
+    .strip-crew > :is(.strip-title, .strip-figure) {
+        grid-column: 1;
+    }
+
+    .strip-crew > .small-button {
+        grid-area: 1 / 2 / span 2;
+        align-self: center;
+        margin: 0;
+    }
+
+    .strip-figure {
+        font-size: calc(var(--compact-text) * 1.7);
+    }
+}

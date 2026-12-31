@@ -17,3 +17,18 @@
     font-size: 13px;
     cursor: pointer;
 }
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .notice {
+        padding: 0 0 4px;
+        font-size: 13px;
+        line-height: 1.2;
+    }
+}
+
+@media (pointer: coarse) {
+    .notice-dismiss {
+        min-height: 44px;
+        border-radius: 22px;
+    }
+}

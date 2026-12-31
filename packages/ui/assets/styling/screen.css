@@ -1,4 +1,5 @@
-/* Below the minimum size the page scrolls instead of letting regions overlap. */
+/* Every region is in view at once. This needs 1180 by 688 pixels, or 1180 by
+   800 where the controls are sized for touch. */
 .screen {
     display: grid;
     grid-template:
@@ -8,13 +9,40 @@
         "strip strip strip" auto
         / 372px minmax(0, 1fr) 372px;
     column-gap: 24px;
-    min-width: 1180px;
     height: 100vh;
-    min-height: 688px;
     padding: 22px 44px 12px;
 }
 
 /* It has the focus only for a moment after a dialog closes, and nothing in it is chosen yet. */
 .screen:focus-visible {
     outline: none;
+}
+
+/* The compact layout, for anything smaller, such as a phone held sideways. The shape stays in view
+   and the other regions take turns in one panel. Every stylesheet that changes for it repeats this
+   condition, because CSS can't name one. */
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .screen {
+        --compact-text: clamp(12.5px, 0.9vw + 1.6vh, 15px);
+
+        grid-template:
+            "headline panel list" auto
+            "shape panel list" minmax(0, 1fr)
+            "figures panel list" auto
+            / minmax(0, 1fr) clamp(228px, 39.5vw, 460px) clamp(94px, 13vw, 140px);
+        column-gap: clamp(8px, 1.6vw, 22px);
+        /* Follows a phone browser's bars as they come and go. */
+        height: 100dvh;
+        /* On a tablet held upright, the parts stay together in the middle. */
+        max-height: 688px;
+        margin-block: max(0px, (100dvh - 688px) / 2);
+        padding: 8px 12px 6px;
+        font-size: var(--compact-text);
+    }
+}
+
+@media (max-width: 559px) {
+    .screen {
+        display: none;
+    }
 }

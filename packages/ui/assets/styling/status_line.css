@@ -33,3 +33,21 @@
     stroke: var(--status-symbol-behind, var(--surface));
     stroke-width: 2;
 }
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .status-line {
+        font-size: inherit;
+    }
+}
+
+/* The symbol says it too, and the detail that follows needs the space. */
+@media (max-width: 720px) {
+    .status-word {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}

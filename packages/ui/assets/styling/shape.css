@@ -177,3 +177,49 @@
         transition: none;
     }
 }
+
+/* Only a compact screen has anything to pick. */
+.shape-quarters {
+    display: none;
+}
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .shape-figure {
+        width: min(100cqw - 46px, 100cqh - 42px);
+    }
+
+    .shape-labels text {
+        font-size: 13px;
+    }
+
+    .shape-balance {
+        font-size: calc(var(--narrowest) * 50cqw * 0.15);
+    }
+
+    .shape-balance p:not(.shape-balance-level) {
+        font-size: max(12px, 1em);
+    }
+
+    /* Below the ring, which is too small to hold it. */
+    .shape-dormant {
+        top: calc(50% + var(--ring) * 50% + 24px);
+        font-size: 14px;
+        white-space: nowrap;
+    }
+
+    .shape-quarters {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template: 1fr 1fr / 1fr 1fr;
+        width: min(100cqw, 100cqh);
+        aspect-ratio: 1;
+        margin: auto;
+    }
+
+    .shape-quarter {
+        cursor: pointer;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+}

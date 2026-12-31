@@ -70,7 +70,10 @@ pub fn UpgradeButton(part: Part, upgrade: UpgradeView) -> Element {
                 _ = game.apply(action);
             },
             span { class: "action-button-line",
-                span { "Upgrade {name}" }
+                span {
+                    "Upgrade"
+                    span { class: "upgrade-name", " {name}" }
+                }
                 span { "{format::cost(&upgrade.cost)}" }
             }
             for (index, gain) in describe_gain(&upgrade.gain).into_iter().enumerate() {

@@ -1,0 +1,113 @@
+/* Both of these stand in for what a compact screen can't show at once. */
+.panel-list,
+.key-figures {
+    display: none;
+}
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .panel-list {
+        grid-area: list;
+        display: grid;
+        grid-auto-rows: minmax(44px, 1fr);
+        min-height: 0;
+        border-left: 1.5px solid var(--text);
+    }
+
+    .key-figures {
+        grid-area: figures;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr 1fr;
+        gap: 6px;
+        padding-top: 4px;
+        border-top: 1.5px solid var(--text);
+        font-size: max(12px, var(--compact-text) - 1px);
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+}
+
+.key-figures .short {
+    color: var(--status-short);
+}
+
+.key-figure {
+    font: 600 calc(var(--compact-text) * 1.45) / 1.1 var(--font-display);
+    font-stretch: 90%;
+    letter-spacing: -0.02em;
+}
+
+.panel-button {
+    --offer: var(--action);
+    --on-offer: var(--on-action);
+
+    display: grid;
+    align-content: center;
+    gap: 1px;
+    min-width: 0;
+    padding: 0 2px 0 9px;
+    border: 0;
+    border-top: 1.5px solid var(--self-line);
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: max(12px, var(--compact-text) - 1px);
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.panel-button:first-child {
+    border-top-color: transparent;
+}
+
+.panel-button.badly-short {
+    color: var(--status-short);
+}
+
+.panel-button[aria-current] {
+    --offer: var(--on-action);
+    --on-offer: var(--action);
+    --status-symbol-behind: var(--action);
+
+    border-top-color: transparent;
+    border-radius: 0 12px 12px 0;
+    background: var(--action);
+    color: var(--on-action);
+}
+
+.panel-button-name {
+    font-stretch: 80%;
+}
+
+.panel-button-state {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+    font-stretch: 82%;
+}
+
+.panel-button-crew {
+    margin-left: auto;
+    padding-right: 5px;
+}
+
+.panel-button-offer {
+    height: 17px;
+    margin-top: 1px;
+    font-size: 12px;
+    font-weight: 650;
+    font-stretch: 90%;
+    line-height: 17px;
+}
+
+.panel-button-offer span {
+    display: inline-block;
+    padding: 0 7px;
+    border-radius: 9px;
+    background: var(--offer);
+    color: var(--on-offer);
+}

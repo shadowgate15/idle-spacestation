@@ -53,12 +53,24 @@ body {
     font: 450 14px/1.35 var(--font-body);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    /* Phones held sideways would otherwise enlarge some of the text. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 h1,
 h2,
 h3 {
     font: inherit;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 :focus-visible {
