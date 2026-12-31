@@ -6,6 +6,7 @@ members = [
     "packages/web",
     "packages/desktop",
     "packages/mobile",
+    "packages/simulator",
 ]
 
 [workspace.dependencies]
@@ -18,4 +19,8 @@ ui = { path = "packages/ui" }
 
 # The recovery tests play hundreds of stations for hours each, which takes minutes unoptimized.
 [profile.dev.package.game]
+opt-level = 2
+
+# Its tests play whole games too.
+[profile.dev.package.simulator]
 opt-level = 2

@@ -1,0 +1,128 @@
+//! The simulated players can play the game as it is now. These say nothing about how fast it should
+//! go, since the report only informs.
+
+use std::{sync::LazyLock, time::Duration};
+
+use game::Station;
+use simulator::{
+    comparison, match_save, measure, play, summary, CheckIn, Eager, Look, Milestone, Planner,
+    Player, Prospects, Report, Value,
+};
+
+const MINUTE: Duration = Duration::from_secs(60);
+const HOUR: Duration = Duration::from_secs(3_600);
+
+fn played(player: &mut dyn Player, length: Duration, judges_purchases: bool) -> Vec<Look> {
+    play(
+        &mut Station::new("Long Patience"),
+        player,
+        &mut Prospects::default(),
+        length,
+        judges_purchases,
+    )
+}
+
+/// Measured once for every test that only needs a report.
+fn first_stage() -> &'static Report {
+    static REPORT: LazyLock<Report> = LazyLock::new(|| measure(1));
+    &REPORT
+}
+
+fn assert_grows_every_part(looks: &[Look]) {
+    let last = looks.last().unwrap();
+    let reached = looks
+        .iter()
+        .any(|look| look.reached.contains(&Milestone::FullBalance));
+    assert!(reached, "{last:?}");
+    assert!(last.reached.contains(&Milestone::Automation), "{last:?}");
+    assert!(last.levels.iter().all(|&level| level >= 2), "{last:?}");
+}
+
+#[test]
+fn attentive_players_balance_the_station_and_grow_every_part() {
+    assert_grows_every_part(&played(&mut Planner::default(), HOUR * 2, false));
+    assert_grows_every_part(&played(&mut Eager::default(), HOUR * 2, false));
+}
+
+/// Otherwise the players no longer understand the game, and what they measure means nothing.
+#[test]
+fn an_attentive_player_always_knows_something_worth_buying() {
+    let looks = played(&mut Planner::default(), HOUR, true);
+
+    for look in &looks {
+        let choice = look.choice.as_ref().unwrap();
+        assert!(!choice.sensible.is_empty(), "{look:?}");
+    }
+}
+
+#[test]
+fn a_player_who_checks_in_only_acts_during_visits() {
+    let looks = played(&mut CheckIn::default(), HOUR * 24, false);
+
+    let there: Duration = looks
+        .iter()
+        .filter(|look| look.is_watching)
+        .map(|look| look.lasts)
+        .sum();
+    assert_eq!(there, MINUTE * 40);
+    let away = looks.iter().filter(|look| !look.is_watching);
+    for look in away {
+        assert_eq!(look.bought, [0; 4]);
+        assert_eq!(look.presses.crew + look.presses.power, 0);
+    }
+    let last_visit = looks.iter().filter(|look| look.at >= HOUR * 15);
+    let bought: u64 = last_visit.flat_map(|look| look.bought).sum();
+    assert!(bought > 0, "the station stopped growing");
+}
+
+#[test]
+fn the_same_game_always_gives_the_same_report() {
+    let first = first_stage();
+    let second = measure(1);
+
+    assert_eq!(*first, second);
+    assert_eq!(comparison(first, &second), summary(first));
+}
+
+#[test]
+fn a_comparison_shows_both_values_of_what_changed() {
+    let before = first_stage();
+    let mut after = before.clone();
+    after.players[0].stages[0].measures[0].value = Value::Share(0.123);
+    let Value::Share(share) = before.players[0].stages[0].measures[0].value else {
+        panic!("the first measure is a share of the time");
+    };
+
+    let text = comparison(before, &after);
+
+    let changed = format!("{:.0}% → **12%**", share * 100.0);
+    assert!(text.contains(&changed), "{text}");
+    assert_eq!(text.matches('→').count(), 1, "{text}");
+}
+
+#[test]
+fn a_playtest_is_set_beside_players_who_bought_as_many_upgrades() {
+    let mut station = Station::new("Long Patience");
+    let mut player = Planner::default();
+    let looks = play(
+        &mut station,
+        &mut player,
+        &mut Prospects::default(),
+        MINUTE * 10,
+        false,
+    );
+    let bought: u64 = looks.last().unwrap().levels.iter().sum();
+
+    let table = match_save(&station.save()).unwrap();
+
+    // A planner's own save matches the planner.
+    let levels = table.lines().filter(|line| line.contains("level"));
+    let mut total = 0;
+    for line in levels {
+        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+        assert_eq!(cells[2], cells[3], "{table}");
+        total += cells[2].parse::<u64>().unwrap();
+    }
+    assert_eq!(total, bought);
+    assert!(match_save("not a save").is_err());
+}

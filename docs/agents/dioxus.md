@@ -7,6 +7,7 @@ The `dioxus` crate and the `dx` CLI are pinned separately, in `Cargo.toml` and `
 ## Where code goes
 
 - **`packages/game`**: the station's state and every rule, with no Dioxus or platform dependency. `ui` only shows its `View` and sends it `Action`s.
+- **`packages/simulator`**: simulated players that measure how the game paces. No app depends on it.
 - **`packages/ui`**: components used by more than one platform. Keep its dependencies platform-neutral.
 - **`packages/{web,desktop,mobile}`**: each platform's entry point and platform-specific dependencies. They all open `ui`'s `GameScreen`.
 
