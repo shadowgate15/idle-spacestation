@@ -4,7 +4,7 @@ mod common;
 
 use std::time::Duration;
 
-use game::{Action, Event, Part, Service, Station};
+use game::{Event, Part, Service, Station};
 
 use common::{
     assign, bring_online, new_station, upgrade, with_everything_online, with_fabrication_online,
@@ -67,25 +67,9 @@ fn refused_and_routine_actions_are_not_reported() {
 
     assign(&mut station, FABRICATION, 1).unwrap();
     upgrade(&mut station, Part::Reactor).unwrap_err();
-    station
-        .check(Action::BringOnline {
-            service: FABRICATION,
-        })
-        .unwrap_err();
+    bring_online(&mut station, FABRICATION).unwrap_err();
 
     assert_eq!(station.take_events(), []);
-}
-
-#[test]
-fn checking_whether_an_action_is_allowed_reports_nothing() {
-    let station = new_station();
-    station
-        .check(Action::BringOnline {
-            service: FABRICATION,
-        })
-        .unwrap();
-
-    assert_eq!(station.clone().take_events(), []);
 }
 
 #[test]

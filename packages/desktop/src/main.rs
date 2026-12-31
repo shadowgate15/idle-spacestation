@@ -31,9 +31,13 @@ fn App() -> Element {
     use_clock_provider(DesktopClock::start);
     use_storage_provider(DesktopStorage);
 
-    // There is no event for being minimized, but it always comes with one of these.
+    // There is no event for being minimized, but it always comes with one of these. On macOS it
+    // doesn't, but there the page is told that it is hidden.
     let mut is_minimized = use_minimized_provider();
     use_wry_event_handler(move |event, _| {
+        if cfg!(target_os = "macos") {
+            return;
+        }
         if let Event::WindowEvent {
             event: WindowEvent::Resized(_) | WindowEvent::Focused(_),
             ..

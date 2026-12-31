@@ -4,7 +4,6 @@ use std::time::Duration;
 
 use game::Event;
 use serde::Serialize;
-use web_time::Instant;
 
 /// A shortage that comes and goes makes each of its sounds at most this often.
 const SHORTAGE_REPEATS_AFTER: Duration = Duration::from_secs(30);
@@ -13,7 +12,8 @@ const SHORTAGE_REPEATS_AFTER: Duration = Duration::from_secs(30);
 const SAME_MOMENT: Duration = Duration::from_secs(2);
 
 /// Events are taken several times a second. After a gap longer than this the computer was asleep
-/// or the game stalled, so whatever is reported then is old news.
+/// or the game stalled, so whatever is reported then is old news. The gap is measured by the
+/// calendar, because many computers stop their timers while asleep.
 const LONGEST_GAP: Duration = Duration::from_secs(5);
 
 /// A short sound that marks an event, the most important first.
@@ -28,7 +28,7 @@ pub enum Cue {
 }
 
 impl Cue {
-    /// Crew arrive too often to have a sound, and an offer always comes with something else.
+    /// Crew arrive too often to have a sound, and an offer is there to be found on the screen.
     fn of(event: Event) -> Option<Self> {
         match event {
             Event::FirstFullBalance | Event::CrewMilestone | Event::AutomationBought => {
@@ -47,38 +47,41 @@ impl Cue {
     }
 }
 
-/// Picks the cue for what has just happened.
+/// Picks the cue for what has just happened. Moments are times since the start of 1970.
 #[derive(Default)]
 pub struct CuePicker {
     /// When events were last taken, or `None` before the first time.
-    last_taken: Option<Instant>,
+    last_taken: Option<Duration>,
     /// When each shortage last made each of its sounds.
-    shortages_heard: Vec<(Event, Instant)>,
-    last_heard: Option<(Cue, Instant)>,
+    shortages_heard: Vec<(Event, Duration)>,
+    last_heard: Option<(Cue, Duration)>,
 }
 
 impl CuePicker {
     /// The one cue to play for these events, if any. Call it each time events are taken, even when
     /// there are none.
-    pub fn pick(&mut self, events: Vec<Event>, now: Instant) -> Option<Cue> {
-        let since_last = self.last_taken.replace(now).map(|last| now - last);
+    pub fn pick(&mut self, events: Vec<Event>, now: Duration) -> Option<Cue> {
+        let since_last = self
+            .last_taken
+            .replace(now)
+            .map(|last| now.saturating_sub(last));
         // The first events are from before the player joined.
         if since_last.is_none_or(|gap| gap > LONGEST_GAP) {
             return None;
         }
 
         self.shortages_heard
-            .retain(|&(_, heard)| now - heard < SHORTAGE_REPEATS_AFTER);
+            .retain(|&(_, heard)| now.saturating_sub(heard) < SHORTAGE_REPEATS_AFTER);
         let (cue, event) = events
             .into_iter()
             .filter(|event| self.shortages_heard.iter().all(|(heard, _)| heard != event))
             .filter_map(|event| Some((Cue::of(event)?, event)))
             .min()?;
-        // The player's own doing, and a milestone, are always heard.
+        // What the player does themselves is heard however soon it follows something else.
         if matches!(cue, Cue::ShortageStarted | Cue::ShortageCleared) {
             if self
                 .last_heard
-                .is_some_and(|(last, heard)| last <= cue && now - heard < SAME_MOMENT)
+                .is_some_and(|(last, heard)| last <= cue && now.saturating_sub(heard) < SAME_MOMENT)
             {
                 return None;
             }

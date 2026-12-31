@@ -62,6 +62,8 @@ pub struct PowerView {
     pub wanted: f64,
     /// How much of what is wanted isn't generated. It is 0 when there is enough.
     pub shortfall: f64,
+    /// How much of what each online service asks for it gets, from 0 to 1.
+    pub share_met: f64,
     /// How much of what is generated isn't wanted. It is 0 when there is none to spare.
     pub spare: f64,
 }
@@ -73,6 +75,7 @@ impl Station {
         PowerView {
             generated,
             wanted,
+            share_met: self.power_share(),
             shortfall: (wanted - generated).max(0.0),
             spare: (generated - wanted).max(0.0),
         }

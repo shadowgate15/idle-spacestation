@@ -59,7 +59,8 @@ impl GameState {
         self.station.write().dismiss_absence();
     }
 
-    /// What has happened since this was last called. Reading it subscribes the component to changes.
+    /// What has happened since this was last called, which only the sound may do: each event is
+    /// reported once. Calling it subscribes the component to changes.
     pub fn take_events(&self) -> Vec<Event> {
         self.station.read().lock().take_events()
     }

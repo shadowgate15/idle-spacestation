@@ -1,7 +1,7 @@
 // Makes every sound of the game with Web Audio. `mod.rs` runs this once and sends it messages:
 //   { hum: { fullness, voices: { reactor, fabrication, cooling, lifeSupport } } }
 //   { cue: "milestone" | "shortageStarted" | "serviceOnline" | "shortageCleared" | "upgrade" }
-//   { settings: { hum, events, isMuted, playsInBackground } }
+//   { settings: { humVolume, eventVolume, isMuted, playsInBackground } }
 //   { isMinimized: true | false }
 // Fullness and each voice's efficiency go from 0 to 1, and a voice that is offline is null.
 // Volumes are percentages.
@@ -14,6 +14,7 @@ const context = new AudioContext({ latencyHint: "balanced" });
 
 // Everything is in D major, tuned so that the voices' overtones line up.
 const D3 = 146.83;
+const G3 = (D3 * 4) / 3;
 const A3 = D3 * 1.5;
 const D4 = D3 * 2;
 const F_SHARP_4 = D3 * 2.5;
@@ -26,7 +27,7 @@ const FADES_OVER = 0.4;
 // How long to wait for a fade before stopping, in milliseconds.
 const FADED_AFTER = 2000;
 // How late a cue may still be played, in milliseconds.
-const WAITS_FOR = 1000;
+const CUE_EXPIRES_AFTER = 1000;
 
 function gain(value, output) {
     const node = context.createGain();
@@ -78,14 +79,14 @@ function ease(parameter, value, over) {
 // ---------- From the speakers inward ----------
 
 // The limiter only matters if many sounds coincide. It also amplifies, which this gain undoes.
-const output = gain(0.5, context.destination);
+const speakers = gain(0.5, context.destination);
 const limiter = context.createDynamicsCompressor();
 limiter.threshold.value = -10;
 limiter.knee.value = 8;
 limiter.ratio.value = 10;
 limiter.attack.value = 0.004;
 limiter.release.value = 0.25;
-limiter.connect(output);
+limiter.connect(speakers);
 
 // Closed while nothing may be heard.
 const gate = gain(0, limiter);
@@ -110,7 +111,7 @@ function room(output) {
     return node;
 }
 
-const cues = gain(1, cueVolume);
+const cues = gain(0.72, cueVolume);
 cues.connect(room(cueVolume));
 
 // ---------- The hum ----------
@@ -219,13 +220,12 @@ const CUES = {
         note(0.11, A4, 0.17, 0.9, 0.02);
     },
     shortageStarted() {
-        const g3 = (D3 * 4) / 3;
         note(0, A3, 0.18, 0.9, 0.04);
-        note(0.34, g3, 0.18, 1.3, 0.06);
-        note(0.34, g3 * 1.008, 0.07, 1.3, 0.06);
+        note(0.34, G3, 0.18, 1.3, 0.06);
+        note(0.34, G3 * 1.008, 0.07, 1.3, 0.06);
     },
     shortageCleared() {
-        note(0, (D3 * 4) / 3, 0.2, 0.7, 0.04);
+        note(0, G3, 0.2, 0.7, 0.04);
         note(0.24, A3, 0.19, 0.8, 0.04);
         note(0.48, D4, 0.19, 1.3, 0.05);
     },
@@ -254,7 +254,7 @@ function mayBeHeard() {
     return settings.playsInBackground || !(document.hidden || isMinimized);
 }
 
-// 60% is the loudness the sounds were chosen at.
+// 60% is the loudness the sounds were chosen at, and the default in `settings.rs`.
 function loudness(percent) {
     return (percent / 60) ** 1.5;
 }
@@ -265,11 +265,11 @@ function follow() {
     if (context.state !== "running") return;
     if (hum) setHum(hum);
     if (settings) {
-        ease(humVolume.gain, loudness(settings.hum), VOLUME_CHANGES_OVER);
-        ease(cueVolume.gain, loudness(settings.events), VOLUME_CHANGES_OVER);
+        ease(humVolume.gain, loudness(settings.humVolume), VOLUME_CHANGES_OVER);
+        ease(cueVolume.gain, loudness(settings.eventVolume), VOLUME_CHANGES_OVER);
     }
     ease(gate.gain, mayBeHeard() ? 1 : 0, FADES_OVER);
-    if (waiting && performance.now() - waiting.since < WAITS_FOR) CUES[waiting.cue]();
+    if (waiting && performance.now() - waiting.since < CUE_EXPIRES_AFTER) CUES[waiting.cue]();
     waiting = null;
 }
 
@@ -292,7 +292,8 @@ function update() {
     follow();
 }
 
-context.addEventListener("statechange", follow);
+// The answer may have changed while it was starting or stopping.
+context.addEventListener("statechange", update);
 document.addEventListener("visibilitychange", update);
 for (const press of ["pointerup", "keydown"]) {
     document.addEventListener(

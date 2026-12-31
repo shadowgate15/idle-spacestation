@@ -33,23 +33,18 @@ impl Hum {
             ServiceCondition::Online(operation) => Some(operation),
         };
         let efficiency = |service| Some(rounded(online(service)?.efficiency));
-        let power = &view.power;
-        let power_met = if power.shortfall > 0.0 {
-            power.generated / power.wanted
-        } else {
-            1.0
-        };
-
-        let levels = [Service::Fabrication, Service::Cooling, Service::LifeSupport]
-            .into_iter()
-            .filter_map(|service| Some(online(service)?.level))
-            .chain([view.reactor.level]);
-        let upgrades: f64 = levels.map(|level| (level - 1) as f64).sum();
+        let upgrades: f64 = view
+            .services
+            .iter()
+            .filter_map(|service| Some(online(service.service)?.level))
+            .chain([view.reactor.level])
+            .map(|level| (level - 1) as f64)
+            .sum();
 
         Self {
             fullness: rounded(upgrades / (upgrades + HALF_FULL_AFTER)),
             voices: Voices {
-                reactor: Some(rounded(power_met)),
+                reactor: Some(rounded(view.power.share_met)),
                 fabrication: efficiency(Service::Fabrication),
                 cooling: efficiency(Service::Cooling),
                 life_support: efficiency(Service::LifeSupport),

@@ -147,8 +147,8 @@ fn AppearanceChoice() -> Element {
 fn SoundChoices() -> Element {
     let (mut settings, store) = use_sound_settings();
     let SoundSettings {
-        hum,
-        events,
+        hum_volume,
+        event_volume,
         is_muted,
         plays_in_background,
     } = settings();
@@ -159,39 +159,47 @@ fn SoundChoices() -> Element {
             Volume {
                 id: "hum-volume",
                 name: "Hum",
-                percent: hum,
-                onchange: move |percent| settings.write().hum = percent,
+                percent: hum_volume,
+                onchange: move |percent| settings.write().hum_volume = percent,
                 onchosen: store,
             }
             Volume {
                 id: "event-volume",
                 name: "Events",
-                percent: events,
-                onchange: move |percent| settings.write().events = percent,
+                percent: event_volume,
+                onchange: move |percent| settings.write().event_volume = percent,
                 onchosen: store,
             }
-            label { class: "settings-option",
-                input {
-                    r#type: "checkbox",
-                    checked: is_muted,
-                    onchange: move |event| {
-                        settings.write().is_muted = event.checked();
-                        store.call(());
-                    },
-                }
-                "Mute"
+            Checkbox {
+                name: "Mute",
+                checked: is_muted,
+                onchange: move |checked| {
+                    settings.write().is_muted = checked;
+                    store.call(());
+                },
             }
-            label { class: "settings-option",
-                input {
-                    r#type: "checkbox",
-                    checked: plays_in_background,
-                    onchange: move |event| {
-                        settings.write().plays_in_background = event.checked();
-                        store.call(());
-                    },
-                }
-                "Keep playing in the background"
+            Checkbox {
+                name: "Keep playing in the background",
+                checked: plays_in_background,
+                onchange: move |checked| {
+                    settings.write().plays_in_background = checked;
+                    store.call(());
+                },
             }
+        }
+    }
+}
+
+#[component]
+fn Checkbox(name: &'static str, checked: bool, onchange: EventHandler<bool>) -> Element {
+    rsx! {
+        label { class: "settings-option",
+            input {
+                r#type: "checkbox",
+                checked,
+                onchange: move |event| onchange.call(event.checked()),
+            }
+            "{name}"
         }
     }
 }

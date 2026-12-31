@@ -10,9 +10,9 @@ use crate::saving::{use_storage, StorageKey};
 #[serde(rename_all = "camelCase", default)]
 pub struct SoundSettings {
     /// In percent.
-    pub hum: u8,
+    pub hum_volume: u8,
     /// In percent.
-    pub events: u8,
+    pub event_volume: u8,
     pub is_muted: bool,
     /// Whether there is still sound when the game is out of sight.
     pub plays_in_background: bool,
@@ -21,8 +21,9 @@ pub struct SoundSettings {
 impl Default for SoundSettings {
     fn default() -> Self {
         Self {
-            hum: 60,
-            events: 60,
+            // What the sounds were chosen at: see `loudness` in `engine.js`.
+            hum_volume: 60,
+            event_volume: 60,
             is_muted: false,
             plays_in_background: false,
         }
