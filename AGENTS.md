@@ -7,7 +7,7 @@ An incremental game in which the player is a space station, built as a Cargo wor
 Run from the repo root:
 
 - **Typecheck**: `cargo check --workspace`
-- **Check iPhone code**: `scripts/lint-ios.sh`, on Linux or a Mac. The typecheck skips code for iOS.
+- **Check iPhone code**: `scripts/lint-ios.sh`, on Linux or a Mac. The typecheck skips it.
 - **Serve**: `dx serve -p web`, `dx serve -p desktop`, or `dx serve -p mobile --ios` (or `--android`)
 
 ## Read when
