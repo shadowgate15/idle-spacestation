@@ -60,14 +60,14 @@ A task the player used to do by hand that the station now does by itself, bought
 _Avoid_: Bot, manager, autopilot
 
 **Balance**:
-The degree to which a station's power, services and crew meet each other's needs, expressed as the average efficiency of the services that are online. Poor balance makes a station inefficient but never causes loss.
+The degree to which a station's power, services and crew meet each other's needs, expressed as the average efficiency of the services that are online, construction only while a stage is under way. Poor balance makes a station inefficient but never causes loss.
 
 **Absence**:
 A stretch of time when the game was closed or the computer was asleep. The station runs through it just as it does while the player is there.
 _Avoid_: Offline time, idle time
 
 **Hum**:
-The continuous sound of a station, in which its reactor and each online service has a voice. A part that falls short drifts out of tune, so the hum is even only in full balance.
+The continuous sound of a station, in which its reactor and each online service has a voice, construction only while a stage is under way. A part that falls short drifts out of tune, so the hum is even only in full balance.
 _Avoid_: Music, soundtrack, ambience
 
 **Launch**:
