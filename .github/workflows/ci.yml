@@ -37,6 +37,7 @@ jobs:
           desktop-libs: true
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo clippy -p web --target wasm32-unknown-unknown --locked -- -D warnings
+      - run: scripts/lint-ios.sh
 
   test:
     runs-on: ubuntu-latest
