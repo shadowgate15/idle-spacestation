@@ -1,5 +1,6 @@
 use dioxus::prelude::*;
 
+use crate::automation::AutomationButton;
 use crate::format;
 use crate::game_state::use_game;
 
@@ -36,6 +37,7 @@ pub fn Crew() -> Element {
                     strong { "Too crowded: work at {format::percent(view.crew.effectiveness)}" }
                 }
             }
+            AutomationButton {}
         }
     }
 }

@@ -2,6 +2,8 @@
 
 use std::time::Duration;
 
+use game::{Resource, ResourceAmount};
+
 const POWER_UNITS: [&str; 10] = ["kW", "MW", "GW", "TW", "PW", "EW", "ZW", "YW", "RW", "QW"];
 const AMOUNT_UNITS: [&str; 5] = ["", "k", "M", "B", "T"];
 
@@ -46,6 +48,26 @@ pub fn amount(value: f64) -> String {
 /// A whole amount still to be found, rounded up so it never shows less than it takes.
 pub fn amount_needed(value: f64) -> String {
     whole(value, f64::ceil)
+}
+
+/// What something costs. Amounts are rounded up, so that nothing looks closer than it is.
+pub fn cost(amounts: &[ResourceAmount]) -> String {
+    amounts
+        .iter()
+        .map(|amount| match amount.resource {
+            Resource::Materials => format!("{} Materials", amount_needed(amount.amount)),
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
+/// Whether a cost can be paid, given what the station still lacks of it.
+pub fn affordability(missing: &[ResourceAmount]) -> String {
+    if missing.is_empty() {
+        "Affordable".to_string()
+    } else {
+        format!("{} short", cost(missing))
+    }
 }
 
 /// A number of people.

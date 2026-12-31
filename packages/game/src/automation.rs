@@ -32,6 +32,8 @@ pub enum AutomationView {
         cost: Vec<ResourceAmount>,
         /// What the station still lacks of the cost. It is empty when automation is affordable.
         missing: Vec<ResourceAmount>,
+        /// The order it starts with once bought.
+        starting_order: [Service; 3],
     },
     Bought {
         is_on: bool,
@@ -131,6 +133,7 @@ impl Station {
                 Some(AutomationView::Offered {
                     missing: self.missing(&cost),
                     cost,
+                    starting_order: tuning::STARTING_ORDER,
                 })
             }
             &Automation::Bought(CrewPlacement { is_on, order }) => {

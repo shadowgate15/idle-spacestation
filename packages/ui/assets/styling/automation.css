@@ -1,6 +1,7 @@
-.automation-open {
+/* Naming both classes makes this win over `small_button.css`, whichever loads first. */
+.small-button.automation-open {
     margin-top: 5px;
-    padding: 3px 11px;
+    padding: 3px 8px;
     font-size: 13px;
 }
 

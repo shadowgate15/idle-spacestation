@@ -1,23 +1,12 @@
-use std::rc::Rc;
-
 use dioxus::prelude::*;
 use game::{Action, Refusal};
 
 use crate::appearance::{use_appearance, Appearance};
+use crate::focus::{focus, Mounted};
 use crate::game_state::use_game;
 
 const SETTINGS_CSS: Asset = asset!("/assets/styling/settings.css");
-
-type Mounted = Option<Rc<MountedData>>;
-
-/// Moves the keyboard to an element. Failing only leaves the focus where it was.
-fn focus(element: Mounted) {
-    if let Some(element) = element {
-        spawn(async move {
-            _ = element.set_focus(true).await;
-        });
-    }
-}
+const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
 
 /// Opens and closes the settings panel. The station keeps running behind it.
 #[component]
@@ -32,6 +21,7 @@ pub fn Settings() -> Element {
 
     rsx! {
         document::Stylesheet { href: SETTINGS_CSS }
+        document::Stylesheet { href: SMALL_BUTTON_CSS }
 
         div {
             onkeydown: move |event| {
@@ -40,7 +30,7 @@ pub fn Settings() -> Element {
                 }
             },
             button {
-                class: "settings-button",
+                class: "small-button",
                 r#type: "button",
                 "aria-expanded": open(),
                 onmounted: move |event| toggle.set(Some(event.data())),
@@ -66,7 +56,7 @@ fn Panel(onclose: EventHandler) -> Element {
             AppearanceChoice {}
             StartOver { ondone: onclose }
             button {
-                class: "settings-button",
+                class: "small-button",
                 r#type: "button",
                 onclick: move |_| onclose.call(()),
                 "Close"
@@ -106,7 +96,7 @@ fn StationName() -> Element {
                         outcome.set(None);
                     },
                 }
-                button { class: "settings-button", r#type: "submit", "Rename" }
+                button { class: "small-button", r#type: "submit", "Rename" }
             }
             p {
                 id: "station-name-outcome",
@@ -161,7 +151,7 @@ fn StartOver(ondone: EventHandler) -> Element {
     rsx! {
         div {
             button {
-                class: "settings-button",
+                class: "small-button",
                 r#type: "button",
                 "aria-expanded": confirming(),
                 onmounted: move |event| ask.set(Some(event.data())),
@@ -179,7 +169,7 @@ fn StartOver(ondone: EventHandler) -> Element {
                     div { class: "settings-row",
                         // The safe answer has the focus, so a stray key press loses nothing.
                         button {
-                            class: "settings-button",
+                            class: "small-button",
                             r#type: "button",
                             "aria-describedby": "start-over-question",
                             onmounted: move |event| focus(Some(event.data())),
@@ -190,7 +180,7 @@ fn StartOver(ondone: EventHandler) -> Element {
                             "Keep this station"
                         }
                         button {
-                            class: "settings-button settings-replace",
+                            class: "small-button settings-replace",
                             r#type: "button",
                             onclick: move |_| {
                                 game.start_over();

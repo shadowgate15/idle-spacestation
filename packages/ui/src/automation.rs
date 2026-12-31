@@ -1,11 +1,10 @@
 use dioxus::prelude::*;
-use game::{Action, AutomationView, ResourceAmount, Service, ServiceCondition, Status};
+use game::{Action, AutomationView, ResourceAmount, Service, ServiceCondition};
 
 use crate::action_button::ActionButton;
 use crate::focus::{focus, Mounted};
 use crate::format;
 use crate::game_state::use_game;
-use crate::status_line::StatusLine;
 
 const AUTOMATION_CSS: Asset = asset!("/assets/styling/automation.css");
 const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
@@ -34,7 +33,10 @@ pub fn use_automation_dialog_provider() -> AutomationDialog {
 
 /// When a service is staffed while automation is on, in words, or `None` while the player places
 /// the crew.
-pub fn place_in_order(automation: &Option<AutomationView>, service: Service) -> Option<&str> {
+pub fn place_in_order(
+    automation: &Option<AutomationView>,
+    service: Service,
+) -> Option<&'static str> {
     match automation {
         Some(AutomationView::Bought { is_on: true, order }) => order
             .iter()
@@ -131,10 +133,11 @@ pub fn Automation() -> Element {
                 onmounted: move |event| focus(Some(event.data())),
                 onmousedown: move |event| event.stop_propagation(),
                 match automation {
-                    AutomationView::Offered { cost, missing } => rsx! {
+                    AutomationView::Offered { cost, missing, starting_order } => rsx! {
                         Offer {
                             cost,
                             missing,
+                            starting_order,
                             onmounted: move |element| first_control.set(element),
                             onbought: move |_| just_bought.set(true),
                         }
@@ -183,7 +186,13 @@ pub fn Automation() -> Element {
                     },
                 }
                 div { class: "automation-foot",
-                    span { "{format::unassigned(view.crew.unassigned)}" }
+                    span {
+                        if view.crew.unassigned > 0 {
+                            "{format::headcount(view.crew.unassigned)} unassigned"
+                        } else {
+                            "None unassigned"
+                        }
+                    }
                     button {
                         class: "small-button",
                         r#type: "button",
@@ -207,6 +216,7 @@ pub fn Automation() -> Element {
 fn Offer(
     cost: Vec<ResourceAmount>,
     missing: Vec<ResourceAmount>,
+    starting_order: [Service; 3],
     onmounted: EventHandler<Mounted>,
     onbought: EventHandler,
 ) -> Element {
@@ -219,7 +229,7 @@ fn Offer(
         }
         p { "Starting order:" }
         ol { class: "automation-starting-order",
-            for (index, service) in game::STARTING_ORDER.into_iter().enumerate() {
+            for (index, service) in starting_order.into_iter().enumerate() {
                 li { key: "{index}",
                     strong { "{index + 1}" }
                     "{service.name()}"
@@ -320,16 +330,17 @@ fn Chevron(path: &'static str) -> Element {
     }
 }
 
-/// A service's crew against what it needs. Unlike the service's own status, it leaves out power.
+/// A service's crew against what it needs.
 #[component]
 fn Staffing(crew: u64, crew_needed: u64) -> Element {
     let short = crew_needed - crew;
 
     rsx! {
-        StatusLine { status: Status::at(crew as f64 / crew_needed as f64),
-            ", {format::headcount(crew)} of {format::headcount(crew_needed)} crew"
+        p {
+            "{format::headcount(crew)} of {format::headcount(crew_needed)} crew"
             if short > 0 {
-                ", {format::headcount(short)} short"
+                ", "
+                strong { "{format::headcount(short)} short" }
             }
         }
     }

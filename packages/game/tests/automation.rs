@@ -47,7 +47,7 @@ fn automation_is_offered_at_the_first_full_balance_and_not_before() {
 fn automation_costs_materials_and_is_on_once_bought() {
     let station = with_automation_offered();
     let price = |station: &Station| match station.view().automation {
-        Some(AutomationView::Offered { cost, missing }) => (cost[0].amount, missing),
+        Some(AutomationView::Offered { cost, missing, .. }) => (cost[0].amount, missing),
         other => panic!("{other:?} is not an offer"),
     };
     let (cost, _) = price(&station);
@@ -132,7 +132,15 @@ fn assert_follows_the_order(station: &Station) {
 
 #[test]
 fn life_support_is_staffed_first_and_fabrication_last_to_start_with() {
-    assert_eq!(order(&automated()), [LIFE_SUPPORT, COOLING, FABRICATION]);
+    let expected = [LIFE_SUPPORT, COOLING, FABRICATION];
+    let Some(AutomationView::Offered { starting_order, .. }) =
+        with_automation_offered().view().automation
+    else {
+        panic!("automation is not on offer");
+    };
+
+    assert_eq!(starting_order, expected);
+    assert_eq!(order(&automated()), expected);
 }
 
 #[test]

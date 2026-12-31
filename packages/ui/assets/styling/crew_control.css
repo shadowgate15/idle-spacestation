@@ -5,7 +5,8 @@
 .crew-control-steps {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 5px;
+    min-height: 30px;
     margin-top: 3px;
 }
 
@@ -41,11 +42,16 @@
     cursor: not-allowed;
 }
 
+.crew-control-place {
+    min-width: 86px;
+    white-space: nowrap;
+}
+
 .crew-control-dots {
     display: flex;
     flex-wrap: wrap;
     gap: 4px;
-    max-width: 64px;
+    max-width: 62px;
 }
 
 .crew-control-dots span {
