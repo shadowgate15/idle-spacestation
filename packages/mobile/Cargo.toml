@@ -16,10 +16,23 @@ dirs = "6"
 [target.'cfg(target_os = "android")'.dependencies]
 manganis = "=0.7.10"
 
-# The web view's own types, so they must match the versions that Dioxus uses.
+# The types of Dioxus's own window and web view, so they must resolve to the versions that Dioxus uses.
 [target.'cfg(target_os = "ios")'.dependencies]
 objc2 = "0.6"
 objc2-core-foundation = { version = "0.3", features = ["CFCGTypes", "objc2"] }
+objc2-ui-kit = { version = "0.3", default-features = false, features = [
+    "std",
+    "objc2-core-foundation",
+    "UIApplication",
+    "UIResponder",
+    "UIScene",
+    "UISceneOptions",
+    "UISceneSession",
+    "UIView",
+    "UIViewController",
+    "UIWindow",
+    "UIWindowScene",
+] }
 
 [features]
 default = ["mobile"]

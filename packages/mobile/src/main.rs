@@ -1,6 +1,8 @@
 mod app_data;
 mod clock;
 mod orientation;
+#[cfg(target_os = "ios")]
+mod scene;
 mod whole_screen;
 
 use app_data::app_data;
@@ -14,6 +16,9 @@ use ui::{use_clock_provider, use_out_of_sight_provider, use_storage_provider, Ga
 use whole_screen::cover_whole_screen;
 
 fn main() {
+    #[cfg(target_os = "ios")]
+    scene::register_scene_delegate();
+
     LaunchBuilder::mobile()
         .with_cfg(sideways_window())
         .launch(App);
@@ -21,8 +26,12 @@ fn main() {
 
 #[component]
 fn App() -> Element {
+    // First, because joining the scene sets the window's size, which the others work from.
+    #[cfg(target_os = "ios")]
+    use_hook(scene::join_scene);
     use_hook(stay_sideways);
     use_hook(cover_whole_screen);
+
     use_clock_provider(MobileClock::start);
     use_storage_provider(FileStorage::new(app_data()));
 

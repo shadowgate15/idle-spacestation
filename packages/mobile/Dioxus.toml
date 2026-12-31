@@ -23,3 +23,11 @@ CFBundleIconFiles = [
     "AppIcon76x76",
     "AppIcon83.5x83.5",
 ]
+
+# iOS requires a scene from apps built with the iOS 27 SDK or later. The class is in src/scene.rs.
+[ios.plist.UIApplicationSceneManifest]
+UIApplicationSupportsMultipleScenes = false
+
+[[ios.plist.UIApplicationSceneManifest.UISceneConfigurations.UIWindowSceneSessionRoleApplication]]
+UISceneConfigurationName = "Default"
+UISceneDelegateClassName = "SpacestationSceneDelegate"

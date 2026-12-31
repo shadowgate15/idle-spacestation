@@ -3289,6 +3289,7 @@ dependencies = [
  "manganis",
  "objc2",
  "objc2-core-foundation",
+ "objc2-ui-kit",
  "tokio",
  "ui",
 ]
