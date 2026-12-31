@@ -118,7 +118,11 @@ pub fn play(
         let lasts = player.next_look(now).min(length - now);
         let is_watching = player.is_watching(now);
         let stock = station.view().materials.stock;
-        station.advance(lasts);
+        if is_watching {
+            station.advance(lasts);
+        } else {
+            station.advance_through_absence(lasts);
+        }
         let view = station.view();
         made += view.materials.stock - stock;
         let reached = Milestone::ALL

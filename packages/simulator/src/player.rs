@@ -236,7 +236,7 @@ impl Player for Eager {
     }
 }
 
-/// Plans ahead, but is only there for a few short visits a day. The station runs on in between.
+/// Plans ahead, but is only there for a few short visits a day. The game is closed in between.
 #[derive(Default)]
 pub struct CheckIn {
     planner: Planner,
