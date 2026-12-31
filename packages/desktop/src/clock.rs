@@ -12,8 +12,7 @@ const MEASURE_EVERY: Duration = Duration::from_millis(250);
 
 /// Measures time on a tokio task instead of in the game's own loop. Dioxus stops running every
 /// future while it waits for a hidden window to acknowledge an edit, which can take minutes.
-/// The time collected here is still whole when the game catches up, and each gap is short enough
-/// to tell a stalled window from a sleeping computer.
+/// The time collected here is still whole when the game catches up.
 pub struct DesktopClock {
     elapsed: Arc<Mutex<Duration>>,
 }

@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use game::{Action, AutomationView, ResourceAmount, Service, ServiceCondition};
 
 use crate::action_button::ActionButton;
+use crate::dialog::Dialog;
 use crate::focus::{focus, Mounted};
 use crate::format;
 use crate::game_state::use_game;
@@ -109,103 +110,79 @@ pub fn Automation() -> Element {
         document::Stylesheet { href: AUTOMATION_CSS }
         document::Stylesheet { href: SMALL_BUTTON_CSS }
 
-        div {
-            class: "automation-backdrop",
-            onkeydown: move |event| {
-                if event.key() == Key::Escape {
-                    is_open.set(false);
-                }
-            },
-            // Pressing on the backdrop would otherwise take the focus out of the dialog.
-            onmousedown: move |event| event.prevent_default(),
-            // Tab reaches these only on its way out of the dialog, and is sent round to the other end.
-            div {
-                tabindex: 0,
-                "aria-hidden": true,
-                onfocus: move |_| focus(close_button()),
-            }
-            section {
-                class: "automation",
-                role: "dialog",
-                "aria-modal": true,
-                "aria-labelledby": "automation-title",
-                tabindex: -1,
-                onmounted: move |event| focus(Some(event.data())),
-                onmousedown: move |event| event.stop_propagation(),
-                match automation {
-                    AutomationView::Offered { cost, missing, starting_order } => rsx! {
-                        Offer {
-                            cost,
-                            missing,
-                            starting_order,
-                            onmounted: move |element| first_control.set(element),
-                            onbought: move |_| just_bought.set(true),
-                        }
-                    },
-                    AutomationView::Bought { is_on, order } => rsx! {
-                        div { class: "automation-head",
-                            h2 { id: "automation-title", "Crew placement" }
-                            button {
-                                class: "automation-switch",
-                                r#type: "button",
-                                role: "switch",
-                                "aria-checked": is_on,
-                                "aria-label": "Automate crew placement",
-                                onmounted: move |event| {
-                                    first_control.set(Some(event.data()));
-                                    // The button that bought it had the focus, and has gone.
-                                    if just_bought.replace(false) {
-                                        focus(Some(event.data()));
-                                    }
-                                },
-                                onclick: move |_| {
-                                    _ = game
-                                        .apply(Action::SwitchAutomation {
-                                            is_on: !is_on,
-                                        });
-                                },
-                                "Automate"
-                                span { class: "automation-switch-track" }
-                                span { class: "automation-switch-word",
-                                    if is_on {
-                                        "On"
-                                    } else {
-                                        "Off"
-                                    }
+        Dialog {
+            labelled_by: "automation-title",
+            first_control,
+            last_control: close_button,
+            onclose: move |_| is_open.set(false),
+            match automation {
+                AutomationView::Offered { cost, missing, starting_order } => rsx! {
+                    Offer {
+                        cost,
+                        missing,
+                        starting_order,
+                        onmounted: move |element| first_control.set(element),
+                        onbought: move |_| just_bought.set(true),
+                    }
+                },
+                AutomationView::Bought { is_on, order } => rsx! {
+                    div { class: "automation-head",
+                        h2 { id: "automation-title", "Crew placement" }
+                        button {
+                            class: "automation-switch",
+                            r#type: "button",
+                            role: "switch",
+                            "aria-checked": is_on,
+                            "aria-label": "Automate crew placement",
+                            onmounted: move |event| {
+                                first_control.set(Some(event.data()));
+                                // The button that bought it had the focus, and has gone.
+                                if just_bought.replace(false) {
+                                    focus(Some(event.data()));
+                                }
+                            },
+                            onclick: move |_| {
+                                _ = game
+                                    .apply(Action::SwitchAutomation {
+                                        is_on: !is_on,
+                                    });
+                            },
+                            "Automate"
+                            span { class: "automation-switch-track" }
+                            span { class: "automation-switch-word",
+                                if is_on {
+                                    "On"
+                                } else {
+                                    "Off"
                                 }
                             }
                         }
-                        p { class: "automation-lead",
-                            if is_on {
-                                "Each service is fully staffed before the next one gets anyone."
-                            } else {
-                                "Everyone stays where they are. The order applies when this is on."
-                            }
-                        }
-                        Order { order }
-                    },
-                }
-                div { class: "automation-foot",
-                    span {
-                        if view.crew.unassigned > 0 {
-                            "{format::headcount(view.crew.unassigned)} unassigned"
+                    }
+                    p { class: "automation-lead",
+                        if is_on {
+                            "Each service is fully staffed before the next one gets anyone."
                         } else {
-                            "None unassigned"
+                            "Everyone stays where they are. The order applies when this is on."
                         }
                     }
-                    button {
-                        class: "small-button",
-                        r#type: "button",
-                        onmounted: move |event| close_button.set(Some(event.data())),
-                        onclick: move |_| is_open.set(false),
-                        "Close"
+                    Order { order }
+                },
+            }
+            div { class: "automation-foot",
+                span {
+                    if view.crew.unassigned > 0 {
+                        "{format::headcount(view.crew.unassigned)} unassigned"
+                    } else {
+                        "None unassigned"
                     }
                 }
-            }
-            div {
-                tabindex: 0,
-                "aria-hidden": true,
-                onfocus: move |_| focus(first_control()),
+                button {
+                    class: "small-button",
+                    r#type: "button",
+                    onmounted: move |event| close_button.set(Some(event.data())),
+                    onclick: move |_| is_open.set(false),
+                    "Close"
+                }
             }
         }
     }

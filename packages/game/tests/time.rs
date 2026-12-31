@@ -74,14 +74,18 @@ fn nothing_is_made_until_fabrication_is_online_and_staffed() {
 }
 
 #[test]
-fn a_gap_of_more_than_two_minutes_is_sleep_and_does_not_count() {
-    for (gap, counted) in [
-        (Duration::ZERO, Duration::ZERO),
-        (MINUTE, MINUTE),
-        (2 * MINUTE, 2 * MINUTE),
-        (2 * MINUTE + Duration::from_millis(1), Duration::ZERO),
-        (600 * MINUTE, Duration::ZERO),
+fn the_calendar_counts_time_that_the_timer_missed_while_asleep() {
+    let second = Duration::from_secs(1);
+    for (timer, calendar, passed) in [
+        (second, second, second),
+        // Asleep, whether or not the timer went on.
+        (second, 600 * MINUTE, 600 * MINUTE),
+        (600 * MINUTE, 600 * MINUTE, 600 * MINUTE),
+        // The clock was put back, so by the calendar no time passed.
+        (second, Duration::ZERO, second),
+        // The two never agree exactly, and the timer is the steadier.
+        (second, Duration::from_millis(1_003), second),
     ] {
-        assert_eq!(game::time_awake(gap), counted, "{gap:?}");
+        assert_eq!(game::time_passed(timer, calendar), passed, "{calendar:?}");
     }
 }

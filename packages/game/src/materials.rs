@@ -30,9 +30,9 @@ impl Station {
         }
     }
 
-    /// Adds what fabrication makes in one time step.
-    pub(crate) fn make_materials(&mut self) {
-        self.materials += self.materials_rate() * tuning::TIME_STEP.as_secs_f64();
+    /// Adds what fabrication makes in this many time steps.
+    pub(crate) fn make_materials(&mut self, steps: f64) {
+        self.materials += self.materials_rate() * tuning::TIME_STEP.as_secs_f64() * steps;
     }
 
     /// Pays a whole cost, or takes nothing when any of it is lacking.

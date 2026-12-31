@@ -89,6 +89,20 @@ pub fn countdown(time: Duration) -> String {
     format!("{:.0} s", time.as_secs_f64().ceil())
 }
 
+/// A long time, in its two largest units, rounded down.
+pub fn time_away(time: Duration) -> String {
+    let minutes = time.as_secs() / 60;
+    let (days, hours, minutes) = (minutes / (24 * 60), minutes / 60 % 24, minutes % 60);
+    let day_word = if days == 1 { "day" } else { "days" };
+    match (days, hours, minutes) {
+        (0, 0, _) => format!("{minutes} min"),
+        (0, _, 0) => format!("{hours} h"),
+        (0, _, _) => format!("{hours} h {minutes} min"),
+        (_, 0, _) => format!("{days} {day_word}"),
+        _ => format!("{days} {day_word} {hours} h"),
+    }
+}
+
 /// A fraction as a percentage. Only a complete fraction reads as 100%.
 pub fn percent(fraction: f64) -> String {
     let rounded = (fraction * 100.0).round();

@@ -13,9 +13,8 @@ use std::{
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
 use game::{suggested_name, Station};
-use web_time::SystemTime;
 
-use crate::clock::use_clock;
+use crate::clock::{calendar_time, use_clock};
 use crate::live_station::LiveStation;
 
 const SAVE_EVERY: Duration = Duration::from_secs(5);
@@ -108,7 +107,7 @@ impl Saver {
             return;
         }
         self.station.catch_up();
-        let text = self.station.lock().save();
+        let text = self.station.lock().save_at(calendar_time());
         let standing = self
             .save_unless_taken_over(&mut last_saved, text)
             .unwrap_or_else(|error| {
@@ -193,6 +192,7 @@ pub fn use_saved_station() -> SavedStation {
     use_hook(|| {
         let resumed = resume(&*storage);
         let station = Arc::new(LiveStation::new(resumed.station, clock));
+        station.catch_up_from_before(resumed.closed_for);
         let saver = Arc::new(Saver {
             station: station.clone(),
             storage: storage.clone(),
@@ -220,20 +220,20 @@ pub fn use_saved_station() -> SavedStation {
 /// A station that has just woken, with a suggested name.
 pub fn new_station() -> Station {
     // The moment it is made is random enough, and the next second suggests another name.
-    let now = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .unwrap_or_default();
-    Station::new(suggested_name(now.as_secs()))
+    Station::new(suggested_name(calendar_time().as_secs()))
 }
 
 struct Resumed {
     station: Station,
+    /// How long ago it was saved, as far as is known.
+    closed_for: Duration,
     /// What was wrong with the save, if it has to be replaced.
     notice: Option<String>,
     standing: Standing,
 }
 
 fn resume(storage: &dyn Storage) -> Resumed {
+    let mut closed_for = Duration::ZERO;
     let (station, notice, standing) = match storage.load(StorageKey::Station) {
         Ok(None) => (new_station(), None, Standing::Working),
         Ok(Some(text)) => match Station::load(&text) {
@@ -241,6 +241,10 @@ fn resume(storage: &dyn Storage) -> Resumed {
                 // Without this the first save could be the same as the one it replaces, and the
                 // copy that wrote that one wouldn't notice it had been taken over.
                 station.advance(Duration::from_nanos(1));
+                // The computer's clock may have been put back since.
+                closed_for = game::saved_at(&text)
+                    .map(|saved_at| calendar_time().saturating_sub(saved_at))
+                    .unwrap_or_default();
                 (station, None, Standing::Working)
             }
             Err(error) => (new_station(), Some(error.to_string()), Standing::Working),
@@ -252,6 +256,7 @@ fn resume(storage: &dyn Storage) -> Resumed {
     };
     Resumed {
         station,
+        closed_for,
         notice,
         standing,
     }

@@ -1,0 +1,24 @@
+.absence-remark {
+    margin-top: 8px;
+    font-size: 15px;
+}
+
+.absence-gains {
+    display: flex;
+    gap: 40px;
+    margin: 20px 0 22px;
+    padding: 14px 0;
+    border-block: 1.5px solid var(--self-line);
+    list-style: none;
+}
+
+.absence-gains li {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.absence-gains strong {
+    display: block;
+    font: 650 44px/1.1 var(--font-display);
+    letter-spacing: -0.015em;
+}
