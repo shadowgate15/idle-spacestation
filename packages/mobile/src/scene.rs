@@ -8,7 +8,8 @@
 //! `Dioxus.toml` names [`SceneDelegate`] to the system. Once Dioxus handles scenes itself
 //! (<https://github.com/DioxusLabs/dioxus/issues/5853>), remove this file and that entry.
 
-// Dioxus listens to the older calls, and the newer way to size a scene needs iOS 16.
+// Dioxus only hears of the player leaving through deprecated calls, and what replaces a scene's
+// `coordinateSpace` needs iOS 16.
 #![allow(deprecated)]
 
 use std::cell::RefCell;
@@ -64,11 +65,15 @@ fn show_window_in_scene() {
         return;
     };
 
+    // Dioxus has already shown the window. iOS only asks it which way up it may be as it appears, so
+    // hide it for `makeKeyAndVisible` to show it afresh.
+    window.setHidden(true);
     window.setWindowScene(Some(&scene));
     // The window was made before there was a scene to take its size from.
     window.setFrame(scene.coordinateSpace().bounds());
     window.makeKeyAndVisible();
     window.layoutIfNeeded();
+    // The web view only stretches in proportion, which goes wrong if it was made with no size.
     if let Some(parent) = web_view.superview() {
         web_view.setFrame(parent.bounds());
     }
@@ -80,8 +85,8 @@ fn tell_dioxus(
 ) {
     let app = UIApplication::sharedApplication(mtm);
     // SAFETY: the system keeps the app's delegate, which tao gave it, for as long as the app runs.
-    if let Some(dioxus) = unsafe { app.delegate() } {
-        tell(&dioxus, &app);
+    if let Some(delegate) = unsafe { app.delegate() } {
+        tell(&delegate, &app);
     }
 }
 
