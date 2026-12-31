@@ -1,7 +1,8 @@
 .strip {
     grid-area: strip;
     display: grid;
-    grid-template-columns: 200px 290px 172px 108px minmax(0, 1fr);
+    /* The second is wide enough for the reactor's button to say what is short on one line. */
+    grid-template-columns: 164px 330px 170px 108px minmax(0, 1fr);
     column-gap: clamp(20px, 2.2vw, 40px);
     min-height: 132px;
     padding-top: 11px;
