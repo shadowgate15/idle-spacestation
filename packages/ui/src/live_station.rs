@@ -46,6 +46,8 @@ impl LiveStation {
     /// background. A longer time means that the game was closed or the computer asleep.
     fn pass(&self, station: &mut Station, elapsed: Duration) {
         if let Some(new) = station.advance_through_absence(elapsed) {
+            // It is told in the greeting, and nothing of it makes a sound.
+            station.take_events();
             let mut absence = self.lock_absence();
             *absence = Some(match absence.take() {
                 Some(unseen) => unseen.and(new),

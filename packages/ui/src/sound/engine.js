@@ -1,9 +1,10 @@
 // Makes every sound of the game with Web Audio. `mod.rs` runs this once and sends it messages:
-//   { hum: { fullness, voices: { reactor, fabrication, cooling, lifeSupport } } }
-//   { cue: "milestone" | "shortageStarted" | "serviceOnline" | "shortageCleared" | "upgrade" }
+//   { hum: { fullness, voices: { reactor, fabrication, cooling, lifeSupport, construction } } }
+//   { cue: "launch" | "stageFinished" | "milestone" | "shortageStarted" | "serviceOnline" |
+//          "shortageCleared" | "upgrade" }
 //   { settings: { humVolume, eventVolume, isMuted, playsInBackground } }
 //   { isOutOfSight: true | false }
-// Fullness and each voice's efficiency go from 0 to 1, and a voice that is offline is null.
+// Fullness and each voice's efficiency go from 0 to 1, and a voice that is silent is null.
 // Volumes are percentages.
 
 // Dioxus only holds the channel weakly, so without this it could be collected as garbage.
@@ -21,8 +22,13 @@ const D3 = 146.83;
 const G3 = (D3 * 4) / 3;
 const A3 = D3 * 1.5;
 const D4 = D3 * 2;
+const E4 = D3 * 2.25;
 const F_SHARP_4 = D3 * 2.5;
 const A4 = D3 * 3;
+const B4 = (D3 * 10) / 3;
+const D5 = D3 * 4;
+const F_SHARP_5 = D3 * 5;
+const A5 = D3 * 6;
 
 // Time constants, in seconds. A change is all but done after three of them.
 const HUM_CHANGES_OVER = 0.33;
@@ -120,13 +126,16 @@ cues.connect(room(cueVolume));
 
 // ---------- The hum ----------
 
-// In full balance the voices make a D major chord. `drift` is how far out of tune a voice goes, in
-// hundredths of a semitone. Swells are slow and never line up, so the hum doesn't seem to repeat.
+// In full balance the voices make a D major chord, with a sixth while something is being built.
+// `drift` is how far out of tune a voice goes, in hundredths of a semitone. Swells are slow and never
+// line up, so the hum doesn't seem to repeat.
 const VOICES = {
     reactor: { pitch: D3, loudness: 1, drift: -16, side: 0, swell: 0.05 },
     fabrication: { pitch: A3, loudness: 0.75, drift: 38, side: -0.35, swell: 0.071 },
     cooling: { pitch: D4, loudness: 0.62, drift: -46, side: 0.35, swell: 0.061 },
     lifeSupport: { pitch: F_SHARP_4, loudness: 0.5, drift: 52, side: 0.1, swell: 0.083 },
+    // The sixth, because another note of the chord would be lost among the others' overtones.
+    construction: { pitch: B4, loudness: 0.5, drift: -44, side: -0.15, swell: 0.057 },
 };
 
 function makeVoice({ pitch, side, swell }, output) {
@@ -239,7 +248,31 @@ const CUES = {
         note(0.26, D4, 0.13, 1.74, 0.05);
         note(0.39, F_SHARP_4, 0.1, 1.66, 0.05);
         note(0.52, A4, 0.09, 1.58, 0.05);
-        note(0.65, D4 * 2, 0.055, 1.5, 0.05);
+        note(0.65, D5, 0.055, 1.5, 0.05);
+    },
+    // Two chords, the second of them home: something large is set down in its place.
+    stageFinished() {
+        note(0, G3, 0.13, 0.9, 0.04);
+        note(0, D4, 0.1, 0.9, 0.04);
+        note(0.42, D3, 0.16, 2, 0.05);
+        note(0.42, A3, 0.12, 1.9, 0.05);
+        note(0.42, D4, 0.1, 1.8, 0.05);
+        note(0.42, F_SHARP_4, 0.09, 1.7, 0.05);
+    },
+    // The longest: two chords swell towards a third, and from it notes go up and away.
+    launch() {
+        note(0, G3, 0.14, 1.5, 0.35);
+        note(0, D4, 0.11, 1.5, 0.35);
+        note(0.7, A3, 0.15, 1.5, 0.3);
+        note(0.7, E4, 0.11, 1.5, 0.3);
+        note(1.4, D3, 0.17, 4, 0.12);
+        note(1.4, A3, 0.13, 3.8, 0.12);
+        note(1.4, D4, 0.12, 3.6, 0.12);
+        note(1.4, F_SHARP_4, 0.11, 3.4, 0.12);
+        note(1.75, A4, 0.09, 3, 0.08);
+        note(2.1, D5, 0.07, 2.8, 0.08);
+        note(2.45, F_SHARP_5, 0.05, 2.6, 0.08);
+        note(2.8, A5, 0.035, 2.6, 0.08);
     },
 };
 
