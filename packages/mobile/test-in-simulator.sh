@@ -1,0 +1,70 @@
+#!/bin/bash
+# Tests a built iPhone app in a simulator that nothing else can reach. See README.md.
+set -euo pipefail
+
+if [[ $# -lt 1 || $# -gt 2 ]]; then
+    echo "usage: $0 <path to the built .app> [screenshot.png]" >&2
+    exit 2
+fi
+
+fail() {
+    echo "FAILED: $*" >&2
+    exit 1
+}
+
+[[ -f "$1/Info.plist" ]] || fail "$1 is not a built app"
+target="$(cd "$(dirname "$0")/../.." && pwd)/target"
+screenshot="${2:-$target/simulator-screenshot.png}"
+mkdir -p "$target"
+work="$(mktemp -d "$target/private-simulator.XXXXXX")"
+devices="$work/devices"
+mkdir "$devices"
+id=""
+
+# A simulator in its own device set is out of reach of `booted`, which is what `dx serve` installs to.
+simctl() {
+    xcrun simctl --set "$devices" "$@"
+}
+
+clean_up() {
+    local status=$?
+    trap - EXIT
+    if [[ -n "$id" ]]; then
+        simctl shutdown "$id" 2>/dev/null || true # already off if it never booted
+        if ! simctl delete "$id"; then
+            echo "Could not delete simulator $id. It is still in $devices" >&2
+            exit 1
+        fi
+    fi
+    rm -rf "$work"
+    exit "$status"
+}
+trap clean_up EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+
+# A copy, because building again while this runs would change the original.
+app="$work/$(basename "$1")"
+cp -R "$1" "$app"
+bundle_id="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+
+check_installed_build() {
+    local installed
+    installed="$(simctl get_app_container "$id" "$bundle_id" app)" || fail "$1, the app is not installed"
+    diff -rq "$app" "$installed" >&2 || fail "$1, the installed build is not the one being tested"
+    echo "$1, the installed build is the one being tested"
+}
+
+id="$(simctl create "Private test" "iPhone 16")"
+echo "Starting simulator $id"
+simctl bootstatus "$id" -b >/dev/null
+simctl install "$id" "$app"
+check_installed_build "Before the test"
+
+launched="$(simctl launch "$id" "$bundle_id")" # "<bundle id>: <process id>"
+sleep 10                                       # for the game to draw itself
+kill -0 "${launched##*: }" 2>/dev/null || fail "the app closed within 10 seconds of opening"
+simctl io "$id" screenshot "$screenshot"
+
+check_installed_build "After the test"
+echo "PASSED: the app opened and stayed open. Check the screenshot: $screenshot"
