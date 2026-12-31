@@ -42,6 +42,8 @@ pub enum Action<'a> {
     StaffLater {
         service: Service,
     },
+    /// Pays for the next stage of the new station, which construction then works on.
+    StartStage,
     /// Gives the station another name, ignoring any space around it.
     Rename {
         name: &'a str,
@@ -65,6 +67,9 @@ pub enum Refusal {
     AlreadyFirst,
     AlreadyLast,
     HighestLevel,
+    NotUpgradable,
+    StageUnderWay,
+    NoStageLeft,
     NameBlank,
     NameTooLong,
 }
@@ -85,6 +90,9 @@ impl fmt::Display for Refusal {
             Refusal::AlreadyFirst => "It is already first.",
             Refusal::AlreadyLast => "It is already last.",
             Refusal::HighestLevel => "It can't go any higher.",
+            Refusal::NotUpgradable => "It can't be upgraded.",
+            Refusal::StageUnderWay => "A stage is already under way.",
+            Refusal::NoStageLeft => "There is no stage left to build.",
             Refusal::NameBlank => "It can't be blank.",
             Refusal::NameTooLong => {
                 return write!(
@@ -112,6 +120,7 @@ impl Station {
             Action::SwitchAutomation { is_on } => self.switch_automation(is_on),
             Action::StaffEarlier { service } => self.staff_earlier(service),
             Action::StaffLater { service } => self.staff_later(service),
+            Action::StartStage => self.start_stage(),
             Action::Rename { name } => self.rename(name),
         }?;
         self.offer_services();

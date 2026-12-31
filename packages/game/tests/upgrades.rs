@@ -241,6 +241,7 @@ fn provided(station: &Station, service: Service) -> f64 {
         Service::Fabrication => view.materials.rate,
         Service::Cooling => view.reactor.output,
         Service::LifeSupport => view.crew.room,
+        Service::Construction => panic!("it can't be upgraded"),
     }
 }
 

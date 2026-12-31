@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     automation::{Automation, CrewPlacement},
+    construction::{Construction, Stage},
     log::{Event, Log},
     name,
     reactor::Reactor,
@@ -130,6 +131,7 @@ impl Station {
             materials,
             services,
             automation,
+            construction,
             pending_time,
             shortages,
             log,
@@ -146,9 +148,10 @@ impl Station {
             && *next_arrival_in <= LONGEST_ARRIVAL_INTERVAL
             && crew_at_work.is_some_and(|at_work| at_work <= *headcount)
             && (0.0..=f64::MAX).contains(materials)
-            // Earlier builds offered the other two in another order, so either may be missing.
+            // Earlier builds offered the next two in another order, so either may be missing.
             && services.contains_key(&Service::Fabrication)
             && services.iter().all(|(&service, state)| state.is_possible(service))
+            && construction.is_possible(services.get(&Service::Construction))
             && *pending_time < tuning::TIME_STEP
             && shortages.values().all(ShortageWatch::is_possible)
             && log.is_possible()
@@ -163,9 +166,35 @@ impl Automation {
             Self::Offered => log.contains(Event::FirstFullBalance),
             Self::Bought(CrewPlacement { is_on: _, order }) => {
                 log.contains(Event::FirstFullBalance)
-                    && Service::ALL.iter().all(|service| order.contains(service))
+                    && Service::FIRST_THREE
+                        .iter()
+                        .all(|service| order.contains(service))
             }
         }
+    }
+}
+
+impl Construction {
+    /// `service` is how construction itself stands. Its crew are checked here, as only a stage under
+    /// way needs any.
+    fn is_possible(&self, service: Option<&ServiceState>) -> bool {
+        let Self {
+            stages_finished,
+            worked,
+        } = self;
+        let Some(ServiceState::Online(online)) = service else {
+            return *self == Self::default();
+        };
+        *stages_finished <= Stage::ALL.len()
+            && match (worked, self.stage_under_way()) {
+                (Some(worked), Some(stage)) => {
+                    *worked < tuning::stage_duration(stage)
+                        && online.crew <= tuning::stage_crew(stage)
+                }
+                (None, _) => online.crew == 0,
+                // Work on a stage there isn't.
+                (Some(_), None) => false,
+            }
     }
 }
 
@@ -218,7 +247,10 @@ impl ServiceState {
                 crew,
                 // Only a limit the player can choose can be read.
                 power_limit: _,
-            }) => is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level),
+            }) => match service {
+                Service::Construction => *level == tuning::STARTING_LEVEL,
+                _ => is_possible_level(*level) && *crew <= tuning::crew_needed(service, *level),
+            },
         }
     }
 

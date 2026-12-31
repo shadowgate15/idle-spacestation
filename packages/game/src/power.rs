@@ -107,12 +107,12 @@ impl Station {
 
     /// All the power that online services ask for under their limits, in kW.
     fn power_wanted(&self) -> f64 {
-        self.online_services().map(power_asked_for).sum()
+        self.running_services().map(power_asked_for).sum()
     }
 
     /// All the power that online services need to run fully, in kW, whatever their limits.
     pub(crate) fn power_needed(&self) -> f64 {
-        self.online_services()
+        self.running_services()
             .map(RunningService::power_needed)
             .sum()
     }

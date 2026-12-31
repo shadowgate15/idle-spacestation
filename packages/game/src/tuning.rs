@@ -5,6 +5,7 @@
 use std::time::Duration;
 
 use crate::{
+    construction::Stage,
     materials::{Resource, ResourceAmount},
     service::Service,
     upgrade::Part,
@@ -101,6 +102,8 @@ pub(crate) fn power_needed(service: Service, level: u64) -> f64 {
         Service::Fabrication => 2.55,
         Service::Cooling => 3.0,
         Service::LifeSupport => 2.0,
+        // Its stages need it instead.
+        Service::Construction => 0.0,
     };
     grown(base, level, POWER_GROWTH)
 }
@@ -115,22 +118,26 @@ pub(crate) fn crew_needed(service: Service, level: u64) -> u64 {
     match service {
         Service::Fabrication => 2 * level,
         Service::Cooling | Service::LifeSupport => level + 1,
+        // Its stages need them instead.
+        Service::Construction => 0,
     }
 }
 
 /// What it costs to take a part on from `level`, in whole amounts. Life support costs least,
-/// so that there is often a cheaper upgrade worth buying while saving for fabrication's.
-pub(crate) fn upgrade_cost(part: Part, level: u64) -> Vec<ResourceAmount> {
+/// so that there is often a cheaper upgrade worth buying while saving for fabrication's. It is `None`
+/// for construction, which can't be upgraded.
+pub(crate) fn upgrade_cost(part: Part, level: u64) -> Option<Vec<ResourceAmount>> {
     let base = match part {
         Part::Reactor => 20.0,
         Part::Service(Service::Fabrication) => 15.0,
         Part::Service(Service::Cooling) => 15.0,
         Part::Service(Service::LifeSupport) => 12.0,
+        Part::Service(Service::Construction) => return None,
     };
-    vec![ResourceAmount {
+    Some(vec![ResourceAmount {
         resource: Resource::Materials,
         amount: grown(base, level, COST_GROWTH).round(),
-    }]
+    }])
 }
 
 /// What it costs for the station to place crew itself. It is about as much as fabrication's next
@@ -146,6 +153,45 @@ pub(crate) fn automation_cost() -> Vec<ResourceAmount> {
 /// without it nobody new arrives, and cooling before fabrication because it brings power.
 pub(crate) const STARTING_ORDER: [Service; 3] =
     [Service::LifeSupport, Service::Cooling, Service::Fabrication];
+
+/// The headcount at which construction is offered. It is large enough that the first stage isn't out
+/// of reach by then.
+pub(crate) const CONSTRUCTION_OFFERED_FROM: u64 = 150;
+
+/// What it costs to start a stage. Each stage costs more, needs more and takes longer than the one
+/// before, so that the station has to grow between them.
+pub(crate) fn stage_cost(stage: Stage) -> Vec<ResourceAmount> {
+    let amount = match stage {
+        Stage::Frame => 2e6,
+    };
+    vec![ResourceAmount {
+        resource: Resource::Materials,
+        amount,
+    }]
+}
+
+/// The crew that construction needs to work on a stage fully.
+pub(crate) fn stage_crew(stage: Stage) -> u64 {
+    match stage {
+        Stage::Frame => 20,
+    }
+}
+
+/// The power that construction needs to work on a stage fully.
+pub(crate) fn stage_power(stage: Stage) -> f64 {
+    match stage {
+        Stage::Frame => 60.0,
+    }
+}
+
+/// How long a stage takes at full efficiency, which should fit between two visits of a player who
+/// comes a few times a day.
+pub(crate) fn stage_duration(stage: Stage) -> Duration {
+    const HOUR: Duration = Duration::from_secs(60 * 60);
+    match stage {
+        Stage::Frame => HOUR * 4,
+    }
+}
 
 /// How far apart the power limits a player can choose are. 100 must be a multiple of it.
 pub(crate) const POWER_LIMIT_STEP_PERCENT: u8 = 10;

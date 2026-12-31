@@ -3,6 +3,7 @@
 use crate::{
     automation::AutomationView,
     balance::BalanceView,
+    construction::ConstructionView,
     crew::CrewView,
     materials::MaterialsView,
     power::PowerView,
@@ -23,10 +24,12 @@ pub struct View {
     pub power: PowerView,
     pub crew: CrewView,
     pub materials: MaterialsView,
-    /// `None` when nothing is online.
+    /// `None` when no service that is online has work to do.
     pub balance: Option<BalanceView>,
     /// `None` until it is offered.
     pub automation: Option<AutomationView>,
+    /// What construction builds. `None` until it is offered.
+    pub construction: Option<ConstructionView>,
     /// Only the services offered so far, in the order they are offered.
     pub services: Vec<ServiceView>,
 }
@@ -50,6 +53,7 @@ impl Station {
             materials: self.materials_view(),
             balance: self.balance_view(),
             automation: self.automation_view(),
+            construction: self.construction_view(),
             services: self.service_views(),
         }
     }

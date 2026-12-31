@@ -95,6 +95,19 @@ pub fn PanelList() -> Element {
                             "Offline"
                         }
                     },
+                    ServiceCondition::Waiting => rsx! {
+                        PanelButton {
+                            key: "{service_view.service.name()}",
+                            panel: Panel::Service(service_view.service),
+                            name: service_view.service.name(),
+                            ready: ready(Action::StartStage, "Start stage"),
+                            if view.construction.as_ref().is_some_and(|built| built.current().is_none()) {
+                                "Finished"
+                            } else {
+                                "Waiting"
+                            }
+                        }
+                    },
                     ServiceCondition::Online(operation) => rsx! {
                         PanelButton {
                             key: "{service_view.service.name()}",

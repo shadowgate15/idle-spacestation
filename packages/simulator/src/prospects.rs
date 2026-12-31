@@ -314,14 +314,14 @@ fn with_endless_materials(station: &Station) -> Station {
 pub(crate) fn operation(station: &Station, service: Service) -> Option<Operation> {
     match &station.view().service(service)?.condition {
         ServiceCondition::Online(operation) => Some(operation.clone()),
-        ServiceCondition::Offered => None,
+        ServiceCondition::Offered | ServiceCondition::Waiting => None,
     }
 }
 
 pub(crate) fn next_upgrade(station: &Station, part: Part) -> Option<UpgradeView> {
     match part {
         Part::Reactor => Some(station.view().reactor.upgrade),
-        Part::Service(service) => operation(station, service).map(|operation| operation.upgrade),
+        Part::Service(service) => operation(station, service)?.upgrade,
     }
 }
 

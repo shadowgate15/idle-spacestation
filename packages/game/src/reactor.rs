@@ -80,7 +80,9 @@ impl Station {
             output: self.reactor.output,
             capacity: tuning::reactor_capacity(self.reactor.level),
             cooling: self.reactor_cooling(),
-            upgrade: self.upgrade_view(Part::Reactor, self.reactor.level),
+            upgrade: self
+                .upgrade_view(Part::Reactor, self.reactor.level)
+                .expect("the reactor can be upgraded"),
         }
     }
 }

@@ -7,10 +7,10 @@ use std::time::Duration;
 use game::{Action, Part, Service, Station};
 
 use common::{
-    assert_close, at_its_best_after, best_next, bring_online, crew_needed, grow, in_a_shortage,
-    limit_power, new_station, settle, staff, upgrade, with_cooling_online, with_everything_online,
-    with_fabrication_half_staffed, with_fabrication_online, with_life_support_online,
-    with_materials, SERVICES,
+    assert_close, assign, at_its_best_after, best_next, bring_online, building, crew_needed, grow,
+    in_a_shortage, limit_power, new_station, remove, settle, staff, upgrade, with_cooling_online,
+    with_everything_online, with_fabrication_half_staffed, with_fabrication_online,
+    with_life_support_online, with_materials, with_stage_started, SERVICES,
 };
 
 const MINUTE: Duration = Duration::from_secs(60);
@@ -38,6 +38,24 @@ fn stations() -> Vec<Station> {
         &mut short_of_power,
         &SERVICES.map(|service| (service, crew_needed(&well_played, service))),
     );
+    // Fabrication is short of crew until a stage is finished, and then gets those who worked on it.
+    // An empty stockpile shows whether that comes a moment too soon or too late.
+    let mut building_slowly = with_stage_started();
+    while building_slowly.view().crew.unassigned > 1 {
+        let [fabrication, cooling] = [Service::Fabrication, Service::Cooling].map(Part::Service);
+        building_slowly =
+            at_its_best_after(&building_slowly, &[fabrication, cooling, Part::Reactor]);
+    }
+    let half = crew_needed(&building_slowly, Service::Construction) / 2 + 1;
+    remove(&mut building_slowly, Service::Fabrication, half).unwrap();
+    assign(&mut building_slowly, Service::Construction, half).unwrap();
+    let automated_again = Action::SwitchAutomation { is_on: true };
+    building_slowly.apply(automated_again).unwrap();
+    let building_slowly = with_materials(&building_slowly, 0.0);
+    let mut built = building_slowly.clone();
+    built.advance(8 * HOUR);
+    assert!(built.view().crew.unassigned <= 1);
+    assert!(built.view().materials.rate > building_slowly.view().materials.rate);
     vec![
         new_station(),
         with_fabrication_online(),
@@ -49,6 +67,8 @@ fn stations() -> Vec<Station> {
         automated,
         limited,
         short_of_power,
+        building(),
+        building_slowly,
     ]
 }
 
@@ -78,6 +98,7 @@ fn an_absence_leaves_the_station_as_playing_for_as_long_would() {
         assert_eq!(left.crew, played.crew);
         assert_eq!(left.power, played.power);
         assert_eq!(left.balance, played.balance);
+        assert_eq!(left.construction, played.construction);
         assert_eq!(left.materials, played.materials);
     }
 }

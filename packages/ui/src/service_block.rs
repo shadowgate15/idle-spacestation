@@ -8,6 +8,7 @@ use crate::format;
 use crate::game_state::use_game;
 use crate::panels::{use_shown_panel, Panel};
 use crate::power_control::PowerControl;
+use crate::stage::{StageProgress, StartStageButton};
 use crate::status_line::StatusLine;
 use crate::upgrade_button::UpgradeButton;
 
@@ -18,12 +19,13 @@ const SERVICE_BLOCK_CSS: Asset = asset!("/assets/styling/service_block.css");
 const NARROWEST_NAME: f64 = 58.0;
 const WIDEST_NAME: f64 = 126.0;
 
-/// A service's fixed corner of the screen. The lower right is kept free for a fourth service.
+/// A service's fixed corner of the screen.
 fn place(service: Service) -> &'static str {
     match service {
         Service::Cooling => "upper-left",
         Service::Fabrication => "lower-left",
         Service::LifeSupport => "upper-right",
+        Service::Construction => "lower-right",
     }
 }
 
@@ -32,6 +34,7 @@ fn purpose(service: Service) -> &'static str {
         Service::Cooling => "Lets the reactor reach full output.",
         Service::Fabrication => "Makes Materials.",
         Service::LifeSupport => "Makes room for crew.",
+        Service::Construction => "Builds a new station.",
     }
 }
 
@@ -55,16 +58,25 @@ pub(crate) fn describe(cause: Option<Cause>) -> &'static str {
 pub fn ServiceBlock(service: Service) -> Element {
     let game = use_game();
     let shown = use_shown_panel();
-    let mut just_brought_online = use_signal(|| false);
+    let mut just_changed = use_signal(|| false);
 
     let view = game.view();
     let Some(service_view) = view.service(service) else {
         return rsx! {};
     };
+    // Only construction has stages.
+    let stage = match service {
+        Service::Construction => view
+            .construction
+            .as_ref()
+            .and_then(|construction| construction.current().cloned()),
+        Service::Cooling | Service::Fabrication | Service::LifeSupport => None,
+    };
     let power_needed = format::power(service_view.power_needed);
     let crew_needed = service_view.crew_needed;
     let efficiency = match &service_view.condition {
         ServiceCondition::Offered => 0.0,
+        ServiceCondition::Waiting => 1.0,
         ServiceCondition::Online(operation) => operation.efficiency,
     };
 
@@ -84,15 +96,27 @@ pub fn ServiceBlock(service: Service) -> Element {
                     p { class: "service-offer", "Offline. {purpose(service)}" }
                     ActionButton {
                         onclick: move |_| {
-                            just_brought_online.set(game.apply(Action::BringOnline { service }).is_ok());
+                            just_changed.set(game.apply(Action::BringOnline { service }).is_ok());
                         },
                         span { class: "action-button-line",
                             span { "Bring {service.name()} online" }
                             span { "Free" }
                         }
                         span { class: "action-button-line",
-                            span { "Needs {power_needed}, {format::headcount(crew_needed)} crew" }
+                            if crew_needed > 0 {
+                                span { "Needs {power_needed}, {format::headcount(crew_needed)} crew" }
+                            } else {
+                                span { "Needs nothing until you start building" }
+                            }
                         }
+                    }
+                },
+                ServiceCondition::Waiting => rsx! {
+                    if let Some(stage) = stage {
+                        p { class: "service-offer", "Online. Waiting for you to start a stage." }
+                        StartStageButton { stage, autofocus: just_changed }
+                    } else {
+                        p { class: "service-offer", "Online. Every stage is finished." }
                     }
                 },
                 ServiceCondition::Online(
@@ -110,7 +134,13 @@ pub fn ServiceBlock(service: Service) -> Element {
                     rsx! {
                         div { class: "service-state",
                             StatusLine { status: *status, "{format::percent(*efficiency)}: {describe(*cause)}" }
-                            span { class: "service-level", "Level {format::amount(*level as f64)}" }
+                            span { class: "service-level",
+                                if let Some(stage) = &stage {
+                                    "{stage.stage.name()}"
+                                } else {
+                                    "Level {format::amount(*level as f64)}"
+                                }
+                            }
                         }
                         div { class: "service-needs",
                             CrewControl {
@@ -118,7 +148,7 @@ pub fn ServiceBlock(service: Service) -> Element {
                                 crew: *crew,
                                 crew_needed,
                                 place: place_in_order(&view.automation, service),
-                                autofocus: just_brought_online,
+                                autofocus: just_changed,
                             }
                             PowerControl {
                                 service,
@@ -127,7 +157,12 @@ pub fn ServiceBlock(service: Service) -> Element {
                                 needed: service_view.power_needed,
                             }
                         }
-                        UpgradeButton { part: Part::Service(service), upgrade: upgrade.clone() }
+                        if let Some(stage) = stage {
+                            StageProgress { stage }
+                        }
+                        if let Some(upgrade) = upgrade {
+                            UpgradeButton { part: Part::Service(service), upgrade: upgrade.clone() }
+                        }
                     }
                 }
             }

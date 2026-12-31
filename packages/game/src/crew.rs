@@ -30,10 +30,13 @@ pub struct CrewView {
 
 impl Station {
     pub(crate) fn assign_crew(&mut self, service: Service, count: u64) -> Result<(), Refusal> {
-        self.check_placed_by_hand()?;
+        self.check_placed_by_hand(service)?;
         let unassigned = self.unassigned_crew();
+        let needed = self
+            .running_service(service)
+            .map_or(0, RunningService::crew_needed);
         let online = self.online_service_mut(service)?;
-        let vacancies = tuning::crew_needed(service, online.level).saturating_sub(online.crew);
+        let vacancies = needed.saturating_sub(online.crew);
         if vacancies == 0 {
             return Err(Refusal::FullyStaffed);
         }
@@ -45,7 +48,7 @@ impl Station {
     }
 
     pub(crate) fn remove_crew(&mut self, service: Service, count: u64) -> Result<(), Refusal> {
-        self.check_placed_by_hand()?;
+        self.check_placed_by_hand(service)?;
         let online = self.online_service_mut(service)?;
         if online.crew == 0 {
             return Err(Refusal::NobodyAssigned);
@@ -59,7 +62,9 @@ impl Station {
         match service {
             // Otherwise a lack of room would keep life support from making more.
             Service::LifeSupport => 1.0,
-            Service::Fabrication | Service::Cooling => self.crew_effectiveness(),
+            Service::Fabrication | Service::Cooling | Service::Construction => {
+                self.crew_effectiveness()
+            }
         }
     }
 
@@ -98,6 +103,7 @@ impl Station {
             self.headcount += arriving;
             self.place_crew();
             self.log.record(Event::Arrived);
+            self.offer_construction();
             self.next_arrival_in = tuning::ARRIVAL_INTERVAL;
         }
     }
@@ -109,13 +115,13 @@ impl Station {
 
     /// The crew that all online services need to run fully.
     pub(crate) fn crew_needed(&self) -> u64 {
-        self.online_services()
+        self.running_services()
             .map(RunningService::crew_needed)
             .sum()
     }
 
     fn unassigned_crew(&self) -> u64 {
-        let assigned: u64 = self.online_services().map(|running| running.crew).sum();
+        let assigned: u64 = self.running_services().map(|running| running.crew).sum();
         self.headcount - assigned
     }
 

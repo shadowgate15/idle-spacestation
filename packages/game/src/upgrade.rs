@@ -7,7 +7,7 @@ use crate::{
     tuning,
 };
 
-/// A part of the station that can be upgraded.
+/// A part of the station that has a level. All of them can be upgraded except construction.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 pub enum Part {
     Reactor,
@@ -65,7 +65,8 @@ impl Station {
         if level >= tuning::HIGHEST_COUNT {
             return Err(Refusal::HighestLevel);
         }
-        self.spend(&tuning::upgrade_cost(part, level))?;
+        let cost = tuning::upgrade_cost(part, level).ok_or(Refusal::NotUpgradable)?;
+        self.spend(&cost)?;
         *self.level_mut(part)? += 1;
         self.log.record(Event::Upgraded(part));
         Ok(())
@@ -75,7 +76,7 @@ impl Station {
     pub(crate) fn level(&self, part: Part) -> Option<u64> {
         match part {
             Part::Reactor => Some(self.reactor.level),
-            Part::Service(service) => self.online_service(service).map(|running| running.level),
+            Part::Service(service) => self.running_service(service).map(|running| running.level),
         }
     }
 
@@ -86,20 +87,20 @@ impl Station {
         }
     }
 
-    /// The upgrade that takes a part on from `level`.
-    pub(crate) fn upgrade_view(&self, part: Part, level: u64) -> UpgradeView {
-        let cost = tuning::upgrade_cost(part, level);
-        UpgradeView {
+    /// The upgrade that takes a part on from `level`, or `None` for one that can't be upgraded.
+    pub(crate) fn upgrade_view(&self, part: Part, level: u64) -> Option<UpgradeView> {
+        let cost = tuning::upgrade_cost(part, level)?;
+        Some(UpgradeView {
             missing: self.missing(&cost),
             cost,
-            gain: self.gain(part, level),
+            gain: self.gain(part, level)?,
             added_needs: added_needs(part, level),
-        }
+        })
     }
 
-    fn gain(&self, part: Part, level: u64) -> Gain {
+    fn gain(&self, part: Part, level: u64) -> Option<Gain> {
         let added = |amount: fn(u64) -> f64| amount(level + 1) - amount(level);
-        match part {
+        Some(match part {
             Part::Reactor => Gain::Reactor {
                 capacity: added(tuning::reactor_capacity),
                 minimum_output: added(tuning::reactor_minimum_output),
@@ -114,7 +115,8 @@ impl Station {
             Part::Service(Service::LifeSupport) => Gain::LifeSupport {
                 room: added(tuning::life_support_room),
             },
-        }
+            Part::Service(Service::Construction) => return None,
+        })
     }
 }
 

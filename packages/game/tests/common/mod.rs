@@ -7,9 +7,10 @@ use std::time::Duration;
 
 use game::{
     Action, Operation, Part, PowerLimit, ReactorCooling, Refusal, Service, ServiceCondition,
-    Station, UpgradeView,
+    StageCondition, StageView, Station, UpgradeView,
 };
 
+/// Those that keep the station itself going.
 pub const SERVICES: [Service; 3] = [Service::Fabrication, Service::Cooling, Service::LifeSupport];
 
 /// Asserts that two amounts are the same but for rounding.
@@ -75,6 +76,7 @@ pub fn operation(station: &Station, service: Service) -> Operation {
     match &station.view().service(service).unwrap().condition {
         ServiceCondition::Online(operation) => operation.clone(),
         ServiceCondition::Offered => panic!("{} is not online", service.name()),
+        ServiceCondition::Waiting => panic!("{} has no work to do", service.name()),
     }
 }
 
@@ -94,7 +96,7 @@ pub fn level(station: &Station, part: Part) -> u64 {
 pub fn next_upgrade(station: &Station, part: Part) -> UpgradeView {
     match part {
         Part::Reactor => station.view().reactor.upgrade,
-        Part::Service(service) => operation(station, service).upgrade,
+        Part::Service(service) => operation(station, service).upgrade.unwrap(),
     }
 }
 
@@ -198,7 +200,7 @@ pub fn staff(station: &mut Station, crew: &[(Service, u64)]) {
 pub fn is_online(station: &Station, service: Service) -> bool {
     matches!(
         station.view().service(service).map(|view| &view.condition),
-        Some(ServiceCondition::Online(_))
+        Some(ServiceCondition::Online(_) | ServiceCondition::Waiting)
     )
 }
 
@@ -282,4 +284,66 @@ pub fn with_everything_online() -> Station {
 /// for it.
 pub fn best_next(station: &Station) -> Part {
     needed_before_fabrication(station).unwrap_or(Part::Service(Service::Fabrication))
+}
+
+/// Saves written just before there was any construction, both by the simulated planner with
+/// automation on: one too small to be offered it, and one large enough.
+pub const GROWING_BEFORE_CONSTRUCTION: &str =
+    include_str!("../saves/before_construction/growing.json");
+pub const LARGE_BEFORE_CONSTRUCTION: &str = include_str!("../saves/before_construction/large.json");
+
+/// The stage that is under way or comes next.
+pub fn current_stage(station: &Station) -> StageView {
+    let construction = station.view().construction.expect("it is offered");
+    construction.current().expect("a stage is left").clone()
+}
+
+/// How far the stage under way has come, from 0 to 1.
+pub fn stage_progress(station: &Station) -> f64 {
+    match current_stage(station).condition {
+        StageCondition::UnderWay { progress, .. } => progress,
+        other => panic!("{other:?} is not under way"),
+    }
+}
+
+/// Construction is online with no stage under way. Every other service runs fully, and there are
+/// Materials, power and unassigned crew for the first stage. Crew are placed by hand.
+pub fn ready_to_build() -> Station {
+    let mut station = Station::load(LARGE_BEFORE_CONSTRUCTION).unwrap();
+    let by_hand = Action::SwitchAutomation { is_on: false };
+    station.apply(by_hand).unwrap();
+    bring_online(&mut station, Service::Construction).unwrap();
+    let stage = current_stage(&station);
+    loop {
+        station = at_its_best_after(
+            &station,
+            &[
+                Part::Service(Service::LifeSupport),
+                Part::Service(Service::Cooling),
+                Part::Reactor,
+            ],
+        );
+        let view = station.view();
+        if is_thriving(&station)
+            && view.crew.unassigned >= stage.crew_needed
+            && view.power.spare >= stage.power_needed
+        {
+            return station;
+        }
+    }
+}
+
+/// The first stage has just been started, with nobody working on it yet.
+pub fn with_stage_started() -> Station {
+    let mut station = ready_to_build();
+    station.apply(Action::StartStage).unwrap();
+    station
+}
+
+/// The first stage is under way with all it needs, and every other service runs fully.
+pub fn building() -> Station {
+    let mut station = with_stage_started();
+    staff_fully(&mut station, Service::Construction);
+    assert_eq!(operation(&station, Service::Construction).efficiency, 1.0);
+    station
 }

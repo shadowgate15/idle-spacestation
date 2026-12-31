@@ -67,6 +67,7 @@ pub fn GameScreen() -> Element {
             ServiceBlock { service: Service::Fabrication }
             Shape {}
             ServiceBlock { service: Service::LifeSupport }
+            ServiceBlock { service: Service::Construction }
             {development_tools}
             Strip {}
             KeyFigures {}
