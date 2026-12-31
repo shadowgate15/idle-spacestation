@@ -5,6 +5,7 @@ macos_info_plist = "packages/desktop/Info.plist"
 
 [bundle]
 identifier = "com.example.IdleSpacestation"
+publisher = "shadowgate15"
 # Windows shows this as the app's name.
 short_description = "Idle Spacestation"
 icon = [

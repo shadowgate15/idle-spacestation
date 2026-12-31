@@ -28,7 +28,8 @@ pub fn exports() -> Result<Vec<(String, Vec<u8>)>> {
     let square = Drawing::new(ICON, 1.0)?;
     // A Mac icon has a margin, which macOS expects its shadow and neighbors to have.
     let mac = Drawing::new(&with_corners(185.0 / 824.0), 824.0 / SIDE)?;
-    let rounded = Drawing::new(&with_corners(0.18), 1.0)?;
+    let rounded_svg = with_corners(0.18);
+    let rounded = Drawing::new(&rounded_svg, 1.0)?;
     // Android crops the layer to its middle two thirds, and may move it within that.
     let layer = Drawing::new(&mark_alone(), 72.0 / 108.0)?;
 
@@ -76,10 +77,7 @@ pub fn exports() -> Result<Vec<(String, Vec<u8>)>> {
 
     let web = "web/assets/icon";
     add(&format!("{web}/favicon.ico"), ico(&rounded)?);
-    add(
-        &format!("{web}/favicon.svg"),
-        with_corners(0.18).into_bytes(),
-    );
+    add(&format!("{web}/favicon.svg"), rounded_svg.into_bytes());
     add(
         &format!("{web}/apple-touch-icon.png"),
         square.opaque_png(180)?,

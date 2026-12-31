@@ -1,12 +1,12 @@
 # App icon
 
-`icon.svg` is the app's icon, and every other icon file is drawn from it. After changing it, run this from the repo root and commit what it changes:
+`icon.svg` is the app's icon, and every other image of it is drawn from it. After changing it, run this from the repo root and commit what it changes:
 
 ```bash
 cargo run -p app-icon --example export
 ```
 
-A test fails while an export doesn't match. `examples/export.rs` and `tests/drawing` hold the sizes and shapes. The background color is also in `exports/android/res/drawable/ic_launcher_background.xml`.
+A test fails while an export doesn't match. `tests/drawing` holds the sizes and shapes. The `.xml` files in `exports/android` and the web's `manifest.webmanifest` are written by hand. Both also hold the background color, so change it there too.
 
 ## Where each platform gets its icon and name
 
@@ -17,8 +17,10 @@ A test fails while an export doesn't match. `examples/export.rs` and `tests/draw
 | Mac | `exports/macos`, added by `desktop`'s build script or `dx bundle` | `packages/desktop/Info.plist` and `Dioxus.toml` |
 | Windows | `exports/windows`, from `packages/desktop/Dioxus.toml` | `packages/desktop/Dioxus.toml` |
 | Linux | `exports/linux`, from `packages/desktop/Dioxus.toml` and `main.rs` | `packages/desktop/idle-spacestation.desktop.hbs` |
-| Web | `packages/web/assets/icon` | `manifest.webmanifest` there, and `packages/web/src/main.rs` |
+| Web | `packages/web/assets/icon` | `manifest.webmanifest` there, `packages/web/Dioxus.toml` and `src/main.rs` |
 
 Phones cut off longer names, so there the app is "Spacestation". Everywhere else it is "Idle Spacestation".
 
-The build scripts are there because `dx` 0.7 has no setting for a phone app's icon or name. The two `Info.plist` files replace the ones `dx` would write, so a new version number or a permission has to be added to them by hand.
+The build scripts are there because `dx` 0.7 has no setting for a phone app's icon or name, and gives a Mac app its icon only in `dx bundle`. The two `Info.plist` files replace the ones `dx` would write, so a new version number or a permission has to be added to them by hand.
+
+Windows installers from `dx bundle` would still say "IdleSpacestation" and have a default icon. That takes installer templates of our own, which can wait until there is an installer.
