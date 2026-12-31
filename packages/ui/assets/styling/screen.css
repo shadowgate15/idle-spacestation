@@ -13,3 +13,8 @@
     min-height: 688px;
     padding: 22px 44px 12px;
 }
+
+/* It has the focus only for a moment after a dialog closes, and nothing in it is chosen yet. */
+.screen:focus-visible {
+    outline: none;
+}

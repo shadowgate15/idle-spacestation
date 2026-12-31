@@ -16,7 +16,7 @@ They do only what the screen offers. All but the careless one place crew well, b
 
 - **Planner**: looks every 5 seconds and saves for whatever pays for itself soonest, counting everything that has to grow with it.
 - **Eager**: looks every 5 seconds and buys the first sensible upgrade they can afford. They judge what is sensible as well as the planner does, but never save.
-- **Check-in**: the planner, but there for only 10 minutes at hours 0, 5, 10 and 15 of each day. The game stays open in between.
+- **Check-in**: the planner, but there for only 10 minutes at hours 0, 5, 10 and 15 of each day. The game is closed in between, so the station grows by what it does during an absence.
 - **Careless**: 20 games of doing anything at any time, most with a favorite part to upgrade. At the end of each stage a planner takes over, to see how long recovery takes.
 
 ## Measures

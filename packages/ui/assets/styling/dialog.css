@@ -1,0 +1,28 @@
+/* It covers the game, which keeps running behind it. */
+.dialog-backdrop {
+    position: fixed;
+    z-index: 5;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: auto;
+    background: var(--backdrop);
+}
+
+.dialog {
+    width: 500px;
+    padding: 24px 28px;
+    border: 1.5px solid var(--text);
+    border-radius: 22px;
+    background: var(--surface);
+}
+
+.dialog h2 {
+    font: 650 29px/1.1 var(--font-display);
+    letter-spacing: -0.015em;
+}
+
+/* It has the focus only until the player moves to a control inside. */
+.dialog:focus-visible {
+    outline: none;
+}

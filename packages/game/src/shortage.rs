@@ -22,7 +22,7 @@ impl Shortage {
 }
 
 /// What the station has noticed about one kind of shortage.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct ShortageWatch {
     /// Whether the last thing the station noticed was the shortage starting.

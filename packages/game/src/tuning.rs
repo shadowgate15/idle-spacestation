@@ -19,8 +19,15 @@ pub(crate) const OUTPUT_CHANGE_PER_STEP: f64 = 0.35;
 /// How near its new level the output counts as having reached it, as a fraction of that level.
 pub(crate) const OUTPUT_SETTLED_WITHIN: f64 = 0.001;
 
-/// A longer gap between two measurements of time means the computer was asleep.
-pub(crate) const LONGEST_AWAKE_GAP: Duration = Duration::from_secs(120);
+/// From this much time on, it is worth checking whether every step would be the same, so that a long
+/// absence doesn't keep the player waiting.
+pub(crate) const CUT_SHORT_FROM: Duration = Duration::from_secs(60 * 60);
+
+/// When the calendar is further ahead of a timer than this, the timer stopped while the computer slept.
+pub(crate) const CLOCKS_AGREE_WITHIN: Duration = Duration::from_secs(1);
+
+/// The player isn't told about an absence shorter than this.
+pub(crate) const SHORTEST_ABSENCE_MENTIONED: Duration = Duration::from_secs(5 * 60);
 
 /// Where levels and headcount stop rising. They rise a little at a time, so play never gets near it,
 /// but an edited save can. Up to here they are exact as `f64`, and arithmetic on them can't overflow.

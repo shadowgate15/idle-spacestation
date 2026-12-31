@@ -27,12 +27,17 @@ const LONGEST_ARRIVAL_INTERVAL: Duration = Duration::from_secs(30);
 #[derive(Deserialize)]
 struct Header {
     version: u64,
+    #[serde(default)]
+    saved_at: Option<Duration>,
 }
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Save<S> {
     version: u64,
+    /// The time since the start of 1970. Saves from before absences counted don't hold it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    saved_at: Option<Duration>,
     station: S,
 }
 
@@ -61,11 +66,27 @@ impl fmt::Display for LoadError {
 
 impl Error for LoadError {}
 
+/// When a save was written, as the time since the start of 1970, or `None` if it doesn't say.
+pub fn saved_at(text: &str) -> Option<Duration> {
+    serde_json::from_str::<Header>(text).ok()?.saved_at
+}
+
 impl Station {
     /// Everything needed to resume this station later, as text to be stored as it is.
     pub fn save(&self) -> String {
+        self.write(None)
+    }
+
+    /// The same, with the time now, given as the time since the start of 1970. [`saved_at`] reads
+    /// it back, to find how long the player was away.
+    pub fn save_at(&self, now: Duration) -> String {
+        self.write(Some(now))
+    }
+
+    fn write(&self, saved_at: Option<Duration>) -> String {
         serde_json::to_string(&Save {
             version: VERSION,
+            saved_at,
             station: self,
         })
         .expect("a station can always be written")

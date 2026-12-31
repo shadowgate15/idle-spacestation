@@ -1,7 +1,7 @@
 use std::{sync::Arc, time::Duration};
 
 use dioxus::prelude::*;
-use game::{Action, Refusal, View};
+use game::{Absence, Action, Refusal, View};
 
 use crate::clock::use_clock;
 use crate::live_station::LiveStation;
@@ -17,6 +17,7 @@ pub struct GameState {
     /// must still reach it when signals are stalled or gone.
     station: Signal<Arc<LiveStation>>,
     view: Memo<View>,
+    absence: Memo<Option<Absence>>,
     notice: Signal<Option<String>>,
     start_over: Callback,
 }
@@ -49,6 +50,15 @@ impl GameState {
         self.notice.set(None);
     }
 
+    /// What the station did while the player was away, until they dismiss it.
+    pub fn absence(&self) -> Option<Absence> {
+        self.absence.read().clone()
+    }
+
+    pub fn dismiss_absence(mut self) {
+        self.station.write().dismiss_absence();
+    }
+
     /// Replaces the station and its save with a new one.
     pub fn start_over(self) {
         self.start_over.call(());
@@ -60,6 +70,7 @@ pub fn use_game_provider() -> GameState {
     let saved = use_saved_station();
     let mut station = use_signal(|| saved.station.clone());
     let view = use_memo(move || station.read().lock().view());
+    let absence = use_memo(move || station.read().absence());
     let clock = use_clock();
     let start_over = use_callback({
         let saved = saved.clone();
@@ -72,6 +83,7 @@ pub fn use_game_provider() -> GameState {
     let game = use_context_provider(|| GameState {
         station,
         view,
+        absence,
         notice: saved.notice,
         start_over,
     });

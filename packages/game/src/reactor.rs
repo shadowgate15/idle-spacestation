@@ -9,7 +9,7 @@ use crate::{
     upgrade::{Part, UpgradeView},
 };
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Reactor {
     pub(crate) level: u64,

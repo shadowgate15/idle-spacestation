@@ -26,7 +26,7 @@ pub(crate) enum Event {
 }
 
 /// Events in the order they last happened, each at most once.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub(crate) struct Log {
     pub(crate) events: Vec<Event>,

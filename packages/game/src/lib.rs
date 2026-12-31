@@ -6,6 +6,7 @@
 //! crate never reads the clock, storage or a source of randomness: whatever it needs from
 //! outside is passed in.
 
+mod absence;
 mod action;
 mod automation;
 mod balance;
@@ -27,6 +28,7 @@ mod tuning;
 mod upgrade;
 mod view;
 
+pub use absence::Absence;
 pub use action::{Action, Refusal};
 pub use automation::AutomationView;
 pub use balance::BalanceView;
@@ -37,9 +39,9 @@ pub use materials::{MaterialsView, Resource, ResourceAmount};
 pub use name::suggested_name;
 pub use power::{PowerLimit, PowerView};
 pub use reactor::ReactorView;
-pub use save::LoadError;
+pub use save::{saved_at, LoadError};
 pub use service::{Operation, Service, ServiceCondition, ServiceView};
 pub use station::Station;
-pub use time::time_awake;
+pub use time::time_passed;
 pub use upgrade::{AddedNeeds, Gain, Part, UpgradeView};
 pub use view::View;

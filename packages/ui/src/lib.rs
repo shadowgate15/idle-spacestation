@@ -1,10 +1,12 @@
 //! This crate contains all shared UI for the workspace.
 
+mod absence;
 mod action_button;
 mod appearance;
 mod automation;
 mod clock;
 mod crew_control;
+mod dialog;
 #[cfg(debug_assertions)]
 mod fast_forward;
 mod focus;

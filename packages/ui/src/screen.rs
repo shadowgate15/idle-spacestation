@@ -1,10 +1,12 @@
 use dioxus::prelude::*;
 use game::Service;
 
+use crate::absence::AbsenceDialog;
 use crate::appearance::use_appearance_provider;
 use crate::automation::{use_automation_dialog_provider, Automation};
 #[cfg(debug_assertions)]
 use crate::fast_forward::FastForward;
+use crate::focus::{use_focus_after, Mounted};
 use crate::game_state::use_game_provider;
 use crate::headline::Headline;
 use crate::service_block::ServiceBlock;
@@ -20,9 +22,14 @@ const FONTS: Asset = asset!("/assets/fonts");
 /// The game's only screen. It places the regions; each region owns its contents and styles.
 #[component]
 pub fn GameScreen() -> Element {
-    use_game_provider();
+    let game = use_game_provider();
     let appearance = use_appearance_provider();
     let automation_dialog = use_automation_dialog_provider();
+
+    let is_returning = use_memo(move || game.absence().is_some());
+    let mut screen = use_signal(|| Mounted::None);
+    // The focus may have been anywhere before the player went away, so they start from the top.
+    use_focus_after(is_returning.into(), screen);
 
     #[cfg(debug_assertions)]
     let development_tools = rsx! {
@@ -39,8 +46,10 @@ pub fn GameScreen() -> Element {
         main {
             class: "screen",
             "data-appearance": appearance().name(),
+            tabindex: -1,
+            onmounted: move |event| screen.set(Some(event.data())),
             // Left out rather than false, because the attribute counts whatever its value is.
-            inert: automation_dialog.is_open().then_some(true),
+            inert: (automation_dialog.is_open() || is_returning()).then_some(true),
             Headline {}
             ServiceBlock { service: Service::Cooling }
             ServiceBlock { service: Service::Fabrication }
@@ -49,7 +58,12 @@ pub fn GameScreen() -> Element {
             {development_tools}
             Strip {}
         }
-        Automation {}
+        // The news comes first. An open automation dialog comes back after it.
+        if is_returning() {
+            AbsenceDialog {}
+        } else {
+            Automation {}
+        }
     }
 }
 

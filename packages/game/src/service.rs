@@ -36,13 +36,13 @@ impl Service {
 }
 
 /// A service the station has been offered. The station holds none for services it can't reach yet.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) enum ServiceState {
     Offered,
     Online(OnlineService),
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct OnlineService {
     pub(crate) level: u64,

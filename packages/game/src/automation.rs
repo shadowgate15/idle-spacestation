@@ -8,7 +8,7 @@ use crate::{
 };
 
 /// How far the player has come with automation. A save from before there was any holds none.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) enum Automation {
     #[default]
     NotOffered,
@@ -17,7 +17,7 @@ pub(crate) enum Automation {
 }
 
 /// How the station places crew when it does so itself.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct CrewPlacement {
     pub(crate) is_on: bool,
