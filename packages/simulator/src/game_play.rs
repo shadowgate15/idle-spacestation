@@ -2,12 +2,14 @@
 
 use std::time::Duration;
 
-use game::{AutomationView, Part, Station};
+use game::{AutomationView, Part, Service, ServiceCondition, Stage, StageCondition, Station};
 use serde::{Deserialize, Serialize};
 
 use crate::{
     player::{Player, Presses},
-    prospects::{is_affordable, is_thriving, levels, operation, Levels, Prospects},
+    prospects::{
+        is_affordable, is_thriving, levels, operation, stage_under_way, Levels, Prospects, Purchase,
+    },
 };
 
 /// How many upgrades of each of [`PARTS`](crate::PARTS) were bought.
@@ -21,15 +23,24 @@ pub enum Milestone {
     FullBalance,
     Automation,
     FiftyCrew,
+    Construction,
+    Finished(Stage),
+    Launch,
 }
 
 impl Milestone {
-    pub const ALL: [Self; 5] = [
+    pub const ALL: [Self; 11] = [
         Self::LifeSupport,
         Self::Cooling,
         Self::FullBalance,
         Self::Automation,
         Self::FiftyCrew,
+        Self::Construction,
+        Self::Finished(Stage::Frame),
+        Self::Finished(Stage::Reactor),
+        Self::Finished(Stage::LifeSupport),
+        Self::Finished(Stage::Fabrication),
+        Self::Launch,
     ];
 
     pub fn name(self) -> &'static str {
@@ -39,19 +50,40 @@ impl Milestone {
             Self::FullBalance => "First full balance",
             Self::Automation => "Crew placement automated",
             Self::FiftyCrew => "50 crew",
+            Self::Construction => "Construction online",
+            Self::Finished(Stage::Frame) => "New station's frame finished",
+            Self::Finished(Stage::Reactor) => "New station's reactor finished",
+            Self::Finished(Stage::LifeSupport) => "New station's life support finished",
+            Self::Finished(Stage::Fabrication) => "New station's fabrication finished",
+            Self::Launch => "New station launched",
         }
     }
 
     fn is_reached(self, station: &Station) -> bool {
         match self {
-            Self::LifeSupport => operation(station, game::Service::LifeSupport).is_some(),
-            Self::Cooling => operation(station, game::Service::Cooling).is_some(),
+            Self::LifeSupport => operation(station, Service::LifeSupport).is_some(),
+            Self::Cooling => operation(station, Service::Cooling).is_some(),
             Self::FullBalance => is_thriving(station),
             Self::Automation => matches!(
                 station.view().automation,
                 Some(AutomationView::Bought { .. })
             ),
             Self::FiftyCrew => station.view().crew.headcount >= 50,
+            Self::Construction => {
+                let view = station.view();
+                view.service(Service::Construction)
+                    .is_some_and(|view| view.condition != ServiceCondition::Offered)
+            }
+            Self::Finished(stage) => station.view().construction.is_some_and(|construction| {
+                construction
+                    .stages
+                    .iter()
+                    .any(|one| one.stage == stage && one.condition == StageCondition::Finished)
+            }),
+            Self::Launch => {
+                let construction = station.view().construction;
+                construction.is_some_and(|construction| construction.launch.is_some())
+            }
         }
     }
 }
@@ -59,8 +91,8 @@ impl Milestone {
 /// What there was to decide at a look.
 #[derive(Clone, Debug)]
 pub struct Choice {
-    /// The upgrades worth buying, whether or not they are affordable.
-    pub sensible: Vec<Part>,
+    /// What was worth buying, whether or not it was affordable.
+    pub sensible: Vec<Purchase>,
     pub can_afford_one: bool,
     /// The part that has to grow next.
     pub bottleneck: Part,
@@ -76,6 +108,8 @@ pub struct Look {
     pub is_watching: bool,
     pub presses: Presses,
     pub bought: Upgrades,
+    /// Whether the player paid for a stage of the new station.
+    pub started_stage: bool,
     /// What was worth buying after the player acted, unless nobody asked.
     pub choice: Option<Choice>,
     /// Materials made each second, at the end of the look.
@@ -87,7 +121,7 @@ pub struct Look {
     pub reached: Vec<Milestone>,
 }
 
-/// Plays a station that has just woken for this long. Working out what was worth buying at every
+/// Plays a station for this long, counted as if it had just woken. Working out what was worth buying at every
 /// look takes most of the time, so only do it when it is measured.
 pub fn play(
     station: &mut Station,
@@ -101,17 +135,19 @@ pub fn play(
     let mut made = 0.0;
     while now < length {
         let before = levels(station);
+        let stage_before = stage_under_way(station);
         let presses = player.act(station, prospects, now);
         let levels = levels(station);
+        // Time doesn't pass while the player acts, so no stage can have finished.
+        let started_stage = stage_before.is_none() && stage_under_way(station).is_some();
         let choice = judges_purchases.then(|| {
-            let outlook = prospects.outlook(station);
+            let sensible = prospects.sensible_purchases(station);
             Choice {
-                can_afford_one: outlook
-                    .sensible
+                can_afford_one: sensible
                     .iter()
-                    .any(|&part| is_affordable(station, part)),
-                sensible: outlook.sensible,
-                bottleneck: outlook.bottleneck,
+                    .any(|&purchase| is_affordable(station, purchase)),
+                sensible,
+                bottleneck: prospects.outlook(station).bottleneck,
             }
         });
 
@@ -138,6 +174,7 @@ pub fn play(
             bought: std::array::from_fn(|index| {
                 levels[index] - before[index].max(1).min(levels[index])
             }),
+            started_stage,
             choice,
             rate: view.materials.rate,
             made,

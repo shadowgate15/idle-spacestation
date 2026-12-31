@@ -15,10 +15,12 @@ use crate::{
 const MINUTE: Duration = Duration::from_secs(60);
 
 /// The parts of a game that are measured. Each starts when the station wakes.
-pub const STAGES: [(&str, Duration); 3] = [
+pub const STAGES: [(&str, Duration); 4] = [
     ("First 10 min", MINUTE.saturating_mul(10)),
     ("First 4 h", MINUTE.saturating_mul(4 * 60)),
     ("First 3 days", MINUTE.saturating_mul(3 * 24 * 60)),
+    // Long enough for every attentive player to launch.
+    ("First 4 days", MINUTE.saturating_mul(4 * 24 * 60)),
 ];
 
 /// Enough for the worst of them to be worth reading.
@@ -173,19 +175,21 @@ fn careless(stages: &[(&str, Duration)]) -> PlayerReport {
 fn careless_game(seed: u64, stages: &[(&str, Duration)]) -> Vec<(f64, Option<Duration>)> {
     // Not shared between games, or the results would depend on how many run at once.
     let prospects = &mut Prospects::default();
+    let mut station = new_station();
+    let mut player = Careless::new(seed);
+    let (mut played, mut made) = (Duration::ZERO, 0.0);
     let mut results = Vec::new();
     for &(_, length) in stages {
-        // Playing again from the start gives the same game, only longer.
-        let mut station = new_station();
-        let looks = play(
-            &mut station,
-            &mut Careless::new(seed),
+        // They play the same way at any time, so the game can go on from the stage before.
+        let looks = play(&mut station, &mut player, prospects, length - played, false);
+        played = length;
+        made += looks.last().map_or(0.0, |look| look.made);
+        let recovery = time_to_recover(
+            &mut station.clone(),
+            &mut Planner::default(),
             prospects,
-            length,
-            false,
+            PATIENCE,
         );
-        let made = looks.last().map_or(0.0, |look| look.made);
-        let recovery = time_to_recover(&mut station, &mut Planner::default(), prospects, PATIENCE);
         results.push((made, recovery));
     }
     results

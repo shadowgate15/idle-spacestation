@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use game::{Part, Service};
-use simulator::{measures, Choice, Look, Presses, Value};
+use simulator::{measures, Choice, Look, Presses, Purchase, Value};
 
 const FABRICATION: Part = Part::Service(Service::Fabrication);
 const LIFE_SUPPORT: Part = Part::Service(Service::LifeSupport);
@@ -21,8 +21,9 @@ fn looks(looks: &[(&[Part], bool, f64)]) -> Vec<Look> {
             is_watching: true,
             presses: Presses::default(),
             bought: [0; 4],
+            started_stage: false,
             choice: Some(Choice {
-                sensible: sensible.to_vec(),
+                sensible: sensible.iter().copied().map(Purchase::Upgrade).collect(),
                 can_afford_one,
                 bottleneck: *sensible.first().unwrap_or(&FABRICATION),
             }),
@@ -93,6 +94,10 @@ fn a_wait_ends_when_something_is_affordable_or_bought() {
     looks[4].bought[3] = 1;
 
     assert_eq!(value(&looks, WAIT), Value::Seconds(20));
+
+    looks[3].started_stage = true;
+
+    assert_eq!(value(&looks, WAIT), Value::Seconds(10));
 }
 
 #[test]
