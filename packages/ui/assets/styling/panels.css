@@ -44,7 +44,7 @@
     align-content: center;
     gap: 1px;
     min-width: 0;
-    padding: 0 2px 0 9px;
+    padding: 0 calc(var(--list-edge) + 2px) 0 9px;
     border: 0;
     border-top: 1.5px solid var(--self-line);
     background: none;
@@ -73,7 +73,6 @@
     --status-symbol-behind: var(--action);
 
     border-top-color: transparent;
-    border-radius: 0 12px 12px 0;
     background: var(--action);
     color: var(--on-action);
 }

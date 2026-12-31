@@ -25,20 +25,23 @@
 @media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
     .screen {
         --compact-text: clamp(12.5px, 0.9vw + 1.6vh, 15px);
+        /* The list runs to the edge of the screen, under a notch if there is one, so that no empty
+           strip is left there. Its words stay this far from the edge. */
+        --list-edge: max(12px, var(--edge-right));
 
         grid-template:
             "headline panel list" auto
             "shape panel list" minmax(0, 1fr)
             "figures panel list" auto
-            / minmax(0, 1fr) clamp(228px, 39.5vw, 460px) clamp(94px, 13vw, 140px);
+            / minmax(0, 1fr) clamp(228px, 39.5vw, 460px)
+            calc(clamp(94px, 13vw, 140px) + var(--list-edge));
         column-gap: clamp(8px, 1.6vw, 22px);
         /* Follows a phone browser's bars as they come and go. */
         height: 100dvh;
         /* On a tablet held upright, the parts stay together in the middle. */
         max-height: 688px;
         margin-block: max(0px, (100dvh - 688px) / 2);
-        padding: max(8px, var(--edge-top)) max(12px, var(--edge-right)) max(6px, var(--edge-bottom))
-            max(12px, var(--edge-left));
+        padding: max(8px, var(--edge-top)) 0 max(6px, var(--edge-bottom)) max(12px, var(--edge-left));
         font-size: var(--compact-text);
     }
 }
