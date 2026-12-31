@@ -161,11 +161,14 @@ fn an_upgrade_is_staffed_at_once_from_services_later_in_the_order() {
     let mut station = automated();
     assert_eq!(station.view().crew.unassigned, 0);
     let before = crew_at(&station, [LIFE_SUPPORT, COOLING, FABRICATION]);
+    let needed_before = crew_needed(&station, LIFE_SUPPORT);
 
     upgrade(&mut station, Part::Service(LIFE_SUPPORT)).unwrap();
 
     let after = crew_at(&station, [LIFE_SUPPORT, COOLING, FABRICATION]);
-    assert_eq!(after, [before[0] + 1, before[1], before[2] - 1]);
+    let moved = crew_needed(&station, LIFE_SUPPORT) - needed_before;
+    assert!(moved > 0);
+    assert_eq!(after, [before[0] + moved, before[1], before[2] - moved]);
     assert_follows_the_order(&station);
 }
 
@@ -264,6 +267,7 @@ fn crew_cannot_be_placed_by_hand_while_it_is_on() {
     let mut station = automated();
     upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
     let before = station.view();
+    let crew_before = crew_at(&station, SERVICES);
 
     for service in SERVICES {
         assert_eq!(
@@ -278,15 +282,7 @@ fn crew_cannot_be_placed_by_hand_while_it_is_on() {
     assert_eq!(station.view(), before);
 
     switch(&mut station, false).unwrap();
-    assert_eq!(
-        crew_at(&station, SERVICES),
-        SERVICES.map(|service| {
-            match &before.service(service).unwrap().condition {
-                game::ServiceCondition::Online(operation) => operation.crew,
-                game::ServiceCondition::Offered => 0,
-            }
-        })
-    );
+    assert_eq!(crew_at(&station, SERVICES), crew_before);
     remove(&mut station, LIFE_SUPPORT, 1).unwrap();
     assign(&mut station, FABRICATION, 1).unwrap();
 }

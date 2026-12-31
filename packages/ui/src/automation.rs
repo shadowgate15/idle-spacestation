@@ -288,31 +288,19 @@ fn Order(order: [Service; 3]) -> Element {
                         }
                     }
                     div { class: "automation-moves",
-                        button {
-                            class: "automation-move",
-                            r#type: "button",
-                            "aria-label": "Move {service.name()} up, staffed {PLACES[place]} now",
-                            "aria-disabled": game.check(Action::StaffEarlier { service }).is_err(),
-                            onmounted: move |event| moves.write()[place].up = Some(event.data()),
-                            onclick: move |_| {
-                                if game.apply(Action::StaffEarlier { service }).is_ok() {
-                                    focus(moves.read()[place - 1].up.clone());
-                                }
-                            },
-                            Chevron { path: "M2 8 6 4l4 4" }
+                        MoveButton {
+                            action: Action::StaffEarlier { service },
+                            label: "Move {service.name()} up, staffed {PLACES[place]} now",
+                            icon: "M2 8 6 4l4 4",
+                            onmounted: move |element| moves.write()[place].up = element,
+                            onmoved: move |_| focus(moves.read()[place - 1].up.clone()),
                         }
-                        button {
-                            class: "automation-move",
-                            r#type: "button",
-                            "aria-label": "Move {service.name()} down, staffed {PLACES[place]} now",
-                            "aria-disabled": game.check(Action::StaffLater { service }).is_err(),
-                            onmounted: move |event| moves.write()[place].down = Some(event.data()),
-                            onclick: move |_| {
-                                if game.apply(Action::StaffLater { service }).is_ok() {
-                                    focus(moves.read()[place + 1].down.clone());
-                                }
-                            },
-                            Chevron { path: "M2 4l4 4 4-4" }
+                        MoveButton {
+                            action: Action::StaffLater { service },
+                            label: "Move {service.name()} down, staffed {PLACES[place]} now",
+                            icon: "M2 4l4 4 4-4",
+                            onmounted: move |element| moves.write()[place].down = element,
+                            onmoved: move |_| focus(moves.read()[place + 1].down.clone()),
                         }
                     }
                 }
@@ -321,11 +309,32 @@ fn Order(order: [Service; 3]) -> Element {
     }
 }
 
+/// Moves a service one place in the order. `icon` is the path of its arrow.
 #[component]
-fn Chevron(path: &'static str) -> Element {
+fn MoveButton(
+    action: Action<'static>,
+    label: String,
+    icon: &'static str,
+    onmounted: EventHandler<Mounted>,
+    onmoved: EventHandler,
+) -> Element {
+    let game = use_game();
+
     rsx! {
-        svg { "aria-hidden": true, view_box: "0 0 12 12",
-            path { d: path }
+        button {
+            class: "automation-move",
+            r#type: "button",
+            "aria-label": label,
+            "aria-disabled": game.check(action).is_err(),
+            onmounted: move |event| onmounted.call(Some(event.data())),
+            onclick: move |_| {
+                if game.apply(action).is_ok() {
+                    onmoved.call(());
+                }
+            },
+            svg { "aria-hidden": true, view_box: "0 0 12 12",
+                path { d: icon }
+            }
         }
     }
 }

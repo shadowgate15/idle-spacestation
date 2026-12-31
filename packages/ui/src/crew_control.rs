@@ -27,8 +27,8 @@ pub fn CrewControl(
     let dots = rsx! {
         if !is_large {
             span { class: "crew-control-dots", "aria-hidden": true,
-                for place in 0..crew_needed {
-                    span { key: "{place}", class: if place < crew { "filled" } }
+                for index in 0..crew_needed {
+                    span { key: "{index}", class: if index < crew { "filled" } }
                 }
             }
         }
