@@ -1,4 +1,4 @@
-//! Puts the app icon, and Android's name for the app, where `dx` has no setting for them.
+//! Puts the app icon, and phones' name for the app, where `dx` has no setting for them.
 //!
 //! `dx` 0.7 gives phone apps and a served Mac app its own icon. It has already laid out the app's
 //! project when Cargo runs, so the build scripts of `mobile` and `desktop` add ours to it, much as
@@ -25,7 +25,7 @@ pub fn add_to_android_app() {
     add("android", main);
 }
 
-/// Adds the icon to the iPhone and iPad app that `dx` is building from the binary.
+/// Adds the icon and name to the iPhone and iPad app that `dx` is building from the binary.
 pub fn add_to_ios_app(binary: &str) {
     for app in apple_apps(binary, "ios") {
         add("ios", &app);
