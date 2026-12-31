@@ -21,7 +21,7 @@ The stockpiled resource, produced by fabrication, that a station spends to grow.
 _Avoid_: Money, credits, currency, resources
 
 **Service**:
-A station function that consumes power and other inputs to provide something the station needs, such as life support, cooling, fabrication or docking.
+A station function that consumes power and other inputs to provide something the station needs, such as life support, cooling or fabrication. Construction is the exception: what it provides is a new station.
 _Avoid_: System, module, building
 
 **Cooling**:
@@ -34,6 +34,14 @@ _Avoid_: Housing, habitat
 **Fabrication**:
 The service that produces materials.
 _Avoid_: Factory, mining, production
+
+**Construction**:
+The service that builds a new station, one stage at a time. Between stages it needs nothing.
+_Avoid_: Shipyard, assembly
+
+**Stage**:
+One part of a new station that construction builds: its frame, reactor, life support or fabrication. It is paid for in materials when the player starts it, and then takes hours of work.
+_Avoid_: Phase, step, project
 
 **Crew**:
 The people aboard a station, counted as a headcount rather than as individuals. They staff services and depend on them.
@@ -63,7 +71,7 @@ The continuous sound of a station, in which its reactor and each online service 
 _Avoid_: Music, soundtrack, ambience
 
 **Launch**:
-The creation of a new station by an existing one, and the culmination of a station's growth.
+The moment a finished new station leaves the one that built it, when the player chooses. It is the culmination of a station's growth, and the older station carries on afterwards.
 _Avoid_: Prestige, reset, ascend
 
 **Solar System**:
