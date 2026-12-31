@@ -118,6 +118,8 @@ impl Station {
             self.headcount += arriving;
             self.place_crew();
             self.log.record(Event::Arrived);
+            // As when loading, what the hint is about isn't offered before it.
+            self.hint_at_launching();
             self.offer_construction();
             self.next_arrival_in = tuning::ARRIVAL_INTERVAL;
         }

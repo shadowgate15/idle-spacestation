@@ -130,8 +130,13 @@ fn time_passing_uneventfully_adds_nothing() {
 
 /// This many crew are aboard, with power to spare and room for more of them.
 fn with_room_for_arrivals(headcount: u64) -> Station {
+    with_life_support_upgraded(25, headcount)
+}
+
+/// The same, with the room that this many life support upgrades make.
+fn with_life_support_upgraded(upgrades: u64, headcount: u64) -> Station {
     let mut station = with_materials(&with_life_support_online(), 1e12);
-    for _ in 0..25 {
+    for _ in 0..upgrades {
         upgrade(&mut station, Part::Service(LIFE_SUPPORT)).unwrap();
     }
     while station.view().power.shortfall > 0.0 {
@@ -409,13 +414,13 @@ fn each_hint_about_launching_is_logged_once_as_the_crew_grows() {
     assert_eq!(hints(&station), [0, 0]);
 
     await_arrival(&mut station);
-    assert!((25..100).contains(&station.view().crew.headcount));
     assert_eq!(hints(&station), [1, 0]);
 
-    while station.view().crew.headcount < 100 {
-        assert_eq!(hints(&station), [1, 0]);
+    // The second needs a larger crew than the first, but comes well before construction does.
+    while hints(&station) == [1, 0] {
         make_more_room(&mut station);
         await_arrival(&mut station);
+        assert_eq!(station.view().construction, None);
     }
     assert_eq!(hints(&station), [1, 1]);
 
@@ -425,6 +430,21 @@ fn each_hint_about_launching_is_logged_once_as_the_crew_grows() {
     await_arrival(&mut station);
     assert_eq!(hints(&station), [1, 1]);
     assert!(newest(&station).starts_with(&aboard(&station)));
+}
+
+#[test]
+fn a_group_large_enough_for_the_last_hint_and_construction_brings_the_hint_first() {
+    let mut station = with_life_support_upgraded(50, 60);
+    assert_eq!(hints(&station)[1], 0);
+    assert_eq!(station.view().construction, None);
+
+    let lines = added(&mut station, await_arrival);
+
+    let place = |words| lines.iter().position(|line| line.contains(words));
+    let (offer, hint) = (place("found Construction"), place(SECOND_HINT));
+    assert!(offer.is_some() && hint.is_some(), "{lines:?}");
+    // The newest line comes first.
+    assert!(offer < hint, "{lines:?}");
 }
 
 #[test]
