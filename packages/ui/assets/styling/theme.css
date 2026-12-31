@@ -5,15 +5,15 @@
 :root {
     color-scheme: light dark;
 
-    --surface: light-dark(#d8e5d3, #141414);
+    --surface: light-dark(#ebebeb, #141414);
     --text: light-dark(#1c1a86, #dcdcdc);
     --text-muted: light-dark(#45449a, #a6a6a6);
     --self: light-dark(#1c1a86, #dcdcdc);
-    --on-self: light-dark(#d8e5d3, #1c1a86);
+    --on-self: light-dark(#ebebeb, #1c1a86);
     --self-line: light-dark(#8f96cf, #8b8b8b);
     --ideal: light-dark(#1c1a86, #a6a6a6);
     --action: light-dark(#1c1a86, #dcdcdc);
-    --on-action: light-dark(#e9f2e5, #17156f);
+    --on-action: light-dark(#f5f5f5, #17156f);
     --action-hover: light-dark(#0f0d5e, #f3f3f3);
     --control: light-dark(#1c1a86, #dcdcdc);
     --control-border: light-dark(#6a72a8, #7f7f7f);
