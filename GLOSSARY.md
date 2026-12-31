@@ -54,6 +54,10 @@ _Avoid_: Bot, manager, autopilot
 **Balance**:
 The degree to which a station's power, services and crew meet each other's needs, expressed as the average efficiency of the services that are online. Poor balance makes a station inefficient but never causes loss.
 
+**Absence**:
+A stretch of time when the game was closed or the computer was asleep. The station runs through it just as it does while the player is there.
+_Avoid_: Offline time, idle time
+
 **Launch**:
 The creation of a new station by an existing one, and the culmination of a station's growth.
 _Avoid_: Prestige, reset, ascend
