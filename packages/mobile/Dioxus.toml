@@ -1,0 +1,7 @@
+# The orientations that an iPhone may start the app in. `dx` lists upright too, and then a page that
+# starts that way can't tell which side the notch is on once the app has turned sideways.
+[ios.plist]
+"UISupportedInterfaceOrientations~iphone" = [
+    "UIInterfaceOrientationLandscapeLeft",
+    "UIInterfaceOrientationLandscapeRight",
+]
