@@ -11,7 +11,7 @@ pub fn Crew() -> Element {
     let view = game.view();
 
     rsx! {
-        section {
+        section { class: "strip-crew",
             h3 { class: "strip-title", "Crew" }
             p { class: "strip-figure", "{format::headcount(view.crew.headcount)}" }
             p {

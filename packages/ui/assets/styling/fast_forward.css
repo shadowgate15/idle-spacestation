@@ -20,3 +20,28 @@
     font: inherit;
     cursor: pointer;
 }
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    /* At the foot of the station's panel, over the end of its log. */
+    .fast-forward {
+        grid-area: panel;
+        display: none;
+        padding: 6px 0 0;
+        white-space: nowrap;
+    }
+
+    .screen:has(.shows-station) .fast-forward {
+        z-index: 1;
+        display: flex;
+    }
+
+    .screen:has(.fast-forward) .shows-station {
+        padding-bottom: 40px;
+    }
+}
+
+@media (max-width: 720px) {
+    .fast-forward span {
+        display: none;
+    }
+}

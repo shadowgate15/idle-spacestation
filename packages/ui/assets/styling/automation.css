@@ -77,9 +77,11 @@
     cursor: pointer;
 }
 
-.automation-move:hover {
-    background: var(--action);
-    color: var(--on-action);
+@media (hover: hover) {
+    .automation-move:hover {
+        background: var(--action);
+        color: var(--on-action);
+    }
 }
 
 .automation-move[aria-disabled="true"] {
@@ -146,4 +148,31 @@
 .automation-switch-word {
     min-width: 1.7em;
     text-align: left;
+}
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .automation-lead {
+        margin: 2px 0 8px;
+        font-size: 14px;
+    }
+
+    .automation-order li {
+        padding: 2px 0;
+    }
+
+    .automation-foot {
+        margin-top: 8px;
+    }
+}
+
+@media (pointer: coarse) {
+    .automation-switch {
+        min-height: 44px;
+    }
+
+    .automation-move {
+        width: 44px;
+        height: 44px;
+        touch-action: manipulation;
+    }
 }

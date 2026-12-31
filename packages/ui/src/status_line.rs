@@ -11,7 +11,7 @@ pub fn status_word(status: Status) -> &'static str {
     }
 }
 
-/// A status shown by symbol, word and color, followed by any detail given as children.
+/// A status shown by symbol, word and color, followed by the detail given as children.
 #[component]
 pub fn StatusLine(status: Status, children: Element) -> Element {
     let class = match status {
@@ -26,7 +26,8 @@ pub fn StatusLine(status: Status, children: Element) -> Element {
         p { class: "status-line {class}",
             StatusSymbol { status }
             span {
-                "{status_word(status)}"
+                // The symbol says it too.
+                span { class: "spare-words", "{status_word(status)}, " }
                 {children}
             }
         }

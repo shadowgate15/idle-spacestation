@@ -10,7 +10,7 @@ pub fn Materials() -> Element {
     let view = game.view();
 
     rsx! {
-        section {
+        section { class: "strip-materials",
             h3 { class: "strip-title", "Materials" }
             p { class: "strip-figure", "{format::amount(view.materials.stock)}" }
             if view.materials.rate > 0.0 {

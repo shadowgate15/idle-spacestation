@@ -5,6 +5,7 @@ use game::{BalanceView, Service, ServiceCondition, Status, View};
 
 use crate::format;
 use crate::game_state::use_game;
+use crate::panels::{use_shown_panel, Panel};
 use crate::service_block::describe;
 use crate::status_line::{status_word, StatusSymbol};
 
@@ -22,6 +23,15 @@ const DEEPEST_DENT: f64 = 0.45;
 /// How far a dent reaches to either side of its service's direction, in degrees. Services are 90
 /// degrees apart, so each has its full depth in its own direction only.
 const DENT_REACH: f64 = 90.0;
+
+/// With less space than this around the center, in pixels, a label that doesn't fit beside its part
+/// of the ring is cut down to the service's name.
+const TIGHT_SPACE: f64 = 140.0;
+/// The status of the balance is left out of a shape whose narrowest radius is less than this, in
+/// pixels, because it would stick out.
+const NARROWEST_FOR_STATUS: f64 = 50.0;
+/// How wide a character of a label is on average, in pixels.
+const LABEL_CHARACTER: f64 = 7.3;
 
 /// Enough points for the outline to look like a curve. The number never changes, because CSS can
 /// only ease between outlines that have the same number.
@@ -46,6 +56,14 @@ fn direction(service: Service) -> f64 {
     }
 }
 
+/// The quarter of the shape's square that lies in a service's direction, as a place in a grid.
+fn quarter(service: Service) -> String {
+    let direction = direction(service);
+    let row = if direction < 0.0 { 1 } else { 2 };
+    let column = if direction.abs() > 90.0 { 1 } else { 2 };
+    format!("grid-area: {row} / {column}")
+}
+
 /// The station's balance as a shape in the central area: a full circle when every online service
 /// has all it needs, dented toward those that don't. With nothing online it is a small dot.
 ///
@@ -53,6 +71,7 @@ fn direction(service: Service) -> f64 {
 #[component]
 pub fn Shape() -> Element {
     let game = use_game();
+    let shown = use_shown_panel();
     // The view changes several times a second, but rarely in a way that shows here.
     let figure = use_memo(move || Figure::of(&game.view()));
     let mut ring_space = use_signal(|| UNMEASURED_RADIUS);
@@ -70,7 +89,10 @@ pub fn Shape() -> Element {
                 style: "--ring: {size}; --narrowest: {figure.narrowest()}; {figure.outlines()}",
                 onresize: move |event| {
                     if let Ok(size) = event.get_content_box_size() {
-                        ring_space.set(size.width / 2.0);
+                        // It has no size while the screen is too narrow to show it.
+                        if size.width > 0.0 {
+                            ring_space.set(size.width / 2.0);
+                        }
                     }
                 },
 
@@ -97,6 +119,7 @@ pub fn Shape() -> Element {
                             key: "{size}",
                             figure: figure.clone(),
                             ring: size * space,
+                            is_tight: space < TIGHT_SPACE,
                         }
                     }
                 }
@@ -114,13 +137,27 @@ pub fn Shape() -> Element {
                     div { class: "shape-balance",
                         p { "Balance" }
                         p { class: "shape-balance-level", "{format::percent(balance.level)}" }
-                        p { class: "shape-balance-status",
-                            StatusSymbol { status: balance.status }
-                            "{describe_balance(balance.status)}"
+                        if figure.narrowest() * space > NARROWEST_FOR_STATUS {
+                            p { class: "shape-balance-status",
+                                StatusSymbol { status: balance.status }
+                                "{describe_balance(balance.status)}"
+                            }
                         }
                     }
                 } else {
                     p { class: "shape-dormant", "Nothing online yet" }
+                }
+            }
+            // A shortcut to what a compact screen isn't showing. The list beside it does the same
+            // for the keyboard and for screen readers.
+            div { class: "shape-quarters", "aria-hidden": true,
+                for &(service, _) in figure.services.iter() {
+                    div {
+                        key: "{service.name()}",
+                        class: "shape-quarter",
+                        style: quarter(service),
+                        onclick: move |_| shown.show(Panel::Service(service)),
+                    }
                 }
             }
         }
@@ -129,7 +166,7 @@ pub fn Shape() -> Element {
 
 /// The names of the services on the ring, each beside the part of the shape it owns.
 #[component]
-fn Labels(figure: Figure, ring: f64) -> Element {
+fn Labels(figure: Figure, ring: f64, is_tight: bool) -> Element {
     // Text stands on the outside of the upper arc and hangs from the lower one, so both read
     // from left to right.
     let upper = ring + 9.0;
@@ -166,9 +203,13 @@ fn Labels(figure: Figure, ring: f64) -> Element {
                     textPath {
                         href: if direction(*service) < 0.0 { "#shape-upper-arc" } else { "#shape-lower-arc" },
                         start_offset: "{(180.0 - direction(*service).abs()) / 1.8}%",
-                        "{label(*service, running.as_ref())}"
+                        if is_tight {
+                            "{short_label(*service, running.as_ref(), ring)}"
+                        } else {
+                            "{label(*service, running.as_ref())}"
+                        }
                     }
-                    if running.is_some_and(|running| running.status == Status::BadlyShort) {
+                    if !is_tight && running.is_some_and(|running| running.status == Status::BadlyShort) {
                         textPath {
                             href: if direction(*service) < 0.0 { "#shape-upper-outer-arc" } else { "#shape-lower-outer-arc" },
                             start_offset: "{(180.0 - direction(*service).abs()) / 1.8}%",
@@ -325,6 +366,23 @@ fn label(service: Service, running: Option<&Running>) -> String {
         Some(Running {
             need: Some(need), ..
         }) => format!("{name}: {need}"),
+    }
+}
+
+/// The label as far as it fits in a quarter of a small ring. A service that is badly short has its
+/// symbol in front, because there is no room for a second line.
+fn short_label(service: Service, running: Option<&Running>, ring: f64) -> String {
+    let symbol = match running {
+        Some(running) if running.status == Status::BadlyShort => {
+            format!("{BADLY_SHORT_SYMBOL} ")
+        }
+        _ => String::new(),
+    };
+    let whole = format!("{symbol}{}", label(service, running));
+    if whole.chars().count() as f64 * LABEL_CHARACTER < ring * PI / 2.0 {
+        whole
+    } else {
+        format!("{symbol}{}", service.name())
     }
 }
 

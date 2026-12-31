@@ -4,6 +4,7 @@ use game::{Action, Refusal};
 use crate::appearance::{use_appearance, Appearance};
 use crate::focus::{focus, Mounted};
 use crate::game_state::use_game;
+use crate::panels::{use_shown_panel, Panel as ScreenPanel};
 use crate::sound::{use_sound_settings, SoundSettings, CAN_PLAY_IN_BACKGROUND};
 
 const SETTINGS_CSS: Asset = asset!("/assets/styling/settings.css");
@@ -12,6 +13,7 @@ const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
 /// Opens and closes the settings panel. The station keeps running behind it.
 #[component]
 pub fn Settings() -> Element {
+    let shown = use_shown_panel();
     let mut open = use_signal(|| false);
     let mut toggle = use_signal(|| Mounted::None);
     // The panel takes the focus with it when it goes, so the focus returns to where it came from.
@@ -35,7 +37,12 @@ pub fn Settings() -> Element {
                 r#type: "button",
                 "aria-expanded": open(),
                 onmounted: move |event| toggle.set(Some(event.data())),
-                onclick: move |_| open.toggle(),
+                onclick: move |_| {
+                    // A compact screen has the settings here. The screen may turn into one while
+                    // they are open, such as when a keyboard takes part of it.
+                    shown.show(ScreenPanel::Station);
+                    open.toggle();
+                },
                 "Settings"
             }
             if open() {

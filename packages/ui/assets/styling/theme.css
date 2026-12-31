@@ -27,8 +27,26 @@
     --backdrop: light-dark(rgb(28 26 80 / 0.42), rgb(0 0 0 / 0.66));
     --focus: light-dark(#0b0b14, #ffffff);
 
+    /* How much of each edge a phone or tablet takes for itself, such as for a notch or the bar that
+       is swiped up. `whole_screen.js` asks for the whole screen, so nothing else keeps controls
+       clear. */
+    --edge-top: env(safe-area-inset-top, 0px);
+    --edge-right: env(safe-area-inset-right, 0px);
+    --edge-bottom: env(safe-area-inset-bottom, 0px);
+    --edge-left: env(safe-area-inset-left, 0px);
+
     --font-body: "Instrument Sans", system-ui, sans-serif;
     --font-display: "Anybody", system-ui, sans-serif;
+}
+
+/* Away from an iPhone's notch, only the screen's rounded corners need room. Android already reports
+   less on that side, or nothing. */
+:root[data-notch="left"] {
+    --edge-right: min(env(safe-area-inset-right, 0px), 28px);
+}
+
+:root[data-notch="right"] {
+    --edge-left: min(env(safe-area-inset-left, 0px), 28px);
 }
 
 /* The player's own choice, which the screen names. Without one, the system's applies. */
@@ -53,12 +71,36 @@ body {
     font: 450 14px/1.35 var(--font-body);
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    /* Phones held sideways would otherwise enlarge some of the text. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 h1,
 h2,
 h3 {
     font: inherit;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Words that the smallest screens show some other way. Screen readers still read them. */
+@media (max-width: 720px) {
+    .spare-words {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
 }
 
 :focus-visible {
