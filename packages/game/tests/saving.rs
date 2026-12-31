@@ -159,6 +159,12 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
         // Something that happens again moves its line rather than adding another.
         ("/station/log", json!(["Woke", "Woke"])),
         ("/station/log", json!(["Exploded"])),
+        // It is offered at the first full balance, which the log would hold.
+        ("/station/automation", json!("Offered")),
+        (
+            "/station/automation",
+            automation_bought(["LifeSupport", "Cooling", "Fabrication"]),
+        ),
     ];
 
     for (field, value) in impossible {
@@ -168,6 +174,26 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
             "{field} = {value} was accepted"
         );
     }
+}
+
+fn automation_bought(order: [&str; 3]) -> Value {
+    json!({ "Bought": { "is_on": true, "order": order } })
+}
+
+#[test]
+fn a_save_whose_automation_misses_a_service_is_reported_as_unreadable() {
+    let load = |order| {
+        Station::load(&current_save_with(&[
+            ("/station/log", json!(["FirstFullBalance"])),
+            ("/station/automation", automation_bought(order)),
+        ]))
+    };
+
+    assert!(load(["Cooling", "Fabrication", "LifeSupport"]).is_ok());
+    assert_eq!(
+        load(["Cooling", "Cooling", "LifeSupport"]).unwrap_err(),
+        LoadError::Unreadable
+    );
 }
 
 #[test]

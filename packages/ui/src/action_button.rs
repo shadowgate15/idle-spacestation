@@ -8,6 +8,7 @@ pub fn ActionButton(
     /// Looks unavailable but stays focusable, so that what it says can still be reached.
     #[props(default)]
     disabled: bool,
+    #[props(default)] onmounted: EventHandler<MountedEvent>,
     onclick: EventHandler<MouseEvent>,
     children: Element,
 ) -> Element {
@@ -18,6 +19,7 @@ pub fn ActionButton(
             class: "action-button",
             r#type: "button",
             "aria-disabled": disabled,
+            onmounted,
             onclick,
             {children}
         }

@@ -2,10 +2,12 @@
 
 mod action_button;
 mod appearance;
+mod automation;
 mod clock;
 mod crew_control;
 #[cfg(debug_assertions)]
 mod fast_forward;
+mod focus;
 mod format;
 mod game_state;
 mod headline;

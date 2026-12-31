@@ -24,6 +24,7 @@
     --status-ok: light-dark(#1c1a86, #cfe3c8);
     --status-strained: light-dark(#1c1a86, #cfe3c8);
     --status-short: light-dark(#b3260b, #ff8f70);
+    --backdrop: light-dark(rgb(28 26 80 / 0.42), rgb(0 0 0 / 0.66));
     --focus: light-dark(#0b0b14, #ffffff);
 
     --font-body: "Instrument Sans", system-ui, sans-serif;
