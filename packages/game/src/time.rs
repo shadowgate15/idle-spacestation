@@ -5,10 +5,10 @@ use std::time::Duration;
 use crate::{station::Station, tuning};
 
 /// How much time passed between two moments, measured both with a timer and by the calendar. Many
-/// computers stop the timer while they sleep, so then the calendar is right. Otherwise the timer is,
-/// because the calendar can be corrected or put back at any moment.
+/// computers stop the timer while they sleep, so a calendar that is well ahead is believed, even
+/// though the player may have put it forward. Otherwise the timer is, because it never goes back.
 pub fn time_passed(by_timer: Duration, by_calendar: Duration) -> Duration {
-    if by_calendar > by_timer + tuning::TIMER_STOPPED_FROM {
+    if by_calendar > by_timer + tuning::CLOCKS_AGREE_WITHIN {
         by_calendar
     } else {
         by_timer
@@ -21,7 +21,7 @@ impl Station {
     pub fn advance(&mut self, elapsed: Duration) {
         self.pending_time += elapsed;
         while self.pending_time >= tuning::TIME_STEP {
-            if self.pending_time >= tuning::LONG_TIME && self.only_makes_materials() {
+            if self.pending_time >= tuning::CUT_SHORT_FROM && self.only_makes_materials() {
                 self.make_materials_for_pending_steps();
                 break;
             }

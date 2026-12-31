@@ -37,13 +37,13 @@ impl LiveStation {
         self.pass(&mut station, self.clock.take_elapsed());
     }
 
-    /// Runs the station for time that passed before the clock was started.
+    /// Runs the station for time that passed before the game was opened.
     pub fn catch_up_from_before(&self, elapsed: Duration) {
         self.pass(&mut self.lock(), elapsed);
     }
 
-    /// The station is caught up every few seconds at most while the game runs, so a long time means
-    /// that the computer was asleep or the game was closed or frozen.
+    /// While the game runs, the station is caught up at least every minute or so, even in the
+    /// background. A longer time means that the game was closed or the computer asleep.
     fn pass(&self, station: &mut Station, elapsed: Duration) {
         if let Some(new) = station.advance_through_absence(elapsed) {
             let mut absence = self.lock_absence();

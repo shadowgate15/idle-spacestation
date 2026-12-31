@@ -21,10 +21,10 @@ pub(crate) const OUTPUT_SETTLED_WITHIN: f64 = 0.001;
 
 /// From this much time on, it is worth checking whether every step would be the same, so that a long
 /// absence doesn't keep the player waiting.
-pub(crate) const LONG_TIME: Duration = Duration::from_secs(60 * 60);
+pub(crate) const CUT_SHORT_FROM: Duration = Duration::from_secs(60 * 60);
 
-/// When the calendar is this far ahead of a timer, the timer was stopped while the computer slept.
-pub(crate) const TIMER_STOPPED_FROM: Duration = Duration::from_secs(1);
+/// When the calendar is further ahead of a timer than this, the timer stopped while the computer slept.
+pub(crate) const CLOCKS_AGREE_WITHIN: Duration = Duration::from_secs(1);
 
 /// The player isn't told about an absence shorter than this.
 pub(crate) const SHORTEST_ABSENCE_MENTIONED: Duration = Duration::from_secs(5 * 60);

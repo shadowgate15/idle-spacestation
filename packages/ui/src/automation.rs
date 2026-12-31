@@ -3,7 +3,7 @@ use game::{Action, AutomationView, ResourceAmount, Service, ServiceCondition};
 
 use crate::action_button::ActionButton;
 use crate::dialog::Dialog;
-use crate::focus::{focus, Mounted};
+use crate::focus::{focus, use_focus_after, Mounted};
 use crate::format;
 use crate::game_state::use_game;
 
@@ -54,16 +54,7 @@ pub fn AutomationButton() -> Element {
     let game = use_game();
     let mut is_open = use_context::<AutomationDialog>().is_open;
     let mut button = use_signal(|| Mounted::None);
-    let mut was_open = use_signal(|| false);
-    // An effect runs once the screen is updated. Until then nothing behind the dialog can have the
-    // focus.
-    use_effect(move || {
-        let is_open = is_open();
-        if *was_open.peek() && !is_open {
-            focus(button.peek().clone());
-        }
-        was_open.set(is_open);
-    });
+    use_focus_after(is_open.into(), button);
 
     let view = game.view();
     let Some(automation) = &view.automation else {

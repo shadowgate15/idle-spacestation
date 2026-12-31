@@ -6,7 +6,7 @@ use crate::appearance::use_appearance_provider;
 use crate::automation::{use_automation_dialog_provider, Automation};
 #[cfg(debug_assertions)]
 use crate::fast_forward::FastForward;
-use crate::focus::{focus, Mounted};
+use crate::focus::{use_focus_after, Mounted};
 use crate::game_state::use_game_provider;
 use crate::headline::Headline;
 use crate::service_block::ServiceBlock;
@@ -28,15 +28,8 @@ pub fn GameScreen() -> Element {
 
     let is_returning = use_memo(move || game.absence().is_some());
     let mut screen = use_signal(|| Mounted::None);
-    let mut was_returning = use_signal(|| false);
-    // The focus may have been anywhere before the player went away, so they start from the top. An
-    // effect runs once the screen is updated, and until then it can't have the focus.
-    use_effect(move || {
-        let is_returning = is_returning();
-        if was_returning.replace(is_returning) && !is_returning {
-            focus(screen.peek().clone());
-        }
-    });
+    // The focus may have been anywhere before the player went away, so they start from the top.
+    use_focus_after(is_returning.into(), screen);
 
     #[cfg(debug_assertions)]
     let development_tools = rsx! {

@@ -17,7 +17,7 @@ const MINUTE: Duration = Duration::from_secs(60);
 const HOUR: Duration = Duration::from_secs(60 * 60);
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
-/// Stations in every kind of condition, each with something still changing.
+/// Stations in every kind of condition, from one where nothing is online to one still growing.
 fn stations() -> Vec<Station> {
     let mut well_played = with_everything_online();
     for _ in 0..20 {
