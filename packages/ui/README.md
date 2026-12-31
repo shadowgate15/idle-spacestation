@@ -18,7 +18,7 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/absence.rs` is the dialog that tells a returning player what the station did while the game was closed or the computer asleep.
 - `src/dialog.rs` is the box both dialogs share, which keeps the focus inside.
 - `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
-- `src/stage.rs` is what construction's block shows in place of an upgrade: the button that starts a stage, and the progress of the one under way.
+- `src/stage.rs` is what construction's block shows in place of an upgrade: the button that starts a stage, the progress of the one under way, and where the focus goes when it finishes.
 - `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.
 - Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
 - `src/format.rs` writes quantities with their units.

@@ -2,17 +2,53 @@ use dioxus::prelude::*;
 use game::{Action, StageCondition, StageView};
 
 use crate::action_button::ActionButton;
-use crate::focus::focus;
+use crate::focus::{focus, focus_if_lost};
 use crate::format;
 use crate::game_state::use_game;
 
 const STAGE_CSS: Asset = asset!("/assets/styling/stage.css");
 
+/// What construction shows while no stage is under way: how far the new station has come and, until
+/// every stage is finished, the button that starts the `next` one.
+///
+/// The crew and power controls disappear when a stage finishes. If they had the focus, it moves to
+/// the text that says so. It doesn't move to the button, because a player still pressing a control
+/// would start a stage without meaning to.
+#[component]
+pub fn NoStageUnderWay(
+    next: Option<StageView>,
+    /// How many stages there are.
+    stages: usize,
+    autofocus: Signal<bool>,
+    controls_focused: Signal<bool>,
+) -> Element {
+    rsx! {
+        p {
+            class: "service-offer",
+            tabindex: -1,
+            onmounted: move |event: MountedEvent| {
+                if controls_focused.replace(false) {
+                    focus_if_lost(event.data());
+                }
+            },
+            if let Some(stage) = &next {
+                // The spaces that don't break keep "2 of 4" on one line.
+                "Online. Waiting for you to start stage\u{a0}{stage.number}\u{a0}of\u{a0}{stages}."
+            } else {
+                "Online. The new station is ready."
+            }
+        }
+        if let Some(stage) = next {
+            StartStageButton { stage, autofocus }
+        }
+    }
+}
+
 /// Starts the new station's next stage, and shows what it costs, needs and takes. It takes the
 /// place of the button that brought construction online, and the crew controls take its own, so
 /// `autofocus` moves the keyboard along with them.
 #[component]
-pub fn StartStageButton(stage: StageView, autofocus: Signal<bool>) -> Element {
+fn StartStageButton(stage: StageView, autofocus: Signal<bool>) -> Element {
     let game = use_game();
     let StageCondition::Next { missing } = &stage.condition else {
         return rsx! {};

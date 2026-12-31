@@ -43,7 +43,8 @@ pub fn AbsenceDialog() -> Element {
                 if let Some(stage) = absence.stage_finished {
                     li {
                         strong { "{stage.name()}" }
-                        "finished"
+                        // The station has parts of its own with these names.
+                        "stage finished"
                     }
                 }
             }

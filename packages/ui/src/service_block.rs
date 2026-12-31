@@ -8,7 +8,7 @@ use crate::format;
 use crate::game_state::use_game;
 use crate::panels::{use_shown_panel, Panel};
 use crate::power_control::PowerControl;
-use crate::stage::{StageProgress, StartStageButton};
+use crate::stage::{NoStageUnderWay, StageProgress};
 use crate::status_line::StatusLine;
 use crate::upgrade_button::UpgradeButton;
 
@@ -59,6 +59,8 @@ pub fn ServiceBlock(service: Service) -> Element {
     let game = use_game();
     let shown = use_shown_panel();
     let mut just_changed = use_signal(|| false);
+    // Whether the crew and power controls had the focus last, though something may have it since.
+    let mut controls_focused = use_signal(|| false);
 
     let view = game.view();
     let Some(service_view) = view.service(service) else {
@@ -72,6 +74,10 @@ pub fn ServiceBlock(service: Service) -> Element {
             .and_then(|construction| construction.current().cloned()),
         Service::Cooling | Service::Fabrication | Service::LifeSupport => None,
     };
+    let stages = view
+        .construction
+        .as_ref()
+        .map_or(0, |construction| construction.stages.len());
     let power_needed = format::power(service_view.power_needed);
     let crew_needed = service_view.crew_needed;
     let efficiency = match &service_view.condition {
@@ -112,11 +118,11 @@ pub fn ServiceBlock(service: Service) -> Element {
                     }
                 },
                 ServiceCondition::Waiting => rsx! {
-                    if let Some(stage) = stage {
-                        p { class: "service-offer", "Online. Waiting for you to start a stage." }
-                        StartStageButton { stage, autofocus: just_changed }
-                    } else {
-                        p { class: "service-offer", "Online. Every stage is finished." }
+                    NoStageUnderWay {
+                        next: stage,
+                        stages,
+                        autofocus: just_changed,
+                        controls_focused,
                     }
                 },
                 ServiceCondition::Online(
@@ -131,23 +137,26 @@ pub fn ServiceBlock(service: Service) -> Element {
                         upgrade,
                     },
                 ) => {
+                    let place = place_in_order(&view.automation, service);
+                    // While automation places the crew there are no buttons for that to focus.
+                    let autofocus_power = place.is_some().then_some(just_changed);
                     rsx! {
                         div { class: "service-state",
                             StatusLine { status: *status, "{format::percent(*efficiency)}: {describe(*cause)}" }
                             span { class: "service-level",
                                 if let Some(stage) = &stage {
-                                    "{stage.stage.name()}"
+                                    "Stage {stage.number} of {stages}"
                                 } else {
                                     "Level {format::amount(*level as f64)}"
                                 }
                             }
                         }
-                        div { class: "service-needs",
+                        div { class: "service-needs", onfocusin: move |_| controls_focused.set(true),
                             CrewControl {
                                 service,
                                 crew: *crew,
                                 crew_needed,
-                                place: place_in_order(&view.automation, service),
+                                place,
                                 autofocus: just_changed,
                             }
                             PowerControl {
@@ -155,6 +164,7 @@ pub fn ServiceBlock(service: Service) -> Element {
                                 limit: *power_limit,
                                 drawn: *power_drawn,
                                 needed: service_view.power_needed,
+                                autofocus: autofocus_power,
                             }
                         }
                         if let Some(stage) = stage {
