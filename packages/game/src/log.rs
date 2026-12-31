@@ -95,7 +95,6 @@ impl Station {
         if is_fully_balanced {
             self.log.record_once(Event::FirstFullBalance);
         }
-        self.hint_at_launching();
         if self.headcount >= tuning::CREW_MILESTONE {
             self.log.record_once(Event::CrewMilestone);
         }

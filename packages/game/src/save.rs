@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     automation::{Automation, CrewPlacement},
     construction::{Construction, Stage},
+    follow_up::Happening,
     launch::{Launch, Run},
     log::{Event, Log},
     name,
@@ -107,17 +108,11 @@ impl Station {
             return Err(LoadError::Unreadable);
         }
         station.next_arrival_in = station.next_arrival_in.min(tuning::ARRIVAL_INTERVAL);
-        // An earlier build may have saved it before giving a hint or making an offer that this one
-        // would have. The hint comes first so that what it hints at isn't offered before it.
-        station.hint_at_launching();
-        station.offer_services();
-        station.offer_automation();
         // The order was saved before construction had a place in it.
         if station.is_online(Service::Construction) {
             station.add_to_order(Service::Construction);
         }
-        // The station can need its crew elsewhere if it was tuned differently then.
-        station.place_crew();
+        station.follow_up(Happening::Loaded);
         Ok(station)
     }
 }

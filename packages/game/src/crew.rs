@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use crate::{
     action::Refusal,
+    follow_up::Happening,
     log::Event,
     service::{RunningService, Service},
     station::Station,
@@ -116,12 +117,9 @@ impl Station {
         self.next_arrival_in = self.next_arrival_in.saturating_sub(tuning::TIME_STEP);
         if self.next_arrival_in.is_zero() {
             self.headcount += arriving;
-            self.place_crew();
-            self.log.record(Event::Arrived);
-            // As when loading, what the hint is about isn't offered before it.
-            self.hint_at_launching();
-            self.offer_construction();
             self.next_arrival_in = tuning::ARRIVAL_INTERVAL;
+            self.log.record(Event::Arrived);
+            self.follow_up(Happening::CrewArrived);
         }
     }
 
