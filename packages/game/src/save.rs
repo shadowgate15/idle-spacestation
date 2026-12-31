@@ -111,6 +111,10 @@ impl Station {
         station.hint_at_launching();
         station.offer_services();
         station.offer_automation();
+        // The order was saved before construction had a place in it.
+        if station.is_online(Service::Construction) {
+            station.add_to_order(Service::Construction);
+        }
         // The station can need its crew elsewhere if it was tuned differently then.
         station.place_crew();
         Ok(station)
@@ -155,12 +159,12 @@ impl Station {
             && *pending_time < tuning::TIME_STEP
             && shortages.values().all(ShortageWatch::is_possible)
             && log.is_possible()
-            && automation.is_possible(log)
+            && automation.is_possible(log, self.is_online(Service::Construction))
     }
 }
 
 impl Automation {
-    fn is_possible(&self, log: &Log) -> bool {
+    fn is_possible(&self, log: &Log, is_construction_online: bool) -> bool {
         match self {
             Self::NotOffered => true,
             Self::Offered => log.contains(Event::FirstFullBalance),
@@ -169,6 +173,8 @@ impl Automation {
                     && Service::FIRST_THREE
                         .iter()
                         .all(|service| order.contains(service))
+                    && (is_construction_online || !order.contains(&Service::Construction))
+                    && order.iter().collect::<BTreeSet<_>>().len() == order.len()
             }
         }
     }

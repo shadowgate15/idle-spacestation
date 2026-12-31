@@ -150,7 +150,8 @@ pub(crate) fn automation_cost() -> Vec<ResourceAmount> {
 }
 
 /// The order that services get crew in until the player changes it. Life support is first because
-/// without it nobody new arrives, and cooling before fabrication because it brings power.
+/// without it nobody new arrives, and cooling before fabrication because it brings power. Construction
+/// comes after these once it is online.
 pub(crate) const STARTING_ORDER: [Service; 3] =
     [Service::LifeSupport, Service::Cooling, Service::Fabrication];
 

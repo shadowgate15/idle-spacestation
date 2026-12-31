@@ -3,7 +3,11 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    action::Refusal, log::Event, materials::ResourceAmount, service::Service, station::Station,
+    action::Refusal,
+    log::Event,
+    materials::ResourceAmount,
+    service::{RunningService, Service},
+    station::Station,
     tuning,
 };
 
@@ -21,8 +25,8 @@ pub(crate) enum Automation {
 #[serde(deny_unknown_fields)]
 pub(crate) struct CrewPlacement {
     pub(crate) is_on: bool,
-    /// Which service gets all the crew it needs first, then second and last.
-    pub(crate) order: [Service; 3],
+    /// Every online service, the one that gets all the crew it needs first at the front.
+    pub(crate) order: Vec<Service>,
 }
 
 /// What the player can know about automation they have been offered.
@@ -33,12 +37,12 @@ pub enum AutomationView {
         /// What the station still lacks of the cost. It is empty when automation is affordable.
         missing: Vec<ResourceAmount>,
         /// The order it starts with once bought.
-        starting_order: [Service; 3],
+        starting_order: Vec<Service>,
     },
     Bought {
         is_on: bool,
         /// Every service that automation staffs, the one that gets crew first at the front.
-        order: [Service; 3],
+        order: Vec<Service>,
     },
 }
 
@@ -62,7 +66,7 @@ impl Station {
         self.spend(&tuning::automation_cost())?;
         self.automation = Automation::Bought(CrewPlacement {
             is_on: true,
-            order: tuning::STARTING_ORDER,
+            order: self.starting_order(),
         });
         self.log.record(Event::AutomationBought);
         Ok(())
@@ -74,21 +78,52 @@ impl Station {
     }
 
     pub(crate) fn staff_earlier(&mut self, service: Service) -> Result<(), Refusal> {
-        let order = &mut self.crew_placement_mut()?.order;
-        let place = place_in(order, service).ok_or(Refusal::NotOffered)?;
+        let (order, place) = self.place_in_order_mut(service)?;
         let earlier = place.checked_sub(1).ok_or(Refusal::AlreadyFirst)?;
         order.swap(place, earlier);
         Ok(())
     }
 
     pub(crate) fn staff_later(&mut self, service: Service) -> Result<(), Refusal> {
-        let order = &mut self.crew_placement_mut()?.order;
-        let place = place_in(order, service).ok_or(Refusal::NotOffered)?;
+        let (order, place) = self.place_in_order_mut(service)?;
         if place + 1 == order.len() {
             return Err(Refusal::AlreadyLast);
         }
         order.swap(place, place + 1);
         Ok(())
+    }
+
+    /// The order, and where in it a service comes.
+    fn place_in_order_mut(
+        &mut self,
+        service: Service,
+    ) -> Result<(&mut Vec<Service>, usize), Refusal> {
+        let refusal = if self.services.contains_key(&service) {
+            Refusal::NotOnline
+        } else {
+            Refusal::NotOffered
+        };
+        let order = &mut self.crew_placement_mut()?.order;
+        let place = order.iter().position(|&placed| placed == service);
+        Ok((order, place.ok_or(refusal)?))
+    }
+
+    /// The order for a new purchase, with construction last once it is online.
+    fn starting_order(&self) -> Vec<Service> {
+        let mut order = tuning::STARTING_ORDER.to_vec();
+        if self.is_online(Service::Construction) {
+            order.push(Service::Construction);
+        }
+        order
+    }
+
+    /// Puts a service that is online last in the order, unless it already has a place there.
+    pub(crate) fn add_to_order(&mut self, service: Service) {
+        if let Automation::Bought(CrewPlacement { order, .. }) = &mut self.automation {
+            if !order.contains(&service) {
+                order.push(service);
+            }
+        }
     }
 
     fn crew_placement_mut(&mut self) -> Result<&mut CrewPlacement, Refusal> {
@@ -99,11 +134,8 @@ impl Station {
         }
     }
 
-    /// Refuses while the station places the crew of this service itself.
-    pub(crate) fn check_placed_by_hand(&self, service: Service) -> Result<(), Refusal> {
-        if service == Service::Construction {
-            return Ok(());
-        }
+    /// Refuses while the station places the crew itself.
+    pub(crate) fn check_placed_by_hand(&self) -> Result<(), Refusal> {
         match self.automation {
             Automation::Bought(CrewPlacement { is_on: true, .. }) => {
                 Err(Refusal::PlacedByAutomation)
@@ -112,17 +144,20 @@ impl Station {
         }
     }
 
-    /// Gives each service in turn all the crew it needs, as far as there are crew. It changes
-    /// nothing while automation is off, or when everyone is already where they should be. The crew of
-    /// construction are the player's to place, so they stay there.
+    /// Gives each service in turn all the crew it needs, as far as there are crew, and skips those
+    /// with no work to do. It changes nothing while automation is off, or when everyone is already
+    /// where they should be.
     pub(crate) fn place_crew(&mut self) {
-        let Automation::Bought(CrewPlacement { is_on: true, order }) = self.automation else {
+        let Automation::Bought(CrewPlacement { is_on: true, order }) = &self.automation else {
             return;
         };
-        let mut unplaced = self.headcount - self.construction_crew();
-        for service in order {
+        let mut unplaced = self.headcount;
+        for service in order.clone() {
+            let needed = self
+                .running_service(service)
+                .map_or(0, RunningService::crew_needed);
             if let Ok(online) = self.online_service_mut(service) {
-                online.crew = tuning::crew_needed(service, online.level).min(unplaced);
+                online.crew = needed.min(unplaced);
                 unplaced -= online.crew;
             }
         }
@@ -137,17 +172,13 @@ impl Station {
                 Some(AutomationView::Offered {
                     missing: self.missing(&cost),
                     cost,
-                    starting_order: tuning::STARTING_ORDER,
+                    starting_order: self.starting_order(),
                 })
             }
-            &Automation::Bought(CrewPlacement { is_on, order }) => {
-                Some(AutomationView::Bought { is_on, order })
-            }
+            Automation::Bought(CrewPlacement { is_on, order }) => Some(AutomationView::Bought {
+                is_on: *is_on,
+                order: order.clone(),
+            }),
         }
     }
-}
-
-/// `None` for construction, which automation doesn't staff.
-fn place_in(order: &[Service; 3], service: Service) -> Option<usize> {
-    order.iter().position(|&placed| placed == service)
 }

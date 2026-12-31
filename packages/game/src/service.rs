@@ -143,10 +143,15 @@ impl Station {
                     power_limit: PowerLimit::FULL,
                 });
                 self.log.record(Event::BroughtOnline(service));
+                self.add_to_order(service);
                 Ok(())
             }
             ServiceState::Online(_) => Err(Refusal::AlreadyOnline),
         }
+    }
+
+    pub(crate) fn is_online(&self, service: Service) -> bool {
+        matches!(self.services.get(&service), Some(ServiceState::Online(_)))
     }
 
     /// Offers each service once the station has a use for it. Nothing takes an offer back.

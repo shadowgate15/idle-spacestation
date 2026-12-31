@@ -163,7 +163,7 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
         ("/station/automation", json!("Offered")),
         (
             "/station/automation",
-            automation_bought(["LifeSupport", "Cooling", "Fabrication"]),
+            automation_bought(&["LifeSupport", "Cooling", "Fabrication"]),
         ),
     ];
 
@@ -176,24 +176,28 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
     }
 }
 
-fn automation_bought(order: [&str; 3]) -> Value {
+fn automation_bought(order: &[&str]) -> Value {
     json!({ "Bought": { "is_on": true, "order": order } })
 }
 
 #[test]
-fn a_save_whose_automation_misses_a_service_is_reported_as_unreadable() {
-    let load = |order| {
+fn a_save_whose_automation_misses_or_repeats_a_service_is_reported_as_unreadable() {
+    let load = |order: &[&str]| {
         Station::load(&current_save_with(&[
             ("/station/log", json!(["FirstFullBalance"])),
             ("/station/automation", automation_bought(order)),
         ]))
     };
 
-    assert!(load(["Cooling", "Fabrication", "LifeSupport"]).is_ok());
-    assert_eq!(
-        load(["Cooling", "Cooling", "LifeSupport"]).unwrap_err(),
-        LoadError::Unreadable
-    );
+    assert!(load(&["Cooling", "Fabrication", "LifeSupport"]).is_ok());
+    for order in [
+        &["Cooling", "Cooling", "LifeSupport"][..],
+        &["Cooling", "Fabrication", "LifeSupport", "Cooling"],
+        // Construction isn't online.
+        &["Cooling", "Fabrication", "LifeSupport", "Construction"],
+    ] {
+        assert_eq!(load(order).unwrap_err(), LoadError::Unreadable);
+    }
 }
 
 #[test]

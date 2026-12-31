@@ -182,11 +182,6 @@ impl Station {
         }
     }
 
-    pub(crate) fn construction_crew(&self) -> u64 {
-        self.running_service(Service::Construction)
-            .map_or(0, |running| running.crew)
-    }
-
     /// It is `None` until construction is offered.
     pub(crate) fn construction_view(&self) -> Option<ConstructionView> {
         self.services.get(&Service::Construction)?;
