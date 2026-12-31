@@ -144,7 +144,74 @@
     color: var(--status-short);
 }
 
-.small-button.settings-replace:hover {
-    background: var(--status-short);
-    color: var(--surface);
+@media (hover: hover) {
+    .small-button.settings-replace:hover {
+        background: var(--status-short);
+        color: var(--surface);
+    }
+}
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    /* The whole screen, so that nothing behind it can be pressed. */
+    .settings {
+        position: fixed;
+        z-index: 2;
+        inset: 0;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-content: start;
+        gap: 10px 26px;
+        width: auto;
+        padding: max(12px, var(--edge-top)) max(16px, var(--edge-right), (100vw - 660px) / 2)
+            max(12px, var(--edge-bottom)) max(16px, var(--edge-left), (100vw - 660px) / 2);
+        border: 0;
+        border-radius: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    /* Sound is the tallest, so the last two stand beside it. */
+    .settings > .settings-group:nth-child(3) {
+        grid-row: 2 / span 2;
+    }
+
+    .settings > .small-button {
+        position: sticky;
+        bottom: 0;
+        align-self: end;
+        justify-self: end;
+        background: var(--surface);
+    }
+
+}
+
+@media (hover: hover) {
+    .settings > .small-button:hover {
+        background: var(--action);
+    }
+}
+
+@media (max-width: 720px) {
+    .settings-confirm .small-button.small-button {
+        padding-inline: 9px;
+    }
+}
+
+@media (pointer: coarse) {
+    .settings-option {
+        min-height: 44px;
+    }
+
+    .settings-group > .settings-option {
+        margin-top: 0;
+    }
+
+    /* Phones zoom in on a field with smaller text. */
+    .settings-name {
+        min-height: 44px;
+        font-size: 16px;
+    }
+
+    .settings-volume input {
+        height: 44px;
+    }
 }

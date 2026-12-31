@@ -35,3 +35,44 @@
     overflow-wrap: anywhere;
     text-align: right;
 }
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .headline {
+        display: contents;
+    }
+
+    .headline-news {
+        grid-area: headline;
+    }
+
+    .headline-text {
+        font-size: calc(var(--compact-text) * 1.25);
+        font-stretch: 84%;
+        text-wrap: balance;
+    }
+
+    /* A warning about the save matters more, and there is no room for both. */
+    .headline-news:has(.notice) .headline-text {
+        display: none;
+    }
+
+    .headline-station {
+        grid-area: panel;
+        display: none;
+        align-items: center;
+        justify-content: space-between;
+        max-width: none;
+        height: 44px;
+        padding: 0;
+    }
+
+    .headline-station.is-shown {
+        display: flex;
+    }
+
+    .headline-station h1 {
+        max-height: 2.4em;
+        overflow: hidden;
+        text-align: left;
+    }
+}

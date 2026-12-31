@@ -1,0 +1,39 @@
+/* Below this width not even the compact layout fits. `screen.css` hides the game at the same width.
+   A dialog is only covered, so that it keeps the focus until there is room for it again. */
+.too-narrow {
+    display: none;
+}
+
+@media (max-width: 559px) {
+    .too-narrow {
+        display: grid;
+        align-content: center;
+        gap: 16px;
+        position: fixed;
+        z-index: 6;
+        inset: 0;
+        background: var(--surface);
+        padding: 28px;
+        font-size: 17px;
+    }
+}
+
+.too-narrow h2 {
+    font: 650 clamp(34px, 11vw, 52px) / 1.02 var(--font-display);
+    font-stretch: 74%;
+    letter-spacing: -0.02em;
+}
+
+.too-narrow-turn {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .too-narrow-turn {
+        display: block;
+    }
+
+    .too-narrow-widen {
+        display: none;
+    }
+}

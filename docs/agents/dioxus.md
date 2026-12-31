@@ -23,3 +23,7 @@ The `dioxus` crate and the `dx` CLI are pinned separately, in `Cargo.toml` and `
 ## Reactive props
 
 A plain prop read inside `use_memo` or `use_resource` is captured once and goes stale. Type the prop as `ReadSignal<T>` so the hook re-runs when it changes. (`ReadOnlySignal` is the deprecated name.)
+
+## Layouts
+
+Every change to the screen has to work in the full layout, the compact one and by touch; `packages/ui/README.md` describes them. Check it in a browser at 1280×800, 844×390 and 568×320, the last two with touch emulation.

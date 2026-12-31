@@ -11,7 +11,18 @@
     cursor: pointer;
 }
 
-.small-button:hover {
-    background: var(--action);
-    color: var(--on-action);
+@media (hover: hover) {
+    .small-button:hover {
+        background: var(--action);
+        color: var(--on-action);
+    }
+}
+
+@media (pointer: coarse) {
+    .small-button {
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 22px;
+        touch-action: manipulation;
+    }
 }

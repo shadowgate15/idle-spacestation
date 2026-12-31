@@ -9,10 +9,12 @@ use crate::fast_forward::FastForward;
 use crate::focus::{use_focus_after, Mounted};
 use crate::game_state::use_game_provider;
 use crate::headline::Headline;
+use crate::panels::{use_shown_panel_provider, KeyFigures, PanelList};
 use crate::service_block::ServiceBlock;
 use crate::shape::Shape;
 use crate::sound::use_sound_provider;
 use crate::strip::Strip;
+use crate::too_narrow::TooNarrow;
 
 const THEME_CSS: Asset = asset!("/assets/styling/theme.css");
 const SCREEN_CSS: Asset = asset!("/assets/styling/screen.css");
@@ -21,12 +23,19 @@ const SCREEN_CSS: Asset = asset!("/assets/styling/screen.css");
 const FONTS: Asset = asset!("/assets/fonts");
 
 /// The game's only screen. It places the regions; each region owns its contents and styles.
+///
+/// The stylesheets choose between a full and a compact layout by the space there is. Both are made
+/// of the same elements, so nothing the player is doing is lost when the space changes, such as
+/// when a keyboard opens over a tablet.
 #[component]
 pub fn GameScreen() -> Element {
     let game = use_game_provider();
     use_sound_provider(game);
+    use_shown_panel_provider();
     let appearance = use_appearance_provider();
     let automation_dialog = use_automation_dialog_provider();
+
+    use_hook(|| document::eval(include_str!("whole_screen.js")));
 
     let is_returning = use_memo(move || game.absence().is_some());
     let mut screen = use_signal(|| Mounted::None);
@@ -53,12 +62,14 @@ pub fn GameScreen() -> Element {
             // Left out rather than false, because the attribute counts whatever its value is.
             inert: (automation_dialog.is_open() || is_returning()).then_some(true),
             Headline {}
+            PanelList {}
             ServiceBlock { service: Service::Cooling }
             ServiceBlock { service: Service::Fabrication }
             Shape {}
             ServiceBlock { service: Service::LifeSupport }
             {development_tools}
             Strip {}
+            KeyFigures {}
         }
         // The news comes first. An open automation dialog comes back after it.
         if is_returning() {
@@ -66,6 +77,7 @@ pub fn GameScreen() -> Element {
         } else {
             Automation {}
         }
+        TooNarrow {}
     }
 }
 

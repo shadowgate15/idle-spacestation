@@ -6,6 +6,7 @@ use crate::automation::place_in_order;
 use crate::crew_control::CrewControl;
 use crate::format;
 use crate::game_state::use_game;
+use crate::panels::{use_shown_panel, Panel};
 use crate::power_control::PowerControl;
 use crate::status_line::StatusLine;
 use crate::upgrade_button::UpgradeButton;
@@ -53,6 +54,7 @@ pub(crate) fn describe(cause: Option<Cause>) -> &'static str {
 #[component]
 pub fn ServiceBlock(service: Service) -> Element {
     let game = use_game();
+    let shown = use_shown_panel();
     let mut just_brought_online = use_signal(|| false);
 
     let view = game.view();
@@ -69,7 +71,9 @@ pub fn ServiceBlock(service: Service) -> Element {
     rsx! {
         document::Stylesheet { href: SERVICE_BLOCK_CSS }
 
-        section { class: "service-block {place(service)}",
+        section {
+            class: "service-block {place(service)}",
+            class: if shown.is(Panel::Service(service)) { "is-shown" },
             h2 {
                 class: "service-name",
                 font_stretch: "{NARROWEST_NAME + efficiency * (WIDEST_NAME - NARROWEST_NAME):.1}%",
@@ -105,7 +109,7 @@ pub fn ServiceBlock(service: Service) -> Element {
                 ) => {
                     rsx! {
                         div { class: "service-state",
-                            StatusLine { status: *status, ", {format::percent(*efficiency)}: {describe(*cause)}" }
+                            StatusLine { status: *status, "{format::percent(*efficiency)}: {describe(*cause)}" }
                             span { class: "service-level", "Level {format::amount(*level as f64)}" }
                         }
                         div { class: "service-needs",

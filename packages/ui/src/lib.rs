@@ -15,6 +15,7 @@ mod game_state;
 mod headline;
 mod live_station;
 mod notice;
+mod panels;
 mod power_control;
 mod saving;
 mod screen;
@@ -24,6 +25,7 @@ mod shape;
 mod sound;
 mod status_line;
 mod strip;
+mod too_narrow;
 mod upgrade_button;
 
 pub use clock::{use_clock_provider, Clock, Stopwatch};

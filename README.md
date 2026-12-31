@@ -17,10 +17,11 @@ You start small and grow by keeping your systems in balance. Power feeds your se
 - **Imbalance slows you down; it never destroys.** A badly balanced station is inefficient, but nothing is lost.
 - **Hands-on early, hands-off later.** Automation is earned, and the station keeps making progress while you're away.
 - **The interface is the station.** The game looks like a control panel, with a grounded sci-fi tone and dry humor.
+- **It works everywhere.** Every feature works on phones, tablets, desktop and the web, by touch as well as by mouse and keyboard. On a phone the game is always played sideways.
 
 ## First version
 
-One station in one solar system, from first power-up to first launch. Crew are a simple headcount, not individuals. Steam is the first intended release.
+One station in one solar system, from first power-up to first launch. Crew are a simple headcount, not individuals. Which platform it is released on first is still open.
 
 ## Future directions
 
@@ -29,7 +30,6 @@ These are ideas, not commitments, but early decisions should leave room for them
 - **Life after launch**: your attention moves to the new station while the old one keeps running as a simplified, hands-off part of your network. Managing older stations directly could come later.
 - **Solar systems**: each has its own effects that change how a station needs to be balanced.
 - **Trade**: your stations exchange goods with each other.
-- **Mobile**: Android and iOS releases after Steam.
 
 See [GLOSSARY.md](GLOSSARY.md) for the project's vocabulary.
 

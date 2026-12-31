@@ -22,3 +22,14 @@
     font: 650 44px/1.1 var(--font-display);
     letter-spacing: -0.015em;
 }
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .absence-gains {
+        margin: 10px 0 12px;
+        padding: 8px 0;
+    }
+
+    .absence-gains strong {
+        font-size: 34px;
+    }
+}
