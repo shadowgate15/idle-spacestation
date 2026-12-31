@@ -49,6 +49,7 @@ The hooks format and lint your code and check that commit messages follow [Conve
 ### Workspace layout
 
 - **`packages/game`**: the station's state and every rule, in plain Rust.
+- **`packages/session`**: one sitting of play, from resuming the station to saving it, in plain Rust.
 - **`packages/simulator`**: simulated players that measure how the game paces. It isn't part of any app.
 - **`packages/ui`**: the shared game screen, with its styles and fonts.
 - **`packages/file-storage`**: saving to files, shared by desktop and mobile.

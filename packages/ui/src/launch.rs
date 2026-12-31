@@ -1,14 +1,13 @@
 //! Launching the new station, the closing screen that follows and what construction shows from then on.
 
 use dioxus::prelude::*;
-use game::{another_name, Action, Launch, View};
+use game::{Action, Launch, View};
 
 use crate::action_button::ActionButton;
 use crate::dialog::Dialog;
 use crate::focus::{use_focus_after, Mounted};
 use crate::format;
 use crate::game_state::use_game;
-use crate::saving::name_choice;
 
 const LAUNCH_CSS: Asset = asset!("/assets/styling/launch.css");
 const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
@@ -42,7 +41,7 @@ fn launch_record(view: &View) -> Option<&Launch> {
 pub fn LaunchForm() -> Element {
     let game = use_game();
     let mut is_open = use_context::<ClosingScreenState>().is_open;
-    let mut name = use_signal(|| another_name(name_choice(), &game.view().name).to_string());
+    let mut name = use_signal(|| game.name_to_suggest().to_string());
     let refusal = game.check(Action::Launch { name: &name() }).err();
 
     rsx! {

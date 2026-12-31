@@ -1,0 +1,214 @@
+use std::{
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    time::Duration,
+};
+
+use game::{another_name, suggested_name, Absence, Action, Event, Refusal, Station, View};
+
+use crate::{
+    clock::Clock,
+    live_station::LiveStation,
+    notice::{Notice, Standing},
+    storage::{Storage, StorageError, StorageKey},
+};
+
+const SAVE_EVERY: Duration = Duration::from_secs(5);
+
+/// One sitting of play, from opening the game to closing it. The station in it stays saved for as
+/// long as the game runs. Any thread may use it.
+pub struct Session {
+    station: LiveStation,
+    storage: Arc<dyn Storage>,
+    clock: Arc<dyn Clock>,
+    /// The text of this copy's last save, or `None` before its first. It stays locked during a
+    /// save, so that an earlier one can't finish last.
+    last_saved: Mutex<Option<String>>,
+    /// Saving only records how it went, because the interface may be stalled. The player is told
+    /// when the interface asks for the notice.
+    standing: Mutex<Standing>,
+    notice: Mutex<Notice>,
+}
+
+impl Session {
+    /// Resumes the saved station, or starts a new one, and has the storage keep it saved.
+    pub fn open(storage: Arc<dyn Storage>, clock: Arc<dyn Clock>) -> Arc<Self> {
+        let resumed = resume(&*storage, &*clock);
+        let session = Arc::new(Self {
+            station: LiveStation::new(resumed.station, clock.clone()),
+            storage: storage.clone(),
+            clock,
+            last_saved: Mutex::new(None),
+            standing: Mutex::new(resumed.standing),
+            notice: Mutex::new(Notice::new(resumed.notice)),
+        });
+        session.station.catch_up_from_before(resumed.closed_for);
+        // Whichever copy of the game was opened last has the save, so take it at once.
+        session.save();
+        storage.keep_saving(SAVE_EVERY, {
+            let session = session.clone();
+            Box::new(move || session.save())
+        });
+        session
+    }
+
+    /// Runs the station for the time that has passed. Call it often while the player is there.
+    /// Saving does the same, so the station misses nothing if this isn't called for a while.
+    pub fn catch_up(&self) {
+        self.station.catch_up();
+    }
+
+    /// What the player can know about the station, as it was last caught up.
+    pub fn view(&self) -> View {
+        self.station.lock().view()
+    }
+
+    pub fn apply(&self, action: Action) -> Result<(), Refusal> {
+        self.station.lock().apply(action)
+    }
+
+    /// Whether an action is allowed now.
+    pub fn check(&self, action: Action) -> Result<(), Refusal> {
+        self.station.lock().check(action)
+    }
+
+    /// Runs the station for time that hasn't passed, to skip ahead while developing.
+    pub fn advance(&self, elapsed: Duration) {
+        self.station.lock().advance(elapsed);
+    }
+
+    /// What has happened since this was last called. Each event is reported once.
+    pub fn take_events(&self) -> Vec<Event> {
+        self.station.lock().take_events()
+    }
+
+    /// What the station did while the player was away, until they dismiss it.
+    pub fn absence(&self) -> Option<Absence> {
+        self.station.absence()
+    }
+
+    pub fn dismiss_absence(&self) {
+        self.station.dismiss_absence();
+    }
+
+    /// What the player needs to be told about their save, until they dismiss it. Ask again after
+    /// catching up, since saving may have stopped working, or work again.
+    pub fn notice(&self) -> Option<String> {
+        lock(&self.notice).tell(self.standing())
+    }
+
+    pub fn dismiss_notice(&self) {
+        lock(&self.notice).dismiss();
+    }
+
+    /// A name to suggest for the station that this one launches.
+    pub fn name_to_suggest(&self) -> &'static str {
+        another_name(name_choice(&*self.clock), &self.view().name)
+    }
+
+    /// Replaces the station with a new one, and the save as well if it is this copy's to replace.
+    pub fn start_over(&self) {
+        self.station.replace(new_station(&*self.clock));
+        // Nothing said about the last station's save is about this one, so start afresh. The
+        // player may have dismissed something that is just as true of the new one.
+        *lock(&self.notice) = Notice::new(None);
+        self.save();
+    }
+
+    fn save(&self) {
+        let mut last_saved = lock(&self.last_saved);
+        if matches!(self.standing(), Standing::OutOfReach | Standing::TakenOver) {
+            return;
+        }
+        self.station.catch_up();
+        let text = self.station.lock().save_at(self.clock.calendar());
+        let standing = self
+            .save_unless_taken_over(&mut last_saved, text)
+            .unwrap_or_else(|error| {
+                tracing::error!("Couldn't save the station: {error}");
+                Standing::Failing
+            });
+        *lock(&self.standing) = standing;
+    }
+
+    /// The first save takes the save over from any other copy of the game. After that, finding
+    /// anything but this copy's own last save means that a newer one has done the same.
+    fn save_unless_taken_over(
+        &self,
+        last_saved: &mut Option<String>,
+        text: String,
+    ) -> Result<Standing, StorageError> {
+        let _others_wait = self.storage.lock();
+        if last_saved.is_some() {
+            let found = self.storage.load(StorageKey::Station)?;
+            // A save that is gone, such as when the browser's data is cleared, is nobody's.
+            if found.is_some() && found != *last_saved {
+                return Ok(Standing::TakenOver);
+            }
+        }
+        self.storage.save(StorageKey::Station, &text)?;
+        *last_saved = Some(text);
+        Ok(Standing::Working)
+    }
+
+    fn standing(&self) -> Standing {
+        *lock(&self.standing)
+    }
+}
+
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// A station that has just woken, with a suggested name.
+fn new_station(clock: &dyn Clock) -> Station {
+    Station::new(suggested_name(name_choice(clock)))
+}
+
+/// Picks one of the names there are to suggest. The moment is random enough, and the next second
+/// picks another.
+fn name_choice(clock: &dyn Clock) -> u64 {
+    clock.calendar().as_secs()
+}
+
+struct Resumed {
+    station: Station,
+    /// How long ago it was saved, as far as is known.
+    closed_for: Duration,
+    /// What was wrong with the save, if it has to be replaced.
+    notice: Option<String>,
+    standing: Standing,
+}
+
+fn resume(storage: &dyn Storage, clock: &dyn Clock) -> Resumed {
+    let mut closed_for = Duration::ZERO;
+    let (station, notice, standing) = match storage.load(StorageKey::Station) {
+        Ok(None) => (new_station(clock), None, Standing::Working),
+        Ok(Some(text)) => match Station::load(&text) {
+            Ok(mut station) => {
+                // Without this the first save could be the same as the one it replaces, and the
+                // copy that wrote that one wouldn't notice it had been taken over.
+                station.advance(Duration::from_nanos(1));
+                // The computer's clock may have been put back since.
+                closed_for = game::saved_at(&text)
+                    .map(|saved_at| clock.calendar().saturating_sub(saved_at))
+                    .unwrap_or_default();
+                (station, None, Standing::Working)
+            }
+            Err(error) => (
+                new_station(clock),
+                Some(error.to_string()),
+                Standing::Working,
+            ),
+        },
+        Err(error) => {
+            tracing::error!("Couldn't read the save: {error}");
+            (new_station(clock), None, Standing::OutOfReach)
+        }
+    };
+    Resumed {
+        station,
+        closed_for,
+        notice,
+        standing,
+    }
+}

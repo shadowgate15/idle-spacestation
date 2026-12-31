@@ -1,7 +1,7 @@
 use std::{any::Any, rc::Rc, time::Duration};
 
 use gloo_timers::callback::Interval;
-use ui::{Storage, StorageError, StorageKey};
+use session::{Storage, StorageError, StorageKey};
 use wasm_bindgen::{prelude::Closure, JsCast, JsValue};
 use web_sys::{EventTarget, VisibilityState};
 

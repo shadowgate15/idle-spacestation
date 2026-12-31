@@ -1,11 +1,11 @@
 use std::{
-    sync::{Arc, Mutex, MutexGuard, PoisonError},
+    sync::{Arc, Mutex, MutexGuard},
     time::Duration,
 };
 
 use game::{Absence, Station};
 
-use crate::clock::Clock;
+use crate::{clock::Clock, session::lock};
 
 /// The station being played, and the clock that says how much time it has yet to live through.
 /// The interface and saving share it, and saving may happen on a thread of its own.
@@ -27,7 +27,7 @@ impl LiveStation {
 
     /// The station as it was last caught up. Don't hold it for longer than one use.
     pub fn lock(&self) -> MutexGuard<'_, Station> {
-        self.station.lock().unwrap_or_else(PoisonError::into_inner)
+        lock(&self.station)
     }
 
     /// Runs the station for the time that has passed since this was last called.
@@ -48,7 +48,7 @@ impl LiveStation {
         if let Some(new) = station.advance_through_absence(elapsed) {
             // It is told in the greeting, and nothing of it makes a sound.
             station.take_events();
-            let mut absence = self.lock_absence();
+            let mut absence = lock(&self.absence);
             *absence = Some(match absence.take() {
                 Some(unseen) => unseen.and(new),
                 None => new,
@@ -58,15 +58,11 @@ impl LiveStation {
 
     /// What the player hasn't been told yet about time they were away.
     pub fn absence(&self) -> Option<Absence> {
-        self.lock_absence().clone()
+        lock(&self.absence).clone()
     }
 
     pub fn dismiss_absence(&self) {
-        *self.lock_absence() = None;
-    }
-
-    fn lock_absence(&self) -> MutexGuard<'_, Option<Absence>> {
-        self.absence.lock().unwrap_or_else(PoisonError::into_inner)
+        *lock(&self.absence) = None;
     }
 
     /// Puts another station in this one's place. Time that has already passed isn't its own.

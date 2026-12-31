@@ -3,8 +3,9 @@
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
 use serde::{Deserialize, Serialize};
+use session::StorageKey;
 
-use crate::saving::{use_storage, StorageKey};
+use crate::storage::use_storage;
 
 /// Phones pause an app that the player has left, so there the choice isn't offered.
 pub const CAN_PLAY_IN_BACKGROUND: bool = !cfg!(any(target_os = "ios", target_os = "android"));
