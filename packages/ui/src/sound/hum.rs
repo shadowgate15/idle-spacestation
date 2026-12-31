@@ -29,7 +29,7 @@ struct Voices {
 impl Hum {
     pub fn of(view: &View) -> Self {
         let online = |service| match &view.service(service)?.condition {
-            ServiceCondition::Offered => None,
+            ServiceCondition::Offered | ServiceCondition::Waiting => None,
             ServiceCondition::Online(operation) => Some(operation),
         };
         let efficiency = |service| Some(rounded(online(service)?.efficiency));

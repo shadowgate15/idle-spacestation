@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     action::Refusal,
+    construction::Stage,
     efficiency::{Cause, NeedsMet, Status},
     log::Event,
     power::PowerLimit,
@@ -20,17 +21,20 @@ pub enum Service {
     Fabrication,
     LifeSupport,
     Cooling,
+    Construction,
 }
 
 impl Service {
-    /// In the order they are offered, which is also the order they are declared and so sorted in.
-    pub(crate) const ALL: [Self; 3] = [Self::Fabrication, Self::LifeSupport, Self::Cooling];
+    /// Those that keep the station itself going, in the order they are offered. Construction comes
+    /// after them. Services are declared, and so sorted, in this order too.
+    pub(crate) const FIRST_THREE: [Self; 3] = [Self::Fabrication, Self::LifeSupport, Self::Cooling];
 
     pub const fn name(self) -> &'static str {
         match self {
             Service::Fabrication => "Fabrication",
             Service::Cooling => "Cooling",
             Service::LifeSupport => "Life support",
+            Service::Construction => "Construction",
         }
     }
 }
@@ -45,17 +49,21 @@ pub(crate) enum ServiceState {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct OnlineService {
+    /// Construction stays at the first, because its stages set what it needs.
     pub(crate) level: u64,
-    /// The crew assigned to it.
+    /// The crew assigned to it. Construction has none between stages.
     pub(crate) crew: u64,
     pub(crate) power_limit: PowerLimit,
 }
 
-/// An online service together with which one it is.
+/// An online service that has work to do, together with which one it is. Construction has none
+/// between stages, and then it isn't running and no rule counts it.
 #[derive(Clone, Copy)]
 pub(crate) struct RunningService<'a> {
     pub(crate) service: Service,
     online: &'a OnlineService,
+    /// What construction is building. Every other service has none.
+    stage: Option<Stage>,
 }
 
 impl Deref for RunningService<'_> {
@@ -69,12 +77,18 @@ impl Deref for RunningService<'_> {
 impl RunningService<'_> {
     /// In kW, to run fully.
     pub(crate) fn power_needed(self) -> f64 {
-        tuning::power_needed(self.service, self.level)
+        match self.stage {
+            Some(stage) => tuning::stage_power(stage),
+            None => tuning::power_needed(self.service, self.level),
+        }
     }
 
     /// Headcount, to run fully.
     pub(crate) fn crew_needed(self) -> u64 {
-        tuning::crew_needed(self.service, self.level)
+        match self.stage {
+            Some(stage) => tuning::stage_crew(stage),
+            None => tuning::crew_needed(self.service, self.level),
+        }
     }
 }
 
@@ -82,9 +96,9 @@ impl RunningService<'_> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ServiceView {
     pub service: Service,
-    /// In kW, to run fully.
+    /// In kW, to run fully. It is 0 while there is no work to do.
     pub power_needed: f64,
-    /// Headcount, to run fully.
+    /// Headcount, to run fully. It is 0 while there is no work to do.
     pub crew_needed: u64,
     pub condition: ServiceCondition,
 }
@@ -94,11 +108,15 @@ pub enum ServiceCondition {
     /// Ready to be brought online.
     Offered,
     Online(Operation),
+    /// Online with no work to do, as construction is between stages. It needs nothing and draws
+    /// nothing, and doesn't count towards balance.
+    Waiting,
 }
 
-/// How an online service is running.
+/// How an online service with work to do is running.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Operation {
+    /// Construction stays at the first level.
     pub level: u64,
     /// The crew assigned to it.
     pub crew: u64,
@@ -110,7 +128,8 @@ pub struct Operation {
     /// The worst-met need, or `None` when every need is met.
     pub cause: Option<Cause>,
     pub status: Status,
-    pub upgrade: UpgradeView,
+    /// `None` for construction, which can't be upgraded.
+    pub upgrade: Option<UpgradeView>,
 }
 
 impl Station {
@@ -140,6 +159,14 @@ impl Station {
         } else if self.needs_cooling() {
             self.offer(Service::Cooling);
         }
+        self.offer_construction();
+    }
+
+    /// Offers construction once enough crew are aboard to have some to spare for it.
+    pub(crate) fn offer_construction(&mut self) {
+        if self.headcount >= tuning::CONSTRUCTION_OFFERED_FROM {
+            self.offer(Service::Construction);
+        }
     }
 
     fn offer(&mut self, service: Service) {
@@ -149,14 +176,31 @@ impl Station {
         }
     }
 
-    /// The services that are online, in the order they are offered.
-    pub(crate) fn online_services(&self) -> impl Iterator<Item = RunningService<'_>> {
+    /// The services that are online and have work to do, in the order they are offered.
+    pub(crate) fn running_services(&self) -> impl Iterator<Item = RunningService<'_>> {
         self.services
             .iter()
-            .filter_map(|(&service, state)| match state {
-                ServiceState::Offered => None,
-                ServiceState::Online(online) => Some(RunningService { service, online }),
-            })
+            .filter_map(|(&service, state)| self.running(service, state))
+    }
+
+    /// The given service, or `None` when it isn't online or has no work to do.
+    pub(crate) fn running_service(&self, service: Service) -> Option<RunningService<'_>> {
+        self.running(service, self.services.get(&service)?)
+    }
+
+    fn running<'a>(&self, service: Service, state: &'a ServiceState) -> Option<RunningService<'a>> {
+        let ServiceState::Online(online) = state else {
+            return None;
+        };
+        let stage = match service {
+            Service::Construction => Some(self.construction.stage_under_way()?),
+            Service::Fabrication | Service::LifeSupport | Service::Cooling => None,
+        };
+        Some(RunningService {
+            service,
+            online,
+            stage,
+        })
     }
 
     pub(crate) fn online_service_mut(
@@ -174,31 +218,29 @@ impl Station {
         self.services
             .iter()
             .map(|(&service, state)| {
-                let (level, condition) = match state {
-                    ServiceState::Offered => (tuning::STARTING_LEVEL, ServiceCondition::Offered),
-                    ServiceState::Online(online) => (
-                        online.level,
-                        ServiceCondition::Online(
-                            self.operation(RunningService { service, online }),
-                        ),
+                let (power_needed, crew_needed, condition) = match self.running(service, state) {
+                    Some(running) => (
+                        running.power_needed(),
+                        running.crew_needed(),
+                        ServiceCondition::Online(self.operation(running)),
+                    ),
+                    None => (
+                        tuning::power_needed(service, tuning::STARTING_LEVEL),
+                        tuning::crew_needed(service, tuning::STARTING_LEVEL),
+                        match state {
+                            ServiceState::Offered => ServiceCondition::Offered,
+                            ServiceState::Online(_) => ServiceCondition::Waiting,
+                        },
                     ),
                 };
                 ServiceView {
                     service,
-                    power_needed: tuning::power_needed(service, level),
-                    crew_needed: tuning::crew_needed(service, level),
+                    power_needed,
+                    crew_needed,
                     condition,
                 }
             })
             .collect()
-    }
-
-    /// The given service, or `None` when it isn't online.
-    pub(crate) fn online_service(&self, service: Service) -> Option<RunningService<'_>> {
-        match self.services.get(&service) {
-            None | Some(ServiceState::Offered) => None,
-            Some(ServiceState::Online(online)) => Some(RunningService { service, online }),
-        }
     }
 
     pub(crate) fn needs_met(&self, running: RunningService) -> NeedsMet {
@@ -213,7 +255,7 @@ impl Station {
     /// How much a service provides now, given what it provides at each level when it runs fully.
     /// It is 0 when the service isn't online.
     pub(crate) fn provided_by(&self, service: Service, at_level: fn(u64) -> f64) -> f64 {
-        self.online_service(service).map_or(0.0, |running| {
+        self.running_service(service).map_or(0.0, |running| {
             at_level(running.level) * self.needs_met(running).efficiency()
         })
     }

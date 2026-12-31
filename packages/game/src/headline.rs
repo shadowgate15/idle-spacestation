@@ -17,7 +17,7 @@ struct HeldBack<'a> {
 impl Station {
     /// Names the worst-off service and what holds it back, or says that all is well.
     pub(crate) fn headline(&self) -> String {
-        if self.online_services().next().is_none() {
+        if self.running_services().next().is_none() {
             return "I am awake. Fabrication is the only part I can reach.".to_string();
         }
         let Some(HeldBack {
@@ -60,7 +60,7 @@ impl Station {
     /// The online service running least fully, or `None` when all have what they need. Of those
     /// about equally badly off it is the one offered first, so the headline doesn't flicker.
     fn worst_off_service(&self) -> Option<HeldBack<'_>> {
-        self.online_services()
+        self.running_services()
             .filter_map(|running| {
                 let needs_met = self.needs_met(running);
                 let cause = needs_met.cause()?;

@@ -10,7 +10,10 @@ use std::mem;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{service::Service, shortage::Shortage, station::Station, tuning, upgrade::Part};
+use crate::{
+    construction::Stage, service::Service, shortage::Shortage, station::Station, tuning,
+    upgrade::Part,
+};
 
 /// Something the station remarks on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -27,6 +30,8 @@ pub enum Event {
     Upgraded(Part),
     AutomationOffered,
     AutomationBought,
+    StageStarted(Stage),
+    StageFinished(Stage),
 }
 
 /// Events in the order they last happened, each at most once.
@@ -80,8 +85,8 @@ impl Station {
     }
 
     pub(crate) fn notice_milestones(&mut self) {
-        let is_fully_balanced = Service::ALL.into_iter().all(|service| {
-            self.online_service(service)
+        let is_fully_balanced = Service::FIRST_THREE.into_iter().all(|service| {
+            self.running_service(service)
                 .is_some_and(|running| self.needs_met(running).efficiency() >= 1.0)
         });
         if is_fully_balanced {
@@ -127,6 +132,8 @@ impl Station {
             Event::AutomationBought => {
                 "I now place the crew myself. They have asked what I did before."
             }
+            Event::StageStarted(stage) => stage_started(stage),
+            Event::StageFinished(stage) => stage_finished(stage),
         }
         .to_string()
     }
@@ -166,6 +173,10 @@ impl Station {
                 "Life support has been upgraded. It can make room for more crew, and more opinions.",
                 "Life support has been upgraded. More air, and more crew needed to keep it moving.",
             ],
+            // It can't happen, but an edited save can say that it did.
+            Part::Service(Service::Construction) => {
+                ["Construction can't be upgraded. I must have imagined it."; 2]
+            }
         };
         wordings[(level % wordings.len() as u64) as usize]
     }
@@ -178,6 +189,9 @@ fn offered(service: Service) -> &'static str {
         Service::LifeSupport => {
             "I have found Life support. The crew have been very patient about it."
         }
+        Service::Construction => {
+            "I have found Construction. It says it could build another of me. I am trying not to take it personally."
+        }
     }
 }
 
@@ -189,6 +203,25 @@ fn brought_online(service: Service) -> &'static str {
         Service::Cooling => "Cooling is online. The reactor may now try harder.",
         Service::LifeSupport => {
             "Life support is online. The emergency reserves would like to know when it starts."
+        }
+        Service::Construction => {
+            "Construction is online. It has shown me a drawing of the new station. I was not consulted."
+        }
+    }
+}
+
+fn stage_started(stage: Stage) -> &'static str {
+    match stage {
+        Stage::Frame => {
+            "Work on the new station's frame has begun. So far it is a gap with good intentions."
+        }
+    }
+}
+
+fn stage_finished(stage: Stage) -> &'static str {
+    match stage {
+        Stage::Frame => {
+            "The new station's frame is finished. It has my outline, and none of my draughts."
         }
     }
 }

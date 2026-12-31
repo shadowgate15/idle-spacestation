@@ -23,6 +23,7 @@ mod service_block;
 mod settings;
 mod shape;
 mod sound;
+mod stage;
 mod status_line;
 mod strip;
 mod too_narrow;

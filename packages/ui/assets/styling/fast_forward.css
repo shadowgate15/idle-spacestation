@@ -1,12 +1,13 @@
-/* It borrows the corner kept free for a fourth service. */
+/* Over the end of the log. */
 .fast-forward {
-    grid-area: lower-right;
+    grid-area: strip;
+    z-index: 1;
+    justify-self: end;
     display: flex;
     align-items: center;
     align-self: end;
     justify-content: flex-end;
     gap: 8px;
-    padding-bottom: 12px;
     color: var(--text-muted);
     font-size: 13px;
 }
@@ -21,6 +22,11 @@
     cursor: pointer;
 }
 
+.screen:has(.fast-forward) .log {
+    /* Less two whole lines. */
+    height: calc(round(down, 100%, 20px) - 40px);
+}
+
 @media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
     /* At the foot of the station's panel, over the end of its log. */
     .fast-forward {
@@ -31,8 +37,11 @@
     }
 
     .screen:has(.shows-station) .fast-forward {
-        z-index: 1;
         display: flex;
+    }
+
+    .screen:has(.fast-forward) .log {
+        height: auto;
     }
 
     .screen:has(.fast-forward) .shows-station {

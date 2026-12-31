@@ -42,7 +42,9 @@ impl Cue {
             | Event::FoundCrew
             | Event::Offered(_)
             | Event::Arrived
-            | Event::AutomationOffered => None,
+            | Event::AutomationOffered
+            | Event::StageStarted(_)
+            | Event::StageFinished(_) => None,
         }
     }
 }

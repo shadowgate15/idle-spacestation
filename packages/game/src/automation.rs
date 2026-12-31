@@ -37,7 +37,7 @@ pub enum AutomationView {
     },
     Bought {
         is_on: bool,
-        /// Every service, the one that gets crew first at the front.
+        /// Every service that automation staffs, the one that gets crew first at the front.
         order: [Service; 3],
     },
 }
@@ -75,7 +75,7 @@ impl Station {
 
     pub(crate) fn staff_earlier(&mut self, service: Service) -> Result<(), Refusal> {
         let order = &mut self.crew_placement_mut()?.order;
-        let place = place_in(order, service);
+        let place = place_in(order, service).ok_or(Refusal::NotOffered)?;
         let earlier = place.checked_sub(1).ok_or(Refusal::AlreadyFirst)?;
         order.swap(place, earlier);
         Ok(())
@@ -83,7 +83,7 @@ impl Station {
 
     pub(crate) fn staff_later(&mut self, service: Service) -> Result<(), Refusal> {
         let order = &mut self.crew_placement_mut()?.order;
-        let place = place_in(order, service);
+        let place = place_in(order, service).ok_or(Refusal::NotOffered)?;
         if place + 1 == order.len() {
             return Err(Refusal::AlreadyLast);
         }
@@ -99,8 +99,11 @@ impl Station {
         }
     }
 
-    /// Refuses while the station places the crew itself.
-    pub(crate) fn check_placed_by_hand(&self) -> Result<(), Refusal> {
+    /// Refuses while the station places the crew of this service itself.
+    pub(crate) fn check_placed_by_hand(&self, service: Service) -> Result<(), Refusal> {
+        if service == Service::Construction {
+            return Ok(());
+        }
         match self.automation {
             Automation::Bought(CrewPlacement { is_on: true, .. }) => {
                 Err(Refusal::PlacedByAutomation)
@@ -110,12 +113,13 @@ impl Station {
     }
 
     /// Gives each service in turn all the crew it needs, as far as there are crew. It changes
-    /// nothing while automation is off, or when everyone is already where they should be.
+    /// nothing while automation is off, or when everyone is already where they should be. The crew of
+    /// construction are the player's to place, so they stay there.
     pub(crate) fn place_crew(&mut self) {
         let Automation::Bought(CrewPlacement { is_on: true, order }) = self.automation else {
             return;
         };
-        let mut unplaced = self.headcount;
+        let mut unplaced = self.headcount - self.construction_crew();
         for service in order {
             if let Ok(online) = self.online_service_mut(service) {
                 online.crew = tuning::crew_needed(service, online.level).min(unplaced);
@@ -143,9 +147,7 @@ impl Station {
     }
 }
 
-fn place_in(order: &[Service; 3], service: Service) -> usize {
-    order
-        .iter()
-        .position(|&placed| placed == service)
-        .expect("the order holds every service")
+/// `None` for construction, which automation doesn't staff.
+fn place_in(order: &[Service; 3], service: Service) -> Option<usize> {
+    order.iter().position(|&placed| placed == service)
 }

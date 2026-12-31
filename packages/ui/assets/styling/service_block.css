@@ -12,8 +12,17 @@
     grid-area: upper-right;
 }
 
+.service-block.lower-right {
+    /* The longest name, which has to fit at its widest. */
+    --name-size: 40px;
+
+    grid-area: lower-right;
+    align-self: end;
+    padding-bottom: 14px;
+}
+
 .service-name {
-    font: 700 42px/1 var(--font-display);
+    font: 700 var(--name-size, 42px) / 1 var(--font-display);
     letter-spacing: -0.02em;
     white-space: nowrap;
     transition: font-stretch 1s ease-out;
