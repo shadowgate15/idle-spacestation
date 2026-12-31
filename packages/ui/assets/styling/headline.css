@@ -9,7 +9,8 @@
 
 .headline-text {
     min-height: 2.24em; /* Two lines, so that a change of wording never moves the controls below. */
-    font: 560 clamp(27px, 2.5vw, 37px)/1.12 var(--font-display);
+    /* Smaller below 763px in height, where the service blocks need the room. */
+    font: 560 clamp(27px, min(2.5vw, 29.5px + (100vh - 688px) * 0.1), 37px)/1.12 var(--font-display);
     font-stretch: 104%;
     letter-spacing: -0.015em;
 }

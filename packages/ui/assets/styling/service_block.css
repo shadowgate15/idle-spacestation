@@ -109,3 +109,42 @@
         gap: 14px;
     }
 }
+
+/* Below 764px the full layout is too short for two blocks above each other, so they close up a
+   little for each pixel that is missing. The headline does the same. Naming the block makes these
+   win over each part's own stylesheet, whichever loads first. The two conditions leave out touch,
+   which has the compact layout at these heights. */
+@media (min-width: 1180px) and (min-height: 688px) and (max-height: 763px) and (pointer: fine),
+    (min-width: 1180px) and (min-height: 688px) and (max-height: 763px) and (pointer: none) {
+    .service-block {
+        --missing: calc(764px - 100vh);
+    }
+
+    .service-block:is(.lower-left, .lower-right) {
+        padding-bottom: calc(14px - var(--missing) * 0.1);
+    }
+
+    .service-block .service-name {
+        font-size: calc(var(--name-size, 42px) - var(--missing) * 0.12);
+    }
+
+    .service-block .service-needs {
+        margin-block: calc(8px - var(--missing) * 0.05) calc(6px - var(--missing) * 0.03);
+    }
+
+    .service-block .crew-control-refusal {
+        margin-top: calc(5px - var(--missing) * 0.05);
+    }
+
+    .service-block .power-control-limit {
+        margin-bottom: calc(5px - var(--missing) * 0.05);
+    }
+
+    .service-block .action-button {
+        padding-block: calc(8px - var(--missing) * 0.04) calc(9px - var(--missing) * 0.04);
+    }
+
+    .service-block .stage-progress {
+        min-height: calc(70px - var(--missing) * 0.08);
+    }
+}
