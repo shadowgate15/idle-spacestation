@@ -21,6 +21,8 @@ pub(crate) enum Event {
     FirstFullBalance,
     CrewMilestone,
     Upgraded(Part),
+    AutomationOffered,
+    AutomationBought,
 }
 
 /// Events in the order they last happened, each at most once.
@@ -42,9 +44,13 @@ impl Log {
         }
     }
 
+    pub(crate) fn contains(&self, event: Event) -> bool {
+        self.events.contains(&event)
+    }
+
     /// Records something that is only worth saying the first time.
     fn record_once(&mut self, event: Event) {
-        if !self.events.contains(&event) {
+        if !self.contains(event) {
             self.events.push(event);
         }
     }
@@ -98,6 +104,12 @@ impl Station {
             Event::ShortageStarted(shortage) => shortage_started(shortage),
             Event::ShortageCleared(shortage) => shortage_cleared(shortage),
             Event::Upgraded(part) => self.upgraded(part),
+            Event::AutomationOffered => {
+                "Everyone is exactly where they are needed. I could arrange to keep it that way."
+            }
+            Event::AutomationBought => {
+                "I now place the crew myself. They have asked what I did before."
+            }
         }
         .to_string()
     }

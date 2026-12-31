@@ -28,6 +28,20 @@ pub enum Action<'a> {
     Upgrade {
         part: Part,
     },
+    /// Pays for the station to place the crew itself, and switches that on.
+    BuyAutomation,
+    /// Starts or stops the station placing the crew. Stopping leaves everyone where they are.
+    SwitchAutomation {
+        is_on: bool,
+    },
+    /// Moves a service one place up the order that automation gives services crew in.
+    StaffEarlier {
+        service: Service,
+    },
+    /// Moves a service one place down the order that automation gives services crew in.
+    StaffLater {
+        service: Service,
+    },
     /// Gives the station another name, ignoring any space around it.
     Rename {
         name: &'a str,
@@ -45,6 +59,11 @@ pub enum Refusal {
     NobodyUnassigned,
     NobodyAssigned,
     Unaffordable,
+    NotBought,
+    AlreadyBought,
+    PlacedByAutomation,
+    AlreadyFirst,
+    AlreadyLast,
     HighestLevel,
     NameBlank,
     NameTooLong,
@@ -60,6 +79,11 @@ impl fmt::Display for Refusal {
             Refusal::NobodyUnassigned => "There are no unassigned crew.",
             Refusal::NobodyAssigned => "It has no crew to remove.",
             Refusal::Unaffordable => "It costs more than there is.",
+            Refusal::NotBought => "It hasn't been bought yet.",
+            Refusal::AlreadyBought => "It has already been bought.",
+            Refusal::PlacedByAutomation => "Its crew are placed by automation.",
+            Refusal::AlreadyFirst => "It is already first.",
+            Refusal::AlreadyLast => "It is already last.",
             Refusal::HighestLevel => "It can't go any higher.",
             Refusal::NameBlank => "It can't be blank.",
             Refusal::NameTooLong => {
@@ -84,9 +108,14 @@ impl Station {
             Action::RemoveCrew { service, count } => self.remove_crew(service, count),
             Action::LimitPower { service, limit } => self.limit_power(service, limit),
             Action::Upgrade { part } => self.upgrade(part),
+            Action::BuyAutomation => self.buy_automation(),
+            Action::SwitchAutomation { is_on } => self.switch_automation(is_on),
+            Action::StaffEarlier { service } => self.staff_earlier(service),
+            Action::StaffLater { service } => self.staff_later(service),
             Action::Rename { name } => self.rename(name),
         }?;
         self.offer_services();
+        self.place_crew();
         Ok(())
     }
 
