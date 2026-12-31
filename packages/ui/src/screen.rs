@@ -11,6 +11,7 @@ use crate::game_state::use_game_provider;
 use crate::headline::Headline;
 use crate::service_block::ServiceBlock;
 use crate::shape::Shape;
+use crate::sound::use_sound_provider;
 use crate::strip::Strip;
 
 const THEME_CSS: Asset = asset!("/assets/styling/theme.css");
@@ -23,6 +24,7 @@ const FONTS: Asset = asset!("/assets/fonts");
 #[component]
 pub fn GameScreen() -> Element {
     let game = use_game_provider();
+    use_sound_provider(game);
     let appearance = use_appearance_provider();
     let automation_dialog = use_automation_dialog_provider();
 

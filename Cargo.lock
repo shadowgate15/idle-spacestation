@@ -919,7 +919,7 @@ version = "0.1.0"
 dependencies = [
  "dioxus",
  "dirs",
- "tempfile",
+ "file-storage",
  "tokio",
  "ui",
 ]
@@ -1670,6 +1670,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ad8997c5852f91b33ca373ba3682ce7bb3f17e42f92b801a138cd9ecec0b596c"
 dependencies = [
  "memoffset",
+]
+
+[[package]]
+name = "file-storage"
+version = "0.1.0"
+dependencies = [
+ "tempfile",
+ "ui",
 ]
 
 [[package]]
@@ -3149,6 +3157,9 @@ name = "mobile"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "dirs",
+ "file-storage",
+ "manganis",
  "tokio",
  "ui",
 ]
@@ -5507,6 +5518,8 @@ version = "0.1.0"
 dependencies = [
  "dioxus",
  "game",
+ "serde",
+ "serde_json",
  "web-time",
 ]
 

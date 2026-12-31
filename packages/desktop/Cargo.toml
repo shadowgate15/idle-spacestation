@@ -6,7 +6,7 @@ edition = "2021"
 [dependencies]
 dioxus = { workspace = true }
 dirs = "6"
-tempfile = "3"
+file-storage = { workspace = true }
 tokio = { version = "1", features = ["time"] }
 ui = { workspace = true }
 

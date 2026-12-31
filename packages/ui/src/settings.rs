@@ -4,6 +4,7 @@ use game::{Action, Refusal};
 use crate::appearance::{use_appearance, Appearance};
 use crate::focus::{focus, Mounted};
 use crate::game_state::use_game;
+use crate::sound::{use_sound_settings, SoundSettings, CAN_PLAY_IN_BACKGROUND};
 
 const SETTINGS_CSS: Asset = asset!("/assets/styling/settings.css");
 const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
@@ -54,6 +55,7 @@ fn Panel(onclose: EventHandler) -> Element {
             onmounted: move |event| focus(Some(event.data())),
             StationName {}
             AppearanceChoice {}
+            SoundChoices {}
             StartOver { ondone: onclose }
             button {
                 class: "small-button",
@@ -117,11 +119,11 @@ fn AppearanceChoice() -> Element {
     let (appearance, choose) = use_appearance();
 
     rsx! {
-        fieldset { class: "settings-appearance",
+        fieldset { class: "settings-group",
             legend { class: "settings-title", "Appearance" }
             div { class: "settings-row",
                 for choice in Appearance::ALL {
-                    label { key: "{choice.name()}",
+                    label { key: "{choice.name()}", class: "settings-option",
                         input {
                             r#type: "radio",
                             name: "appearance",
@@ -137,6 +139,102 @@ fn AppearanceChoice() -> Element {
                     }
                 }
             }
+        }
+    }
+}
+
+#[component]
+fn SoundChoices() -> Element {
+    let (mut settings, store) = use_sound_settings();
+    let SoundSettings {
+        hum_volume,
+        event_volume,
+        is_muted,
+        plays_in_background,
+    } = settings();
+
+    rsx! {
+        fieldset { class: "settings-group",
+            legend { class: "settings-title", "Sound" }
+            Volume {
+                id: "hum-volume",
+                name: "Hum",
+                percent: hum_volume,
+                onchange: move |percent| settings.write().hum_volume = percent,
+                onchosen: store,
+            }
+            Volume {
+                id: "event-volume",
+                name: "Events",
+                percent: event_volume,
+                onchange: move |percent| settings.write().event_volume = percent,
+                onchosen: store,
+            }
+            Checkbox {
+                name: "Mute",
+                checked: is_muted,
+                onchange: move |checked| {
+                    settings.write().is_muted = checked;
+                    store.call(());
+                },
+            }
+            if CAN_PLAY_IN_BACKGROUND {
+                Checkbox {
+                    name: "Keep playing in the background",
+                    checked: plays_in_background,
+                    onchange: move |checked| {
+                        settings.write().plays_in_background = checked;
+                        store.call(());
+                    },
+                }
+            }
+        }
+    }
+}
+
+#[component]
+fn Checkbox(name: &'static str, checked: bool, onchange: EventHandler<bool>) -> Element {
+    rsx! {
+        label { class: "settings-option",
+            input {
+                r#type: "checkbox",
+                checked,
+                onchange: move |event| onchange.call(event.checked()),
+            }
+            "{name}"
+        }
+    }
+}
+
+/// A slider from silent to loudest. `onchange` follows it as it moves, and `onchosen` comes once
+/// the player lets go.
+#[component]
+fn Volume(
+    id: &'static str,
+    name: &'static str,
+    percent: u8,
+    onchange: EventHandler<u8>,
+    onchosen: Callback,
+) -> Element {
+    rsx! {
+        div { class: "settings-volume",
+            label { r#for: id, "{name}" }
+            input {
+                id,
+                r#type: "range",
+                min: 0,
+                max: 100,
+                step: 5,
+                value: "{percent}",
+                "aria-valuetext": "{percent}%",
+                oninput: move |event| {
+                    if let Ok(percent) = event.value().parse() {
+                        onchange.call(percent);
+                    }
+                },
+                onchange: move |_| onchosen.call(()),
+            }
+            span { "aria-hidden": true, "{percent}%" }
         }
     }
 }

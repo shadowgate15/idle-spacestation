@@ -1,8 +1,10 @@
+//! Keeps the game's texts in files, for the platforms that have them.
+
 use std::{
     any::Any,
     fs::{self, File},
     io::{ErrorKind, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Mutex, MutexGuard, PoisonError},
     thread,
     time::Duration,
@@ -22,6 +24,13 @@ fn save() -> MutexGuard<'static, Option<Save>> {
     SAVE.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+/// Saves at once. Call it when the system may be about to stop the app without warning.
+pub fn save_now() {
+    if let Some(save) = &*save() {
+        save();
+    }
+}
+
 /// Saves for the last time. A save already under way finishes first, and none starts afterwards,
 /// so closing can't cut one short.
 pub fn save_on_exit() {
@@ -31,12 +40,37 @@ pub fn save_on_exit() {
     }
 }
 
-/// Keeps each text in a file of its own, in the user's app data.
-pub struct DesktopStorage;
+/// Keeps each text in a file of its own.
+pub struct FileStorage {
+    folder: Option<PathBuf>,
+}
 
-impl Storage for DesktopStorage {
+impl FileStorage {
+    /// Uses a folder of its own in `app_data`, which is `None` if the system has no such place. The
+    /// game then says that it can't save.
+    pub fn new(app_data: Option<PathBuf>) -> Self {
+        Self {
+            folder: app_data.map(|app_data| app_data.join(FOLDER)),
+        }
+    }
+
+    fn folder(&self) -> Result<&Path, StorageError> {
+        let folder = self.folder.as_deref();
+        folder.ok_or_else(|| "this device has no folder for app data".into())
+    }
+
+    fn lock_file(&self) -> Result<File, StorageError> {
+        let folder = self.folder()?;
+        fs::create_dir_all(folder)?;
+        let file = File::create(folder.join("save.lock"))?;
+        file.lock()?;
+        Ok(file)
+    }
+}
+
+impl Storage for FileStorage {
     fn load(&self, key: StorageKey) -> Result<Option<String>, StorageError> {
-        match fs::read(folder()?.join(file_name(key))) {
+        match fs::read(self.folder()?.join(file_name(key))) {
             Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(None),
             Err(error) => Err(error.into()),
@@ -45,9 +79,9 @@ impl Storage for DesktopStorage {
 
     /// Writes a new file and then swaps it in, so a crash can't leave half a save.
     fn save(&self, key: StorageKey, text: &str) -> Result<(), StorageError> {
-        let folder = folder()?;
-        fs::create_dir_all(&folder)?;
-        let mut file = NamedTempFile::new_in(&folder)?;
+        let folder = self.folder()?;
+        fs::create_dir_all(folder)?;
+        let mut file = NamedTempFile::new_in(folder)?;
         file.write_all(text.as_bytes())?;
         file.as_file().sync_all()?;
         file.persist(folder.join(file_name(key)))?;
@@ -57,7 +91,7 @@ impl Storage for DesktopStorage {
     /// Locks a file that is only there for this. The system unlocks it if the app crashes. Where
     /// files can't be locked, saving without is still better than not saving.
     fn lock(&self) -> Box<dyn Any> {
-        Box::new(lock_file().ok())
+        Box::new(self.lock_file().ok())
     }
 
     /// Saves on a thread of its own. Dioxus stops running every future while it waits for a
@@ -74,22 +108,10 @@ impl Storage for DesktopStorage {
     }
 }
 
-fn lock_file() -> Result<File, StorageError> {
-    let folder = folder()?;
-    fs::create_dir_all(&folder)?;
-    let file = File::create(folder.join("save.lock"))?;
-    file.lock()?;
-    Ok(file)
-}
-
-fn folder() -> Result<PathBuf, StorageError> {
-    let data = dirs::data_dir().ok_or("this computer has no folder for app data")?;
-    Ok(data.join(FOLDER))
-}
-
 fn file_name(key: StorageKey) -> &'static str {
     match key {
         StorageKey::Station => "station.json",
         StorageKey::Appearance => "appearance.txt",
+        StorageKey::Sound => "sound.json",
     }
 }

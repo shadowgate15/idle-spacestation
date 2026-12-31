@@ -11,7 +11,7 @@ use crate::{log::Event, station::Station, tuning};
 
 /// Something there can be too little of for the station as a whole.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub(crate) enum Shortage {
+pub enum Shortage {
     Power,
     Crew,
     Room,

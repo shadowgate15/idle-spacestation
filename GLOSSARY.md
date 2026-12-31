@@ -58,6 +58,10 @@ The degree to which a station's power, services and crew meet each other's needs
 A stretch of time when the game was closed or the computer was asleep. The station runs through it just as it does while the player is there.
 _Avoid_: Offline time, idle time
 
+**Hum**:
+The continuous sound of a station, in which its reactor and each online service has a voice. A part that falls short drifts out of tune, so the hum is even only in full balance.
+_Avoid_: Music, soundtrack, ambience
+
 **Launch**:
 The creation of a new station by an existing one, and the culmination of a station's growth.
 _Avoid_: Prestige, reset, ascend

@@ -27,9 +27,12 @@ pub enum StorageKey {
     Station,
     /// Light or dark. It is the player's choice rather than the station's, so it is kept apart.
     Appearance,
+    /// Volumes and the like, kept apart for the same reason.
+    Sound,
 }
 
-/// Each platform's way of keeping text between sessions. The text is `game`'s to interpret.
+/// Each platform's way of keeping text between sessions. The text is for whoever saved it
+/// to interpret.
 pub trait Storage: Send + Sync {
     /// The text last saved, or `None` if there is none. Fails only if that can't be found out:
     /// text that is there but damaged is returned as well as it can be.
