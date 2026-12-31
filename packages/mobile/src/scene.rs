@@ -65,12 +65,15 @@ fn show_window_in_scene() {
         return;
     };
 
-    // Dioxus has already shown the window. iOS only asks it which way up it may be as it appears, so
-    // hide it for `makeKeyAndVisible` to show it afresh.
+    // Dioxus made and showed the window before there was a scene to say which way up the phone is,
+    // how big the screen is, or where the notch is. Hide it and take its contents out, so that iOS
+    // works all of that out afresh.
+    let contents = window.rootViewController();
     window.setHidden(true);
+    window.setRootViewController(None);
     window.setWindowScene(Some(&scene));
-    // The window was made before there was a scene to take its size from.
     window.setFrame(scene.coordinateSpace().bounds());
+    window.setRootViewController(contents.as_deref());
     window.makeKeyAndVisible();
     window.layoutIfNeeded();
     // The web view only stretches in proportion, which goes wrong if it was made with no size.
