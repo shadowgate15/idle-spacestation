@@ -179,7 +179,11 @@ impl ShortageWatch {
 
 impl Log {
     fn is_possible(&self) -> bool {
-        let Self { events } = self;
+        let Self {
+            events,
+            // A save doesn't hold these.
+            unreported: _,
+        } = self;
         // Each event has only one line, which also limits how long the log can be.
         events.iter().collect::<BTreeSet<_>>().len() == events.len()
     }

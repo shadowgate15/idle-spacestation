@@ -3,6 +3,10 @@
 //! The log holds events rather than text, so rewording a line doesn't affect saves. Each event has
 //! one line. When it happens again that line moves to the top, so nothing can flood the log and it
 //! never needs trimming.
+//!
+//! What the log records is also reported once, so that the interface can react as it happens.
+
+use std::mem;
 
 use serde::{Deserialize, Serialize};
 
@@ -10,7 +14,7 @@ use crate::{service::Service, shortage::Shortage, station::Station, tuning, upgr
 
 /// Something the station remarks on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
-pub(crate) enum Event {
+pub enum Event {
     Woke,
     FoundCrew,
     Offered(Service),
@@ -30,6 +34,10 @@ pub(crate) enum Event {
 #[serde(transparent)]
 pub(crate) struct Log {
     pub(crate) events: Vec<Event>,
+    /// The same, but only those not reported yet. A save leaves them out, because by the time it
+    /// is loaded they are old news.
+    #[serde(skip)]
+    pub(crate) unreported: Vec<Event>,
 }
 
 impl Log {
@@ -41,6 +49,7 @@ impl Log {
                 Event::FoundCrew,
                 Event::Woke,
             ],
+            unreported: Vec::new(),
         }
     }
 
@@ -51,17 +60,25 @@ impl Log {
     /// Records something that is only worth saying the first time.
     fn record_once(&mut self, event: Event) {
         if !self.contains(event) {
-            self.events.push(event);
+            self.record(event);
         }
     }
 
     pub(crate) fn record(&mut self, event: Event) {
-        self.events.retain(|&earlier| earlier != event);
-        self.events.push(event);
+        for events in [&mut self.events, &mut self.unreported] {
+            events.retain(|&earlier| earlier != event);
+            events.push(event);
+        }
     }
 }
 
 impl Station {
+    /// What has happened since this was last called, in the order it last happened, each event at
+    /// most once. A station that was just made or loaded has nothing to report.
+    pub fn take_events(&mut self) -> Vec<Event> {
+        mem::take(&mut self.log.unreported)
+    }
+
     pub(crate) fn notice_milestones(&mut self) {
         let is_fully_balanced = Service::ALL.into_iter().all(|service| {
             self.online_service(service)
