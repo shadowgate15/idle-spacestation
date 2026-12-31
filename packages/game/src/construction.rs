@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     action::Refusal,
+    follow_up::Happening,
     launch::Launch,
     log::Event,
     materials::ResourceAmount,
@@ -172,7 +173,7 @@ impl Station {
             online.crew = 0;
         }
         self.log.record(Event::StageFinished(stage));
-        self.place_crew();
+        self.follow_up(Happening::StageFinished);
     }
 
     /// How much of a stage's work one time step does now.

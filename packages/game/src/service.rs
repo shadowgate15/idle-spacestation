@@ -160,9 +160,9 @@ impl Station {
         matches!(self.services.get(&service), Some(ServiceState::Online(_)))
     }
 
-    /// Offers each service once the station has a use for it. Nothing takes an offer back.
-    pub(crate) fn offer_services(&mut self) {
-        // One at a time, so that the player meets life support before cooling is offered.
+    /// Offers whichever of these comes next, once the station has a use for it. It is one at a time,
+    /// so that the player meets life support before cooling is offered. Nothing takes an offer back.
+    pub(crate) fn offer_life_support_or_cooling(&mut self) {
         if !self.services.contains_key(&Service::LifeSupport) {
             if self.is_short_of_crew() {
                 self.offer(Service::LifeSupport);
@@ -170,10 +170,10 @@ impl Station {
         } else if self.needs_cooling() {
             self.offer(Service::Cooling);
         }
-        self.offer_construction();
     }
 
-    /// Offers construction once enough crew are aboard to have some to spare for it.
+    /// Offers construction once enough crew are aboard to have some to spare for it. Nothing takes
+    /// the offer back.
     pub(crate) fn offer_construction(&mut self) {
         if self.headcount >= tuning::CONSTRUCTION_OFFERED_FROM {
             self.offer(Service::Construction);
