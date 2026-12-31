@@ -9,6 +9,7 @@ use crate::fast_forward::FastForward;
 use crate::focus::{use_focus_after, Mounted};
 use crate::game_state::use_game_provider;
 use crate::headline::Headline;
+use crate::launch::{use_closing_screen_provider, ClosingScreen};
 use crate::panels::{use_shown_panel_provider, KeyFigures, PanelList};
 use crate::service_block::ServiceBlock;
 use crate::shape::Shape;
@@ -34,6 +35,7 @@ pub fn GameScreen() -> Element {
     use_shown_panel_provider();
     let appearance = use_appearance_provider();
     let automation_dialog = use_automation_dialog_provider();
+    let closing_screen = use_closing_screen_provider();
 
     use_hook(|| document::eval(include_str!("whole_screen.js")));
 
@@ -60,7 +62,8 @@ pub fn GameScreen() -> Element {
             tabindex: -1,
             onmounted: move |event| screen.set(Some(event.data())),
             // Left out rather than false, because the attribute counts whatever its value is.
-            inert: (automation_dialog.is_open() || is_returning()).then_some(true),
+            inert: (automation_dialog.is_open() || closing_screen.is_open() || is_returning())
+                .then_some(true),
             Headline {}
             PanelList {}
             ServiceBlock { service: Service::Cooling }
@@ -72,11 +75,12 @@ pub fn GameScreen() -> Element {
             Strip {}
             KeyFigures {}
         }
-        // The news comes first. An open automation dialog comes back after it.
+        // The news comes first. Whichever other dialog was open comes back after it.
         if is_returning() {
             AbsenceDialog {}
         } else {
             Automation {}
+            ClosingScreen {}
         }
         TooNarrow {}
     }

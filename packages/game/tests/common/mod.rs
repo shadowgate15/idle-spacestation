@@ -78,6 +78,7 @@ pub fn operation(station: &Station, service: Service) -> Operation {
         ServiceCondition::Online(operation) => operation.clone(),
         ServiceCondition::Offered => panic!("{} is not online", service.name()),
         ServiceCondition::Waiting => panic!("{} has no work to do", service.name()),
+        ServiceCondition::ShutDown => panic!("{} has shut down", service.name()),
     }
 }
 
@@ -346,5 +347,59 @@ pub fn building() -> Station {
     let mut station = with_stage_started();
     staff_fully(&mut station, Service::Construction);
     assert_eq!(operation(&station, Service::Construction).efficiency, 1.0);
+    station
+}
+
+/// How construction stands, or `None` before it is offered.
+pub fn condition(station: &Station) -> Option<ServiceCondition> {
+    let view = station.view();
+    view.service(Service::Construction)
+        .map(|service| service.condition.clone())
+}
+
+/// How long the stage under way takes from now.
+pub fn time_left(station: &Station) -> Option<Duration> {
+    match current_stage(station).condition {
+        StageCondition::UnderWay { time_left, .. } => time_left,
+        other => panic!("{other:?} is not under way"),
+    }
+}
+
+pub fn start_stage(station: &mut Station) -> Result<(), Refusal> {
+    station.apply(Action::StartStage)
+}
+
+/// The first stage has been finished, and nothing has happened since.
+pub fn with_stage_finished() -> Station {
+    let mut station = building();
+    station.take_events();
+    finish_stage(&mut station);
+    station
+}
+
+/// Waits until the stage under way is finished, which it must have the crew and power for.
+pub fn finish_stage(station: &mut Station) {
+    while matches!(condition(station), Some(ServiceCondition::Online(_))) {
+        let left = time_left(station).expect("the work has stopped");
+        station.advance(left.max(Duration::from_secs(1)));
+    }
+}
+
+/// Starts the next stage with as many crew as it can be given.
+pub fn start_next_stage(station: &Station) -> Station {
+    let mut station = with_materials(station, 1e12);
+    start_stage(&mut station).unwrap();
+    assign(&mut station, Service::Construction, u64::MAX).unwrap();
+    station
+}
+
+/// Every stage has been finished, and nothing has happened since.
+pub fn with_every_stage_finished() -> Station {
+    let mut station = with_stage_finished();
+    while station.view().construction.unwrap().current().is_some() {
+        station = start_next_stage(&station);
+        station.take_events();
+        finish_stage(&mut station);
+    }
     station
 }

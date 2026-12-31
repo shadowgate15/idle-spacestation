@@ -80,6 +80,17 @@ impl Station {
         }
     }
 
+    /// How many upgrades the player has bought, which the levels add up to.
+    pub(crate) fn upgrades_bought(&self) -> u64 {
+        let services = Service::FIRST_THREE.map(Part::Service);
+        services
+            .into_iter()
+            .chain([Part::Reactor])
+            .filter_map(|part| self.level(part))
+            .map(|level| level - tuning::STARTING_LEVEL)
+            .sum()
+    }
+
     fn level_mut(&mut self, part: Part) -> Result<&mut u64, Refusal> {
         match part {
             Part::Reactor => Ok(&mut self.reactor.level),

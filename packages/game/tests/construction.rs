@@ -5,15 +5,16 @@ mod common;
 use std::{collections::BTreeSet, time::Duration};
 
 use game::{
-    Action, Cause, Event, Part, Refusal, Service, ServiceCondition, Stage, StageCondition,
-    StageView, Station,
+    Cause, Event, Part, Refusal, Service, ServiceCondition, Stage, StageCondition, StageView,
+    Station,
 };
 
 use common::{
-    assert_close, assign, bring_online, building, crew_needed, current_stage, limit_power,
-    operation, ready_to_build, remove, settle, staff_fully, stage_progress, upgrade,
-    with_everything_online, with_materials, with_stage_started, GROWING_BEFORE_CONSTRUCTION,
-    LARGE_BEFORE_CONSTRUCTION,
+    assert_close, assign, bring_online, building, condition, crew_needed, current_stage,
+    finish_stage, limit_power, operation, ready_to_build, remove, settle, staff_fully,
+    stage_progress, start_next_stage, start_stage, time_left, upgrade, with_every_stage_finished,
+    with_everything_online, with_materials, with_stage_finished, with_stage_started,
+    GROWING_BEFORE_CONSTRUCTION, LARGE_BEFORE_CONSTRUCTION,
 };
 
 const CONSTRUCTION: Service = Service::Construction;
@@ -21,63 +22,11 @@ const CONSTRUCTION: Service = Service::Construction;
 const MINUTE: Duration = Duration::from_secs(60);
 const DAY: Duration = Duration::from_secs(24 * 60 * 60);
 
-fn start_stage(station: &mut Station) -> Result<(), Refusal> {
-    station.apply(Action::StartStage)
-}
-
-fn condition(station: &Station) -> Option<ServiceCondition> {
-    let view = station.view();
-    view.service(CONSTRUCTION)
-        .map(|service| service.condition.clone())
-}
-
-fn time_left(station: &Station) -> Option<Duration> {
-    match current_stage(station).condition {
-        StageCondition::UnderWay { time_left, .. } => time_left,
-        other => panic!("{other:?} is not under way"),
-    }
-}
-
 /// How much of the stage gets done in this time.
 fn done_in(station: &mut Station, time: Duration) -> f64 {
     let before = stage_progress(station);
     station.advance(time);
     stage_progress(station) - before
-}
-
-/// The first stage has been finished, and nothing has happened since.
-fn with_stage_finished() -> Station {
-    let mut station = building();
-    station.take_events();
-    finish_stage(&mut station);
-    station
-}
-
-/// Waits until the stage under way is finished, which it must have the crew and power for.
-fn finish_stage(station: &mut Station) {
-    while matches!(condition(station), Some(ServiceCondition::Online(_))) {
-        let left = time_left(station).expect("the work has stopped");
-        station.advance(left.max(Duration::from_secs(1)));
-    }
-}
-
-/// Starts the next stage with as many crew as it can be given.
-fn start_next_stage(station: &Station) -> Station {
-    let mut station = with_materials(station, 1e12);
-    start_stage(&mut station).unwrap();
-    assign(&mut station, CONSTRUCTION, u64::MAX).unwrap();
-    station
-}
-
-/// Every stage has been finished, and nothing has happened since.
-fn with_every_stage_finished() -> Station {
-    let mut station = with_stage_finished();
-    while station.view().construction.unwrap().current().is_some() {
-        station = start_next_stage(&station);
-        station.take_events();
-        finish_stage(&mut station);
-    }
-    station
 }
 
 #[test]

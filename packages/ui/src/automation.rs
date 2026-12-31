@@ -265,7 +265,8 @@ fn Order(order: Vec<Service>) -> Element {
                             ServiceCondition::Waiting => rsx! {
                                 p { "Needs nobody now" }
                             },
-                            ServiceCondition::Offered => rsx! {},
+                            // Neither has a place in the order.
+                            ServiceCondition::Offered | ServiceCondition::ShutDown => rsx! {},
                         }
                     }
                     div { class: "automation-moves",

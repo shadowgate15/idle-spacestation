@@ -1,0 +1,125 @@
+.launch-name {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.launch-name input {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 10px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 450;
+}
+
+/* Keeps its height when empty, so a message doesn't move the button. */
+.launch-refusal {
+    min-height: 1.35em;
+    margin: 3px 0;
+    font-size: 13px;
+}
+
+.launched-name {
+    margin: 2px 0 10px;
+    font: 650 25px/1.1 var(--font-display);
+    letter-spacing: -0.015em;
+    overflow-wrap: anywhere;
+}
+
+.launched-farewell {
+    align-self: start;
+}
+
+.closing-title {
+    overflow-wrap: anywhere;
+}
+
+.closing-farewell {
+    margin-top: 10px;
+    font-size: 15px;
+}
+
+.closing-facts {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    justify-content: start;
+    gap: 14px 44px;
+    margin: 20px 0 22px;
+    padding: 14px 0;
+    border-block: 1.5px solid var(--self-line);
+    list-style: none;
+}
+
+.closing-facts li {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.closing-facts strong {
+    display: block;
+    font: 650 36px/1.1 var(--font-display);
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+}
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    .launch-name,
+    .launch-refusal {
+        flex: none;
+        font-size: inherit;
+    }
+
+    .launch-name {
+        margin-top: 0;
+    }
+
+    .launch-refusal {
+        margin: 0;
+    }
+
+    /* Naming both classes makes this win over `service_block.css`, whichever loads first. */
+    .service-offer.launched {
+        margin-bottom: 0;
+    }
+
+    /* The panel scrolls, and would cut off a ring drawn outside the field. */
+    .launch-name input:focus-visible {
+        outline-offset: -3px;
+    }
+
+    .launched-name {
+        flex: none;
+        margin-bottom: auto;
+        font-size: 21px;
+    }
+
+    .launched-farewell {
+        flex: none;
+    }
+
+    .closing-facts {
+        gap: 6px 34px;
+        margin: 10px 0 12px;
+        padding: 8px 0;
+    }
+
+    .closing-facts strong {
+        font-size: 27px;
+    }
+}
+
+@media (pointer: coarse) {
+    /* Phones zoom in on a field with smaller text. */
+    .launch-name input {
+        min-height: 44px;
+        font-size: 16px;
+    }
+}

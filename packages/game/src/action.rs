@@ -44,6 +44,11 @@ pub enum Action<'a> {
     },
     /// Pays for the next stage of the new station, which construction then works on.
     StartStage,
+    /// Sends the finished new station on its way under this name, ignoring any space around it. Two
+    /// crew leave with it, and construction shuts down for good.
+    Launch {
+        name: &'a str,
+    },
     /// Gives the station another name, ignoring any space around it.
     Rename {
         name: &'a str,
@@ -70,6 +75,8 @@ pub enum Refusal {
     NotUpgradable,
     StageUnderWay,
     NoStageLeft,
+    NotBuilt,
+    AlreadyLaunched,
     NameBlank,
     NameTooLong,
 }
@@ -93,6 +100,8 @@ impl fmt::Display for Refusal {
             Refusal::NotUpgradable => "It can't be upgraded.",
             Refusal::StageUnderWay => "A stage is already under way.",
             Refusal::NoStageLeft => "There is no stage left to build.",
+            Refusal::NotBuilt => "The new station isn't finished yet.",
+            Refusal::AlreadyLaunched => "The new station has already launched.",
             Refusal::NameBlank => "It can't be blank.",
             Refusal::NameTooLong => {
                 return write!(
@@ -121,6 +130,7 @@ impl Station {
             Action::StaffEarlier { service } => self.staff_earlier(service),
             Action::StaffLater { service } => self.staff_later(service),
             Action::StartStage => self.start_stage(),
+            Action::Launch { name } => self.launch(name),
             Action::Rename { name } => self.rename(name),
         }?;
         self.offer_services();

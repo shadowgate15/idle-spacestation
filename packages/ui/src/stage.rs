@@ -5,11 +5,13 @@ use crate::action_button::ActionButton;
 use crate::focus::{focus, focus_if_lost};
 use crate::format;
 use crate::game_state::use_game;
+use crate::launch::LaunchForm;
 
 const STAGE_CSS: Asset = asset!("/assets/styling/stage.css");
 
 /// What construction shows while no stage is under way: how far the new station has come and, until
-/// every stage is finished, the button that starts the `next` one.
+/// every stage is finished, the button that starts the `next` one. After that it is what launches the
+/// new station.
 ///
 /// The crew and power controls disappear when a stage finishes. If they had the focus, it moves to
 /// the text that says so. It doesn't move to the button, because a player still pressing a control
@@ -40,6 +42,8 @@ pub fn NoStageUnderWay(
         }
         if let Some(stage) = next {
             StartStageButton { stage, autofocus }
+        } else {
+            LaunchForm {}
         }
     }
 }

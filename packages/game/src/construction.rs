@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     action::Refusal,
+    launch::Launch,
     log::Event,
     materials::ResourceAmount,
     service::{Service, ServiceState},
@@ -51,11 +52,15 @@ pub(crate) struct Construction {
     /// is `None` until the player starts that stage. Whole nanoseconds add up to the same however
     /// they are divided, which fractions wouldn't.
     pub(crate) worked: Option<Duration>,
+    /// The new station's launch, or `None` before it. A save from before there was any launching
+    /// doesn't say.
+    #[serde(default)]
+    pub(crate) launch: Option<Launch>,
 }
 
 impl Construction {
     /// The stage to build once this one, if any, is finished, or `None` when none is left.
-    fn next_stage(&self) -> Option<Stage> {
+    pub(crate) fn next_stage(&self) -> Option<Stage> {
         Stage::ALL.get(self.stages_finished).copied()
     }
 
@@ -69,6 +74,8 @@ impl Construction {
 pub struct ConstructionView {
     /// Every stage, in the order they are built.
     pub stages: Vec<StageView>,
+    /// What is kept of the launch, or `None` before it.
+    pub launch: Option<Launch>,
 }
 
 impl ConstructionView {
@@ -77,6 +84,11 @@ impl ConstructionView {
         self.stages
             .iter()
             .find(|stage| stage.condition != StageCondition::Finished)
+    }
+
+    /// Whether the new station is finished and waits for the player to launch it.
+    pub fn is_ready_to_launch(&self) -> bool {
+        self.current().is_none() && self.launch.is_none()
     }
 }
 
@@ -119,6 +131,7 @@ impl Station {
         match self.services.get(&Service::Construction) {
             None => return Err(Refusal::NotOffered),
             Some(ServiceState::Offered) => return Err(Refusal::NotOnline),
+            Some(ServiceState::ShutDown) => return Err(Refusal::AlreadyLaunched),
             Some(ServiceState::Online(_)) => {}
         }
         if self.construction.worked.is_some() {
@@ -138,6 +151,7 @@ impl Station {
         let Construction {
             stages_finished,
             worked: Some(worked),
+            launch: _,
         } = &mut self.construction
         else {
             return;
@@ -199,6 +213,7 @@ impl Station {
         });
         Some(ConstructionView {
             stages: stages.collect(),
+            launch: self.construction.launch.clone(),
         })
     }
 

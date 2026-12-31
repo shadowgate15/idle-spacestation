@@ -44,6 +44,8 @@ impl Service {
 pub(crate) enum ServiceState {
     Offered,
     Online(OnlineService),
+    /// Its work is done for good. Only construction ends this way, once it has launched what it built.
+    ShutDown,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -111,6 +113,8 @@ pub enum ServiceCondition {
     /// Online with no work to do, as construction is between stages. It needs nothing and draws
     /// nothing, and doesn't count towards balance.
     Waiting,
+    /// Offline for good, as construction is after the launch.
+    ShutDown,
 }
 
 /// How an online service with work to do is running.
@@ -147,6 +151,7 @@ impl Station {
                 Ok(())
             }
             ServiceState::Online(_) => Err(Refusal::AlreadyOnline),
+            ServiceState::ShutDown => Err(Refusal::AlreadyLaunched),
         }
     }
 
@@ -214,7 +219,7 @@ impl Station {
     ) -> Result<&mut OnlineService, Refusal> {
         match self.services.get_mut(&service) {
             None => Err(Refusal::NotOffered),
-            Some(ServiceState::Offered) => Err(Refusal::NotOnline),
+            Some(ServiceState::Offered | ServiceState::ShutDown) => Err(Refusal::NotOnline),
             Some(ServiceState::Online(online)) => Ok(online),
         }
     }
@@ -235,6 +240,7 @@ impl Station {
                         match state {
                             ServiceState::Offered => ServiceCondition::Offered,
                             ServiceState::Online(_) => ServiceCondition::Waiting,
+                            ServiceState::ShutDown => ServiceCondition::ShutDown,
                         },
                     ),
                 };

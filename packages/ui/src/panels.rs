@@ -2,7 +2,7 @@
 //! shows everything at once, so there the stylesheets ignore the choice and hide the list.
 
 use dioxus::prelude::*;
-use game::{Action, Cause, Part, Service, ServiceCondition, Status, View};
+use game::{Action, Cause, ConstructionView, Part, Service, ServiceCondition, Status, View};
 
 use crate::format;
 use crate::game_state::use_game;
@@ -69,6 +69,10 @@ pub fn PanelList() -> Element {
     let game = use_game();
     let view = game.view();
     let ready = |action, words| game.check(action).is_ok().then_some(words);
+    let is_ready_to_launch = view
+        .construction
+        .as_ref()
+        .is_some_and(ConstructionView::is_ready_to_launch);
     let reactor_status = if view.power.shortfall > 0.0 {
         Status::Strained
     } else {
@@ -100,12 +104,21 @@ pub fn PanelList() -> Element {
                             key: "{service_view.service.name()}",
                             panel: Panel::Service(service_view.service),
                             name: service_view.service.name(),
-                            ready: ready(Action::StartStage, "Start stage"),
-                            if view.construction.as_ref().is_some_and(|built| built.current().is_none()) {
+                            ready: if is_ready_to_launch { Some("Launch") } else { ready(Action::StartStage, "Start stage") },
+                            if is_ready_to_launch {
                                 "Finished"
                             } else {
                                 "Waiting"
                             }
+                        }
+                    },
+                    ServiceCondition::ShutDown => rsx! {
+                        PanelButton {
+                            key: "{service_view.service.name()}",
+                            panel: Panel::Service(service_view.service),
+                            name: service_view.service.name(),
+                            ready: None,
+                            "Launched"
                         }
                     },
                     ServiceCondition::Online(operation) => rsx! {

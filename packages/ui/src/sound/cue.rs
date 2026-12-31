@@ -47,7 +47,8 @@ impl Cue {
             | Event::SecondLaunchHint
             | Event::AutomationOffered
             | Event::StageStarted(_)
-            | Event::StageFinished(_) => None,
+            | Event::StageFinished(_)
+            | Event::Launched => None,
         }
     }
 }

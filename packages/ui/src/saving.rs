@@ -222,8 +222,13 @@ pub fn use_saved_station() -> SavedStation {
 
 /// A station that has just woken, with a suggested name.
 pub fn new_station() -> Station {
-    // The moment it is made is random enough, and the next second suggests another name.
-    Station::new(suggested_name(calendar_time().as_secs()))
+    Station::new(suggested_name(name_choice()))
+}
+
+/// Picks one of the names there are to suggest. The moment is random enough, and the next second
+/// picks another.
+pub fn name_choice() -> u64 {
+    calendar_time().as_secs()
 }
 
 struct Resumed {

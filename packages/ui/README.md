@@ -16,7 +16,8 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/sound/` is the station's hum and the short cues for events. Rust decides what should be heard, and `engine.js` generates it with Web Audio, so there are no sound files. Browsers stay silent until the player first presses something; the desktop app doesn't.
 - `src/automation.rs` is the dialog in which automation is bought and configured, and the button in the strip that opens it. The rest of the screen is `inert` while it is open.
 - `src/absence.rs` is the dialog that tells a returning player what the station did while the game was closed or the computer asleep.
-- `src/dialog.rs` is the box both dialogs share, which keeps the focus inside.
+- `src/launch.rs` is where the new station is named and launched, the closing screen that follows and what construction's block shows from then on, which can open the closing screen again.
+- `src/dialog.rs` is the box all three dialogs share, which keeps the focus inside.
 - `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
 - `src/stage.rs` is what construction's block shows in place of an upgrade: the button that starts a stage, the progress of the one under way, and where the focus goes when it finishes.
 - `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.

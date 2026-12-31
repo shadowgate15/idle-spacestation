@@ -243,7 +243,7 @@ impl Figure {
     fn of(view: &View) -> Self {
         let services = view.services.iter().map(|view| {
             let running = match &view.condition {
-                ServiceCondition::Offered => None,
+                ServiceCondition::Offered | ServiceCondition::ShutDown => None,
                 // It needs nothing, so nothing is missing.
                 ServiceCondition::Waiting => Some(Running {
                     efficiency: 1.0,

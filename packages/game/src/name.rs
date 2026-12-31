@@ -36,6 +36,16 @@ pub fn suggested_name(choice: u64) -> &'static str {
     SUGGESTED_NAMES[(choice % SUGGESTED_NAMES.len() as u64) as usize]
 }
 
+/// The same, but never `name` itself, so that a station doesn't suggest its own name for another.
+pub fn another_name(choice: u64, name: &str) -> &'static str {
+    let suggested = suggested_name(choice);
+    if suggested == name {
+        suggested_name(choice % SUGGESTED_NAMES.len() as u64 + 1)
+    } else {
+        suggested
+    }
+}
+
 impl Station {
     pub(crate) fn rename(&mut self, name: &str) -> Result<(), Refusal> {
         self.name = accepted(name)?.to_string();

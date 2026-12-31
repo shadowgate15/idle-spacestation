@@ -314,7 +314,7 @@ fn with_endless_materials(station: &Station) -> Station {
 pub(crate) fn operation(station: &Station, service: Service) -> Option<Operation> {
     match &station.view().service(service)?.condition {
         ServiceCondition::Online(operation) => Some(operation.clone()),
-        ServiceCondition::Offered | ServiceCondition::Waiting => None,
+        ServiceCondition::Offered | ServiceCondition::Waiting | ServiceCondition::ShutDown => None,
     }
 }
 

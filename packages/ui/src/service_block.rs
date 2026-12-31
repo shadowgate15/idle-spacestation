@@ -6,6 +6,7 @@ use crate::automation::place_in_order;
 use crate::crew_control::CrewControl;
 use crate::format;
 use crate::game_state::use_game;
+use crate::launch::Launched;
 use crate::panels::{use_shown_panel, Panel};
 use crate::power_control::PowerControl;
 use crate::stage::{NoStageUnderWay, StageProgress};
@@ -81,7 +82,7 @@ pub fn ServiceBlock(service: Service) -> Element {
     let power_needed = format::power(service_view.power_needed);
     let crew_needed = service_view.crew_needed;
     let efficiency = match &service_view.condition {
-        ServiceCondition::Offered => 0.0,
+        ServiceCondition::Offered | ServiceCondition::ShutDown => 0.0,
         ServiceCondition::Waiting => 1.0,
         ServiceCondition::Online(operation) => operation.efficiency,
     };
@@ -124,6 +125,9 @@ pub fn ServiceBlock(service: Service) -> Element {
                         autofocus: just_changed,
                         controls_focused,
                     }
+                },
+                ServiceCondition::ShutDown => rsx! {
+                    Launched {}
                 },
                 ServiceCondition::Online(
                     Operation {

@@ -126,7 +126,7 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
             "/station/services/Fabrication/Online/level",
             json!(u64::MAX),
         ),
-        // Nobody ever leaves, so the first crew are always aboard.
+        // Nobody leaves before a launch, so the first crew are still aboard.
         ("/station/headcount", json!(0)),
         ("/station/headcount", json!(-1)),
         ("/station/headcount", json!(u64::MAX)),

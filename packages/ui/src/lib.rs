@@ -13,6 +13,7 @@ mod focus;
 mod format;
 mod game_state;
 mod headline;
+mod launch;
 mod live_station;
 mod notice;
 mod panels;

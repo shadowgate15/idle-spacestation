@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     automation::Automation,
     construction::Construction,
+    launch::Run,
     log::Log,
     reactor::Reactor,
     service::{Service, ServiceState},
@@ -32,6 +33,9 @@ pub struct Station {
     /// A save from before there was any construction holds none.
     #[serde(default)]
     pub(crate) construction: Construction,
+    /// `None` when the station is from a save that didn't hold it.
+    #[serde(default)]
+    pub(crate) run: Option<Run>,
     /// Time that has passed but doesn't yet fill a whole step.
     pub(crate) pending_time: Duration,
     /// What the log has said about each shortage. One that isn't here has never been noticed.
@@ -51,6 +55,7 @@ impl Station {
             services: BTreeMap::from([(Service::Fabrication, ServiceState::Offered)]),
             automation: Automation::default(),
             construction: Construction::default(),
+            run: Some(Run::default()),
             pending_time: Duration::ZERO,
             shortages: BTreeMap::new(),
             log: Log::new(),

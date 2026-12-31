@@ -20,6 +20,9 @@ impl Station {
     /// depend on how the time is divided between calls.
     pub fn advance(&mut self, elapsed: Duration) {
         self.pending_time += elapsed;
+        if let Some(run) = &mut self.run {
+            run.lasted = run.lasted.saturating_add(elapsed);
+        }
         while self.pending_time >= tuning::TIME_STEP {
             if self.pending_time >= tuning::CUT_SHORT_FROM {
                 let steps = self.pending_steps_alike();
@@ -40,6 +43,7 @@ impl Station {
         let mut next = self.clone();
         next.step();
         next.materials = self.materials;
+        next.run = self.run.clone();
         next.construction.worked = self.construction.worked;
         if next != *self {
             return 0;

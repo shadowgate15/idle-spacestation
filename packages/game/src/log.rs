@@ -34,6 +34,7 @@ pub enum Event {
     AutomationBought,
     StageStarted(Stage),
     StageFinished(Stage),
+    Launched,
 }
 
 /// Events in the order they last happened, each at most once.
@@ -152,14 +153,15 @@ impl Station {
             Event::AutomationBought => {
                 "I now place the crew myself. They have asked what I did before."
             }
+            Event::Launched => return self.launched(),
             Event::StageStarted(stage) => stage_started(stage),
             Event::StageFinished(stage) => stage_finished(stage),
         }
         .to_string()
     }
 
-    /// Only arrivals change the headcount, so this always describes the latest ones. Each wording
-    /// fits one or many. There are five because life support makes room for four at a time, and with
+    /// Describes the latest arrivals. Since then the headcount can only have changed by a launch, and
+    /// those who left with it were still aboard. Each wording fits one or many. There are five because life support makes room for four at a time, and with
     /// four the same one would come up every time.
     fn arrived(&self) -> String {
         let wordings = [
@@ -169,8 +171,22 @@ impl Station {
             "I have given the newest the tour. It is mostly corridor.",
             "The newest asked about the view. I explained that I am mostly in the way of it.",
         ];
-        let wording = wordings[(self.headcount % wordings.len() as u64) as usize];
-        format!("{} aboard. {wording}", self.headcount)
+        let place = |event| self.log.events.iter().position(|&logged| logged == event);
+        let left_since = if place(Event::Launched) > place(Event::Arrived) {
+            tuning::STARTING_CREW
+        } else {
+            0
+        };
+        let aboard = self.headcount + left_since;
+        let wording = wordings[(aboard % wordings.len() as u64) as usize];
+        format!("{aboard} aboard. {wording}")
+    }
+
+    fn launched(&self) -> String {
+        let launch = self.construction.launch.as_ref();
+        // A save can't say that it launched without a record, so there is always a name.
+        let name = launch.map_or("The new station", |launch| &launch.name);
+        format!("{name} has launched, and two of my crew with it. They asked to go. I asked twice.")
     }
 
     /// The wording alternates with the part's level, which only an upgrade changes.

@@ -57,6 +57,21 @@ impl Station {
         Ok(())
     }
 
+    /// Has this many crew leave the station: the unassigned first, and then those at the services
+    /// staffed last.
+    pub(crate) fn lose_crew(&mut self, count: u64) {
+        let leaving = count.min(self.headcount);
+        let mut from_work = leaving.saturating_sub(self.unassigned_crew());
+        for service in self.staffing_order().into_iter().rev() {
+            if let Ok(online) = self.online_service_mut(service) {
+                let taken = online.crew.min(from_work);
+                online.crew -= taken;
+                from_work -= taken;
+            }
+        }
+        self.headcount -= leaving;
+    }
+
     /// How well the crew of one service work, from 0 to 1.
     pub(crate) fn crew_effectiveness_at(&self, service: Service) -> f64 {
         match service {

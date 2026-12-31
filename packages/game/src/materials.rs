@@ -32,7 +32,11 @@ impl Station {
 
     /// Adds what fabrication makes in this many time steps.
     pub(crate) fn make_materials(&mut self, steps: f64) {
-        self.materials += self.materials_rate() * tuning::TIME_STEP.as_secs_f64() * steps;
+        let made = self.materials_rate() * tuning::TIME_STEP.as_secs_f64() * steps;
+        self.materials += made;
+        if let Some(run) = &mut self.run {
+            run.materials_made += made;
+        }
     }
 
     /// Pays a whole cost, or takes nothing when any of it is lacking.

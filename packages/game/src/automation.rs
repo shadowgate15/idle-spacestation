@@ -126,6 +126,21 @@ impl Station {
         }
     }
 
+    /// Takes a service that has shut down out of the order.
+    pub(crate) fn remove_from_order(&mut self, service: Service) {
+        if let Automation::Bought(CrewPlacement { order, .. }) = &mut self.automation {
+            order.retain(|&placed| placed != service);
+        }
+    }
+
+    /// The order that services get crew in, or would if automation were on or bought.
+    pub(crate) fn staffing_order(&self) -> Vec<Service> {
+        match &self.automation {
+            Automation::Bought(CrewPlacement { order, .. }) => order.clone(),
+            Automation::NotOffered | Automation::Offered => self.starting_order(),
+        }
+    }
+
     fn crew_placement_mut(&mut self) -> Result<&mut CrewPlacement, Refusal> {
         match &mut self.automation {
             Automation::NotOffered => Err(Refusal::NotOffered),

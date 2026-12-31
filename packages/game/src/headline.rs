@@ -15,7 +15,8 @@ struct HeldBack<'a> {
 }
 
 impl Station {
-    /// Names the worst-off service and what holds it back, or says that all is well.
+    /// Names the worst-off service and what holds it back. When there is none it says that all is
+    /// well, or that the new station can be launched.
     pub(crate) fn headline(&self) -> String {
         if self.running_services().next().is_none() {
             return "I am awake. Fabrication is the only part I can reach.".to_string();
@@ -26,6 +27,9 @@ impl Station {
             cause,
         }) = self.worst_off_service()
         else {
+            if self.is_ready_to_launch() {
+                return "The new station is ready to launch. It only needs a name.".to_string();
+            }
             return "Everything is where I left it.".to_string();
         };
 
