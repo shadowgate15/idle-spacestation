@@ -1,4 +1,4 @@
-//! The command for measuring the game's balance. See `README.md`.
+//! The command for measuring how the game paces. See `README.md`.
 
 mod compare;
 
@@ -14,7 +14,7 @@ Usage: cargo run --release -p simulator -- [COMMAND]
   (none)                      Measure the game as it is in this checkout
   compare <BEFORE> [<AFTER>]  Compare two commits, or a commit with this checkout
   match <SAVE>                Set the station in a save beside the simulated players'
-  json                        Measure this checkout, with every value and the growth curves";
+  json [<COMMIT>]             Measure one version, with every value and the growth curves";
 
 fn main() -> ExitCode {
     match run() {
@@ -41,6 +41,7 @@ fn run() -> Result<String, Box<dyn Error>> {
             &compare::measure_commit(after)?,
         ),
         ["match", save] => match_save(&fs::read_to_string(save)?)?,
+        ["json", commit] => serde_json::to_string_pretty(&compare::measure_commit(commit)?)?,
         ["json"] => serde_json::to_string_pretty(&here())?,
         ["help" | "--help" | "-h"] => USAGE.to_owned(),
         _ => return Err(USAGE.into()),

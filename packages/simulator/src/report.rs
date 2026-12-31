@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     game_play::{play, time_to_recover, Look, Milestone},
-    measures::{growth, measures, Measure, Value},
+    measures::{growth, measures, Measure, Value, MATERIALS_MADE},
     player::{Careless, CheckIn, Eager, Planner, Player},
     prospects::Prospects,
 };
@@ -115,10 +115,9 @@ fn careless(stages: &[(&str, Duration)]) -> PlayerReport {
         let started: Vec<_> = (0..threads)
             .map(|first| {
                 scope.spawn(move || {
-                    let mut prospects = Prospects::default();
                     (first..CARELESS_GAMES)
                         .step_by(threads as usize)
-                        .map(|seed| careless_game(seed, stages, &mut prospects))
+                        .map(|seed| careless_game(seed, stages))
                         .collect::<Vec<_>>()
                 })
             })
@@ -158,7 +157,8 @@ fn careless(stages: &[(&str, Duration)]) -> PlayerReport {
                     "Worst time to recover",
                     recovery(recoveries[recoveries.len() - 1]),
                 ),
-                measure("Materials made", Value::Amount(made[made.len() / 2])),
+                measure("Materials made in the worst game", Value::Amount(made[0])),
+                measure(MATERIALS_MADE, Value::Amount(made[made.len() / 2])),
             ],
         }
     });
@@ -170,11 +170,9 @@ fn careless(stages: &[(&str, Duration)]) -> PlayerReport {
     }
 }
 
-fn careless_game(
-    seed: u64,
-    stages: &[(&str, Duration)],
-    prospects: &mut Prospects,
-) -> Vec<(f64, Option<Duration>)> {
+fn careless_game(seed: u64, stages: &[(&str, Duration)]) -> Vec<(f64, Option<Duration>)> {
+    // Not shared between games, or the results would depend on how many run at once.
+    let prospects = &mut Prospects::default();
     let mut results = Vec::new();
     for &(_, length) in stages {
         // Playing again from the start gives the same game, only longer.
@@ -197,12 +195,10 @@ fn careless_game(
 fn compare_with_planner(report: &mut Report) {
     let made = |player: &PlayerReport, stage: usize| {
         let measures = &player.stages[stage].measures;
-        match measures.iter().find(|one| one.name == "Materials made") {
-            Some(Measure {
-                value: Value::Amount(made),
-                ..
-            }) => *made,
-            _ => 0.0,
+        let found = measures.iter().find(|one| one.name == MATERIALS_MADE);
+        match found.map(|measure| &measure.value) {
+            Some(&Value::Amount(made)) => made,
+            other => panic!("every player makes Materials, not {other:?}"),
         }
     };
     let planner = report.players[0].clone();

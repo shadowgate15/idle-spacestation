@@ -1,11 +1,12 @@
-//! The simulated players can play the game as it is now.
+//! The simulated players can play the game as it is now. These say nothing about how fast it should
+//! go, since the report only informs.
 
-use std::time::Duration;
+use std::{sync::LazyLock, time::Duration};
 
 use game::Station;
 use simulator::{
     comparison, match_save, measure, play, summary, CheckIn, Eager, Look, Milestone, Planner,
-    Player, Prospects, Value,
+    Player, Prospects, Report, Value,
 };
 
 const MINUTE: Duration = Duration::from_secs(60);
@@ -21,14 +22,23 @@ fn played(player: &mut dyn Player, length: Duration, judges_purchases: bool) -> 
     )
 }
 
+/// Measured once for every test that only needs a report.
+fn first_stage() -> &'static Report {
+    static REPORT: LazyLock<Report> = LazyLock::new(|| measure(1));
+    &REPORT
+}
+
 fn assert_grows_every_part(looks: &[Look]) {
     let last = looks.last().unwrap();
-    assert_eq!(last.reached, Milestone::ALL, "{last:?}");
-    assert!(last.levels.iter().all(|&level| level >= 4), "{last:?}");
+    let reached = looks
+        .iter()
+        .any(|look| look.reached.contains(&Milestone::FullBalance));
+    assert!(reached, "{last:?}");
+    assert!(last.levels.iter().all(|&level| level >= 2), "{last:?}");
 }
 
 #[test]
-fn attentive_players_reach_every_milestone_and_grow_every_part() {
+fn attentive_players_balance_the_station_and_grow_every_part() {
     assert_grows_every_part(&played(&mut Planner::default(), HOUR * 2, false));
     assert_grows_every_part(&played(&mut Eager::default(), HOUR * 2, false));
 }
@@ -59,27 +69,30 @@ fn a_player_who_checks_in_only_acts_during_visits() {
         assert_eq!(look.bought, [0; 4]);
         assert_eq!(look.presses.crew + look.presses.power, 0);
     }
+    let last_visit = looks.iter().filter(|look| look.at >= HOUR * 15);
+    let bought: u64 = last_visit.flat_map(|look| look.bought).sum();
+    assert!(bought > 0, "the station stopped growing");
 }
 
 #[test]
 fn the_same_game_always_gives_the_same_report() {
-    let first = measure(1);
+    let first = first_stage();
     let second = measure(1);
 
-    assert_eq!(first, second);
-    assert_eq!(comparison(&first, &second), summary(&first));
+    assert_eq!(*first, second);
+    assert_eq!(comparison(first, &second), summary(first));
 }
 
 #[test]
 fn a_comparison_shows_both_values_of_what_changed() {
-    let before = measure(1);
+    let before = first_stage();
     let mut after = before.clone();
     after.players[0].stages[0].measures[0].value = Value::Share(0.123);
     let Value::Share(share) = before.players[0].stages[0].measures[0].value else {
         panic!("the first measure is a share of the time");
     };
 
-    let text = comparison(&before, &after);
+    let text = comparison(before, &after);
 
     let changed = format!("{:.0}% → **12%**", share * 100.0);
     assert!(text.contains(&changed), "{text}");

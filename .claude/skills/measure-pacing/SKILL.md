@@ -1,9 +1,9 @@
 ---
-name: measure-balance
-description: Measure the game's pacing and balance with simulated players. Use when a change touches costs, rates, rules or what the player can do, when asked how the game paces or balances, or when a playtest leaves a save.
+name: measure-pacing
+description: Measure how the game paces and is tuned with simulated players. Use when a change touches costs, rates, rules or what the player can do, when asked about pacing or game balance, or when a playtest leaves a save.
 ---
 
-# Measure balance
+# Measure pacing
 
 `packages/simulator` plays the game and prints a report. Its `README.md` defines the players and every measure; read it before interpreting one.
 
@@ -11,10 +11,10 @@ description: Measure the game's pacing and balance with simulated players. Use w
 
 1. **Teach the players.** If the player can now do something new, the simulated players must do it in the same pull request, when a sensible person would. Add its clicks and any milestone. Done when `cargo test -p simulator` passes and the planner uses the new thing in a real game.
 2. **Compare** with where the branch started: `cargo run --release -p simulator -- compare "$(git merge-base origin/main HEAD)"`. If the players can no longer play the old version, report this version alone and say so.
-3. **Explain** every row that moved noticeably, in either direction. A surprising row is as often a player who misunderstands the game as a problem with the game, so find out which before believing it.
-4. **Report** in the pull request's Evidence section: one or two sentences on what got better or worse for someone playing, then the rows that moved, with the full output in a `<details>` block. Add a chart from the `json` command's growth curves when the shape over time is the point.
+3. **Explain** every row that moved by more than a tenth, in either direction. A surprising row is as often a player who misunderstands the game as a problem with the game, so find out which before believing it.
+4. **Report** in the pull request's Evidence section: one or two sentences on what got better or worse for someone playing, then the rows that moved, with the full output in a `<details>` block. Add a chart from the growth curves that the `json` command gives for each version when the shape over time is the point.
 
-The report informs; Taylor's playtest decides. Turn a finding into a test in `packages/game` only once a playtest has confirmed that it matters.
+Turn a finding into a test in `packages/game` only once a playtest has confirmed that it matters.
 
 ## Reading a report
 

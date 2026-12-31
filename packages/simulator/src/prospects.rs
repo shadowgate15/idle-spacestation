@@ -218,10 +218,6 @@ fn settle_at_best(mut station: Station) -> Settled {
         let before = (online_count(&station), station.view().crew.headcount);
         for service in SERVICES {
             _ = station.apply(Action::BringOnline { service });
-            _ = station.apply(Action::LimitPower {
-                service,
-                limit: PowerLimit::FULL,
-            });
         }
         place_all(&mut station, SERVICES);
         station.advance(SETTLING);
@@ -285,8 +281,14 @@ pub(crate) fn best_order(station: &Station) -> [Service; 3] {
     best.0
 }
 
+/// Also lifts every power limit, since one that suits where crew are now would hide what moving them
+/// can do.
 fn place_all(station: &mut Station, order: [Service; 3]) {
     for service in order {
+        _ = station.apply(Action::LimitPower {
+            service,
+            limit: PowerLimit::FULL,
+        });
         _ = station.apply(Action::RemoveCrew {
             service,
             count: u64::MAX,

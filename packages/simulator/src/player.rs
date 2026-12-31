@@ -1,8 +1,9 @@
-//! The simulated players. Each acts only on what the screen shows and offers.
+//! The simulated players. Each does only what the screen offers, and judges it by what the screen
+//! shows and by what [`Prospects`] says an upgrade would lead to.
 
 use std::time::Duration;
 
-use game::{Action, Part, PowerLimit, Service, Station};
+use game::{Action, Part, PowerLimit, Service, ServiceView, Station};
 
 use crate::prospects::{
     best_order, crew_needed, is_affordable, levels, operation, Levels, Prospects, PARTS, SERVICES,
@@ -10,6 +11,7 @@ use crate::prospects::{
 
 /// How often a player who is watching looks at the screen and acts.
 const LOOK_EVERY: Duration = Duration::from_secs(5);
+/// These two match the buttons in `packages/ui/src/crew_control.rs`.
 const LARGE_STEP: u64 = 10;
 /// The screen offers large steps only for services that need more crew than this.
 const LARGE_STEP_ABOVE: u64 = 10;
@@ -46,17 +48,18 @@ struct Placement {
 }
 
 impl Placement {
-    /// Buys the first affordable upgrade that is `wanted`, and staffs it, until there is none.
+    /// Buys the first affordable upgrade that is `wanted`, and staffs it. A person needs a look for
+    /// each upgrade, so it buys only one.
     fn tend_and_buy(
         &mut self,
         station: &mut Station,
-        mut wanted: impl FnMut(&Station) -> Vec<Part>,
+        wanted: impl FnOnce(&Station) -> Vec<Part>,
     ) -> Presses {
         let mut presses = self.tend(station);
-        while let Some(part) = wanted(station)
+        let affordable = wanted(station)
             .into_iter()
-            .find(|&part| is_affordable(station, part))
-        {
+            .find(|&part| is_affordable(station, part));
+        if let Some(part) = affordable {
             station
                 .apply(Action::Upgrade { part })
                 .expect("it is affordable");
@@ -68,20 +71,21 @@ impl Placement {
     }
 
     fn tend(&mut self, station: &mut Station) -> Presses {
-        let mut presses = Presses::default();
         for service in SERVICES {
             _ = station.apply(Action::BringOnline { service });
-            if operation(station, service).is_some_and(|now| now.power_limit != PowerLimit::FULL) {
-                let limit = PowerLimit::FULL;
-                _ = station.apply(Action::LimitPower { service, limit });
-                presses.power += 1;
-            }
         }
+        Presses {
+            crew: self.place_crew(station),
+            power: trim_power(station),
+        }
+    }
 
+    /// Says how many presses it took.
+    fn place_crew(&mut self, station: &mut Station) -> u64 {
         let headcount = station.view().crew.headcount;
         let situation = Some((levels(station), headcount));
         if self.placed_for == situation {
-            return presses;
+            return 0;
         }
         let order = if crew_needed(station) <= headcount {
             SERVICES
@@ -90,24 +94,63 @@ impl Placement {
         };
         let mut left = headcount;
         let wanted = order.map(|service| {
-            let needed = station
-                .view()
-                .service(service)
-                .filter(|_| operation(station, service).is_some())
-                .map_or(0, |view| view.crew_needed);
+            let needed = crew_needed_at(station, service);
             let given = needed.min(left);
             left -= given;
             (service, given, needed)
         });
+        let mut presses = 0;
         for (service, target, needed) in wanted {
-            presses.crew += remove_down_to(station, service, target, needed);
+            presses += remove_down_to(station, service, target, needed);
         }
         for (service, target, needed) in wanted {
-            presses.crew += assign_up_to(station, service, target, needed);
+            presses += assign_up_to(station, service, target, needed);
         }
         self.placed_for = situation;
         presses
     }
+}
+
+/// While power is short, keeps services from drawing power that they have too few crew to use. Says
+/// how many limits it changed.
+fn trim_power(station: &mut Station) -> u64 {
+    let view = station.view();
+    let online = |service: &ServiceView| operation(station, service.service);
+    let needed: f64 = view
+        .services
+        .iter()
+        .filter(|&service| online(service).is_some())
+        .map(|service| service.power_needed)
+        .sum();
+    let is_short = needed > view.power.generated;
+    let mut changed = 0;
+    for service in &view.services {
+        let Some(now) = operation(station, service.service) else {
+            continue;
+        };
+        let limit = if is_short {
+            let share = now.crew as f64 / service.crew_needed as f64;
+            let steps = (share * 100.0 / f64::from(PowerLimit::STEP_PERCENT)).ceil() as u8;
+            PowerLimit::from_percent(steps * PowerLimit::STEP_PERCENT).expect("a whole step")
+        } else {
+            PowerLimit::FULL
+        };
+        if now.power_limit != limit {
+            let service = service.service;
+            _ = station.apply(Action::LimitPower { service, limit });
+            changed += 1;
+        }
+    }
+    changed
+}
+
+/// The crew an online service needs to run fully, or 0 for any other.
+fn crew_needed_at(station: &Station, service: Service) -> u64 {
+    if operation(station, service).is_none() {
+        return 0;
+    }
+    let view = station.view();
+    view.service(service).map_or(0, |view| view.crew_needed)
 }
 
 fn crew_at(station: &Station, service: Service) -> u64 {
@@ -232,7 +275,11 @@ impl Careless {
 impl Player for Careless {
     fn act(&mut self, station: &mut Station, _: &mut Prospects, _now: Duration) -> Presses {
         let service = self.choices.one_of(&SERVICES);
-        let count = self.choices.one_of(&[1, 1, 2, 10]);
+        let count = if crew_needed_at(station, service) > LARGE_STEP_ABOVE {
+            self.choices.one_of(&[1, LARGE_STEP])
+        } else {
+            1
+        };
         let part = match self.favorite {
             Some(part) if self.choices.below(4) > 0 => part,
             _ => self.choices.one_of(&PARTS),

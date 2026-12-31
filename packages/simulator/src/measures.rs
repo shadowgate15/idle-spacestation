@@ -7,6 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::{game_play::Look, prospects::PARTS};
 
+/// The report looks this one up to compare players.
+pub(crate) const MATERIALS_MADE: &str = "Materials made";
+
 /// Growth smaller than this share can't be felt, so it doesn't end a stall.
 const NOTICEABLE_GROWTH: f64 = 0.01;
 
@@ -60,7 +63,7 @@ pub fn measures(looks: &[Look]) -> Vec<Measure> {
         measure("Power clicks for each upgrade", for_each_upgrade(power)),
         measure("Upgrades bought", Value::Count(upgrades)),
         measure(
-            "Materials made",
+            MATERIALS_MADE,
             looks
                 .last()
                 .map_or(Value::Nothing, |look| Value::Amount(look.made)),

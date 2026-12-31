@@ -1,17 +1,19 @@
 //! Checking the simulated players against a person, from the save their playtest left.
 
-use std::{fmt::Write, time::Duration};
+use std::fmt::Write;
 
 use game::{LoadError, Station};
 
 use crate::{
-    game_play::play,
+    game_play::{play, Look},
     measures::part_name,
     player::{Eager, Planner, Player},
     prospects::{levels, Levels, Prospects, PARTS},
     report::STAGES,
     table::duration,
 };
+
+type NewPlayer = fn() -> Box<dyn Player>;
 
 /// The saved station beside each simulated player's when they had bought as many upgrades. A save
 /// doesn't say how long it was played for.
@@ -23,27 +25,21 @@ pub fn match_save(text: &str) -> Result<String, LoadError> {
         levels(&saved),
         saved.view().crew.headcount,
     )];
-    let players: [(&str, &mut dyn Player); 2] = [
-        ("Planner", &mut Planner::default()),
-        ("Eager", &mut Eager::default()),
+    let players: [(&str, NewPlayer); 2] = [
+        ("Planner", || Box::new(Planner::default())),
+        ("Eager", || Box::new(Eager::default())),
     ];
-    for (name, player) in players {
-        let mut station = Station::new("Long Patience");
-        let longest: Duration = STAGES[1].1;
-        let looks = play(
-            &mut station,
-            player,
-            &mut Prospects::default(),
-            longest,
-            false,
-        );
-        let look = looks
-            .iter()
-            .find(|look| total(look.levels) >= bought)
-            .or(looks.last())
-            .expect("a game has looks");
+    for (name, new_player) in players {
+        let looks = looks_until(new_player, bought);
+        let caught_up = looks.iter().find(|look| total(look.levels) >= bought);
+        let look = caught_up.or(looks.last()).expect("a game has looks");
+        let behind = if caught_up.is_some() {
+            ""
+        } else {
+            " (fewer upgrades)"
+        };
         columns.push((
-            format!("{name}, after {}", duration(look.at.as_secs())),
+            format!("{name}, after {}{behind}", duration(look.at.as_secs())),
             look.levels,
             look.crew,
         ));
@@ -62,6 +58,25 @@ pub fn match_save(text: &str) -> Result<String, LoadError> {
     let crew = columns.iter().map(|column| column.2.to_string());
     row("Crew", crew.collect());
     Ok(table)
+}
+
+/// A game that lasts until this many upgrades have been bought, or for the longest stage.
+fn looks_until(new_player: NewPlayer, bought: u64) -> Vec<Look> {
+    let mut looks = Vec::new();
+    // Most playtests are short, so a long game is only played when a shorter one wasn't enough.
+    for (_, length) in STAGES {
+        looks = play(
+            &mut Station::new("Long Patience"),
+            &mut *new_player(),
+            &mut Prospects::default(),
+            length,
+            false,
+        );
+        if looks.iter().any(|look| total(look.levels) >= bought) {
+            break;
+        }
+    }
+    looks
 }
 
 fn total(levels: Levels) -> u64 {
