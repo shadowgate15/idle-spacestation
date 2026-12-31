@@ -161,12 +161,16 @@ pub(crate) const CONSTRUCTION_OFFERED_FROM: u64 = 150;
 
 /// What it costs to start a stage. Each stage costs more, needs more and takes longer than the one
 /// before, so that the station has to grow between them.
+///
+/// These costs decide how long a first run takes: about three days for a player who comes a few times
+/// a day, and at least two for one who never leaves. What the station has to grow by to support each
+/// stage costs about as much again, and more the further it has grown, so measure any change.
 pub(crate) fn stage_cost(stage: Stage) -> Vec<ResourceAmount> {
     let amount = match stage {
-        Stage::Frame => 2e6,
-        Stage::Reactor => 4e6,
-        Stage::LifeSupport => 8e6,
-        Stage::Fabrication => 14e6,
+        Stage::Frame => 3e6,
+        Stage::Reactor => 6e6,
+        Stage::LifeSupport => 11e6,
+        Stage::Fabrication => 18e6,
     };
     vec![ResourceAmount {
         resource: Resource::Materials,
