@@ -5,7 +5,10 @@ use std::time::Duration;
 use game::Part;
 use serde::{Deserialize, Serialize};
 
-use crate::{game_play::Look, prospects::PARTS};
+use crate::{
+    game_play::Look,
+    prospects::{Purchase, PARTS},
+};
 
 /// The report looks this one up to compare players.
 pub(crate) const MATERIALS_MADE: &str = "Materials made";
@@ -102,7 +105,9 @@ fn choice(looks: &[Look]) -> Value {
 /// Names the part that was most often the only one worth buying, since that is what makes the
 /// others pointless.
 fn only_choice(looks: &[Look]) -> Value {
-    let only = |part| share_of_watched(looks, |choice| choice.sensible == [part]);
+    // A stage is never the only one, since there is always an upgrade worth buying.
+    let only =
+        |part| share_of_watched(looks, |choice| choice.sensible == [Purchase::Upgrade(part)]);
     let shares: Option<Vec<(f64, Part)>> = PARTS
         .into_iter()
         .map(|part| Some((only(part)?, part)))
@@ -139,7 +144,7 @@ fn longest_wait(looks: &[Look]) -> Value {
                 .choice
                 .as_ref()
                 .is_some_and(|choice| !choice.can_afford_one);
-        if !waits || look.bought != [0; 4] {
+        if !waits || look.bought != [0; 4] || look.started_stage {
             current = Duration::ZERO;
         }
         if waits {

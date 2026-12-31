@@ -70,10 +70,12 @@ fn unpack(commit: &str, folder: &str, workspace: &Path) -> Result<(), Box<dyn Er
             .arg(&archive)
             .args([commit, folder, "Cargo.lock"]),
     )?;
+    // The files count as changed just now (`-m`), not when they were committed. Otherwise Cargo would
+    // reuse what it built from another commit after that.
     output(
         Command::new("tar")
             .current_dir(workspace)
-            .args(["-xf", "archive.tar"]),
+            .args(["-xmf", "archive.tar"]),
     )?;
     Ok(())
 }
