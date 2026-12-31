@@ -25,3 +25,5 @@ objc2-core-foundation = { version = "0.3", features = ["CFCGTypes", "objc2"] }
 default = ["mobile"]
 mobile = ["dioxus/mobile"]
 
+[build-dependencies]
+app-icon = { workspace = true }

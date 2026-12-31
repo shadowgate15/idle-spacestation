@@ -1,0 +1,12 @@
+[package]
+name = "app-icon"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Build scripts use this crate, so what draws the icon stays out of it.
+[dev-dependencies]
+icns = "0.5"
+ico = "0.6"
+image = { version = "0.25", default-features = false, features = ["png", "webp"] }
+resvg = { version = "0.51", default-features = false }

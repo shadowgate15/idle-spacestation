@@ -1,7 +1,25 @@
+[bundle]
+# Phones keep the player's station by this. Under another identifier the app is a different one,
+# installed beside this one and with no station.
+identifier = "com.example.Mobile"
+
 # The orientations that an iPhone may start the app in. `dx` lists upright too, and then a page that
 # starts that way can't tell which side the notch is on once the app has turned sideways.
 [ios.plist]
 "UISupportedInterfaceOrientations~iphone" = [
     "UIInterfaceOrientationLandscapeLeft",
     "UIInterfaceOrientationLandscapeRight",
+]
+
+# The icon's files, which the build script adds. The app's name is in `packages/app-icon` too.
+[ios.plist.CFBundleIcons.CFBundlePrimaryIcon]
+CFBundleIconFiles = ["AppIcon20x20", "AppIcon29x29", "AppIcon40x40", "AppIcon60x60"]
+
+[ios.plist."CFBundleIcons~ipad".CFBundlePrimaryIcon]
+CFBundleIconFiles = [
+    "AppIcon20x20",
+    "AppIcon29x29",
+    "AppIcon40x40",
+    "AppIcon76x76",
+    "AppIcon83.5x83.5",
 ]
