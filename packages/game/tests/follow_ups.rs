@@ -4,12 +4,12 @@ mod common;
 
 use std::time::Duration;
 
-use game::{Event, Part, Service, Station};
+use game::{Action, Event, Part, Service, Station};
 use serde_json::{json, Value};
 
 use common::{
-    bring_online, staff_all, upgrade, with_fabrication_online, with_materials,
-    LARGE_BEFORE_CONSTRUCTION,
+    bring_online, crew_needed, finish_stage, operation, staff_all, upgrade,
+    with_fabrication_online, with_materials, with_stage_started, LARGE_BEFORE_CONSTRUCTION,
 };
 
 const FABRICATION: Service = Service::Fabrication;
@@ -34,15 +34,17 @@ fn online(level: u64) -> Value {
     json!({ "Online": { "level": level, "crew": 0, "power_limit": 100 } })
 }
 
+/// As a save says it.
+fn saved(duration: Duration) -> Value {
+    json!({ "secs": duration.as_secs(), "nanos": duration.subsec_nanos() })
+}
+
 /// One time step before a group arrives that is large enough for the last hint and for
 /// construction. Every service is fully staffed by hand, which the station hasn't noticed yet.
 fn before_a_large_group_arrives() -> Station {
     let mut station = large_station_with(&[
         ("/station/headcount", json!(90)),
-        (
-            "/station/next_arrival_in",
-            json!({ "secs": 0, "nanos": 100_000_000 }),
-        ),
+        ("/station/next_arrival_in", saved(A_STEP)),
         ("/station/services/Fabrication", online(1)),
         ("/station/services/Cooling", online(1)),
         ("/station/services/LifeSupport/Online/crew", json!(0)),
@@ -50,8 +52,19 @@ fn before_a_large_group_arrives() -> Station {
         ("/station/log", json!(["Woke", "CrewMilestone"])),
     ]);
     staff_all(&mut station);
-    station.take_events();
+    assert_awaits_a_large_group(&mut station);
+    assert_eq!(station.view().automation, None);
     station
+}
+
+/// Loading the station must not have brought what the arrivals are to bring.
+#[track_caller]
+fn assert_awaits_a_large_group(station: &mut Station) {
+    let brought = station.take_events();
+    for event in [Event::SecondLaunchHint, Event::Offered(CONSTRUCTION)] {
+        assert!(!brought.contains(&event), "too many crew for {event:?}");
+    }
+    assert_eq!(station.view().crew.next_arrival, Some(A_STEP), "no room");
 }
 
 #[test]
@@ -142,4 +155,71 @@ fn an_action_is_logged_before_the_offer_it_brings() {
             Event::Offered(COOLING),
         ]
     );
+}
+
+// Placing crew isn't logged, so it shows only in where they are. Time passing by itself never gives
+// anyone a reason to move.
+
+#[test]
+fn crew_are_placed_when_loading_and_after_they_arrive() {
+    let mut station = large_station_with(&[
+        ("/station/headcount", json!(90)),
+        ("/station/next_arrival_in", saved(A_STEP)),
+        ("/station/services/Fabrication/Online/crew", json!(0)),
+        ("/station/services/Cooling/Online/crew", json!(0)),
+        ("/station/services/LifeSupport/Online/crew", json!(0)),
+    ]);
+    assert_awaits_a_large_group(&mut station);
+    assert_eq!(station.view().crew.unassigned, 0);
+    let needed = crew_needed(&station, FABRICATION);
+    assert!(operation(&station, FABRICATION).crew < needed);
+
+    station.advance(A_STEP);
+
+    assert_eq!(
+        station.take_events(),
+        [
+            Event::Arrived,
+            Event::SecondLaunchHint,
+            Event::Offered(CONSTRUCTION),
+        ]
+    );
+    assert_eq!(operation(&station, FABRICATION).crew, needed);
+}
+
+#[test]
+fn crew_are_placed_after_an_action_at_the_service_it_brought_online() {
+    let mut station = large_station_with(&[(
+        "/station/services",
+        json!({ "Fabrication": online(1000), "LifeSupport": "Offered" }),
+    )]);
+    assert_eq!(station.view().crew.unassigned, 0);
+
+    for service in [LIFE_SUPPORT, COOLING] {
+        bring_online(&mut station, service).unwrap();
+
+        let needed = crew_needed(&station, service);
+        assert_eq!(operation(&station, service).crew, needed);
+    }
+}
+
+#[test]
+fn crew_are_placed_after_a_stage_that_no_longer_needs_them() {
+    let mut station = with_stage_started();
+    let is_on = true;
+    station.apply(Action::SwitchAutomation { is_on }).unwrap();
+    for _ in 0..3 {
+        let service = CONSTRUCTION;
+        station.apply(Action::StaffEarlier { service }).unwrap();
+    }
+    let needed = crew_needed(&station, CONSTRUCTION);
+    assert_eq!(operation(&station, CONSTRUCTION).crew, needed);
+    // Until fabrication has work for all of them as well.
+    while crew_needed(&station, FABRICATION) < operation(&station, FABRICATION).crew + needed {
+        upgrade(&mut station, Part::Service(FABRICATION)).unwrap();
+    }
+
+    finish_stage(&mut station);
+
+    assert_eq!(station.view().crew.unassigned, 0);
 }
