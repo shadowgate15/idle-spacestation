@@ -28,7 +28,8 @@ pub struct View {
     pub balance: Option<BalanceView>,
     /// `None` until it is offered.
     pub automation: Option<AutomationView>,
-    /// What construction builds. `None` until it is offered.
+    /// Where construction stands. `None` until it is offered. It is among the services too, for
+    /// whatever treats every service alike.
     pub construction: Option<ConstructionView>,
     /// Only the services offered so far, in the order they are offered.
     pub services: Vec<ServiceView>,

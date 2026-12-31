@@ -1,7 +1,7 @@
 //! Launching the new station, the closing screen that follows and what construction shows from then on.
 
 use dioxus::prelude::*;
-use game::{Action, Launch, View};
+use game::{Action, Launch};
 
 use crate::action_button::ActionButton;
 use crate::dialog::{use_dialogs, CloseButton, Dialog, DialogButton, Openable};
@@ -9,11 +9,6 @@ use crate::format;
 use crate::game_state::use_game;
 
 const LAUNCH_CSS: Asset = asset!("/assets/styling/launch.css");
-
-/// What is kept of the launch, or `None` before it.
-pub fn launch_record(view: &View) -> Option<&Launch> {
-    view.construction.as_ref()?.launch.as_ref()
-}
 
 /// Names the finished new station and launches it. Only the button launches, and not Enter in the
 /// name, because there is no going back.
@@ -67,20 +62,14 @@ pub fn LaunchForm() -> Element {
     }
 }
 
-/// What construction shows after the launch.
+/// What construction shows after the launch of the new station with this name.
 #[component]
-pub fn Launched() -> Element {
-    let game = use_game();
-    let view = game.view();
-    let Some(launch) = launch_record(&view) else {
-        return rsx! {};
-    };
-
+pub fn Launched(name: String) -> Element {
     rsx! {
         document::Stylesheet { href: LAUNCH_CSS }
 
         p { class: "service-offer launched", "Shut down. Its new station has launched:" }
-        p { class: "launched-name", "{launch.name}" }
+        p { class: "launched-name", "{name}" }
         DialogButton { opens: Openable::ClosingScreen, class: "launched-farewell", "Read the farewell" }
     }
 }

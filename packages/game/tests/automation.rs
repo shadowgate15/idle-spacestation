@@ -4,10 +4,10 @@ mod common;
 
 use std::time::Duration;
 
-use game::{Action, AutomationView, Part, Refusal, Service, ServiceCondition, Station};
+use game::{Action, AutomationView, ConstructionView, Part, Refusal, Service, Station};
 
 use common::{
-    assign, bring_online, crew_needed, current_stage, level, new_station, operation,
+    assign, bring_online, construction, crew_needed, current_stage, level, new_station, operation,
     ready_to_build, remove, settle, upgrade, with_everything_online, with_headcount,
     with_materials, with_saved, LARGE_BEFORE_CONSTRUCTION, SERVICES,
 };
@@ -541,7 +541,10 @@ fn between_stages_the_order_skips_construction_and_its_crew_go_where_they_are_ne
     );
 
     let is_waiting = |station: &Station| {
-        station.view().service(CONSTRUCTION).unwrap().condition == ServiceCondition::Waiting
+        matches!(
+            construction(station),
+            Some(ConstructionView::ReadyForStage { .. })
+        )
     };
     while !is_waiting(&station) {
         assert!(operation(&station, CONSTRUCTION).efficiency > 0.0);

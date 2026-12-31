@@ -2,7 +2,9 @@
 //! shows everything at once, so there the stylesheets ignore the choice and hide the list.
 
 use dioxus::prelude::*;
-use game::{Action, Cause, ConstructionView, Part, Service, ServiceCondition, Status, View};
+use game::{
+    Action, Cause, ConstructionView, Operation, Part, Service, ServiceCondition, Status, View,
+};
 
 use crate::format;
 use crate::game_state::use_game;
@@ -69,10 +71,6 @@ pub fn PanelList() -> Element {
     let game = use_game();
     let view = game.view();
     let ready = |action, words| game.check(action).is_ok().then_some(words);
-    let is_ready_to_launch = view
-        .construction
-        .as_ref()
-        .is_some_and(ConstructionView::is_ready_to_launch);
     let reactor_status = if view.power.shortfall > 0.0 {
         Status::Strained
     } else {
@@ -83,67 +81,58 @@ pub fn PanelList() -> Element {
         document::Stylesheet { href: PANELS_CSS }
 
         nav { class: "panel-list", "aria-label": "Parts of the station",
-            for service_view in view.services.iter() {
-                match &service_view.condition {
-                    ServiceCondition::Offered => rsx! {
-                        PanelButton {
-                            key: "{service_view.service.name()}",
-                            panel: Panel::Service(service_view.service),
-                            name: service_view.service.name(),
-                            ready: ready(
-                                Action::BringOnline {
-                                    service: service_view.service,
-                                },
-                                "Bring online",
-                            ),
-                            "Offline"
-                        }
-                    },
-                    ServiceCondition::Waiting => rsx! {
-                        PanelButton {
-                            key: "{service_view.service.name()}",
-                            panel: Panel::Service(service_view.service),
-                            name: service_view.service.name(),
-                            ready: if is_ready_to_launch { Some("Launch") } else { ready(Action::StartStage, "Start stage") },
-                            if is_ready_to_launch {
-                                "Finished"
-                            } else {
-                                "Waiting"
-                            }
-                        }
-                    },
-                    ServiceCondition::ShutDown => rsx! {
-                        PanelButton {
-                            key: "{service_view.service.name()}",
-                            panel: Panel::Service(service_view.service),
-                            name: service_view.service.name(),
-                            ready: None,
-                            "Launched"
-                        }
-                    },
-                    ServiceCondition::Online(operation) => rsx! {
-                        PanelButton {
-                            key: "{service_view.service.name()}",
-                            panel: Panel::Service(service_view.service),
-                            name: service_view.service.name(),
-                            status: operation.status,
-                            cause: operation.cause,
-                            ready: ready(
-                                Action::Upgrade {
-                                    part: Part::Service(service_view.service),
-                                },
-                                "Upgrade",
-                            ),
-                            span { "{format::percent(operation.efficiency)}" }
-                            span {
-                                class: "panel-button-crew",
-                                role: "img",
-                                "aria-label": "{format::headcount(operation.crew)} of {format::headcount(service_view.crew_needed)} crew",
-                                "{format::headcount(operation.crew)}/{format::headcount(service_view.crew_needed)}"
-                            }
-                        }
-                    },
+            // Construction comes last, as it is offered last.
+            for service_view in view.services.iter().filter(|one| one.service != Service::Construction) {
+                if let ServiceCondition::Online(operation) = &service_view.condition {
+                    RunningButton {
+                        key: "{service_view.service.name()}",
+                        service: service_view.service,
+                        operation: operation.clone(),
+                        crew_needed: service_view.crew_needed,
+                    }
+                } else {
+                    OfferedButton {
+                        key: "{service_view.service.name()}",
+                        service: service_view.service,
+                    }
                 }
+            }
+            match &view.construction {
+                None => rsx! {},
+                Some(ConstructionView::Offered) => rsx! {
+                    OfferedButton { service: Service::Construction }
+                },
+                Some(ConstructionView::ReadyForStage { .. }) => rsx! {
+                    PanelButton {
+                        panel: Panel::Service(Service::Construction),
+                        name: Service::Construction.name(),
+                        ready: ready(Action::StartStage, "Start stage"),
+                        "Waiting"
+                    }
+                },
+                Some(ConstructionView::Building { stage, operation, .. }) => rsx! {
+                    RunningButton {
+                        service: Service::Construction,
+                        operation: operation.clone(),
+                        crew_needed: stage.crew_needed,
+                    }
+                },
+                Some(ConstructionView::ReadyToLaunch) => rsx! {
+                    PanelButton {
+                        panel: Panel::Service(Service::Construction),
+                        name: Service::Construction.name(),
+                        ready: Some("Launch"),
+                        "Finished"
+                    }
+                },
+                Some(ConstructionView::Launched(_)) => rsx! {
+                    PanelButton {
+                        panel: Panel::Service(Service::Construction),
+                        name: Service::Construction.name(),
+                        ready: None,
+                        "Launched"
+                    }
+                },
             }
             PanelButton {
                 panel: Panel::Reactor,
@@ -162,6 +151,49 @@ pub fn PanelList() -> Element {
                 name: "Station",
                 ready: ready(Action::BuyAutomation, "Automate"),
                 "Crew, log"
+            }
+        }
+    }
+}
+
+/// The panel of a service that can be brought online.
+#[component]
+fn OfferedButton(service: Service) -> Element {
+    let can_start = use_game().check(Action::BringOnline { service }).is_ok();
+
+    rsx! {
+        PanelButton {
+            panel: Panel::Service(service),
+            name: service.name(),
+            ready: can_start.then_some("Bring online"),
+            "Offline"
+        }
+    }
+}
+
+/// The panel of a service with work to do.
+#[component]
+fn RunningButton(service: Service, operation: Operation, crew_needed: u64) -> Element {
+    let upgrade = Action::Upgrade {
+        part: Part::Service(service),
+    };
+    let can_upgrade = use_game().check(upgrade).is_ok();
+    let crew = format::headcount(operation.crew);
+    let crew_needed = format::headcount(crew_needed);
+
+    rsx! {
+        PanelButton {
+            panel: Panel::Service(service),
+            name: service.name(),
+            status: operation.status,
+            cause: operation.cause,
+            ready: can_upgrade.then_some("Upgrade"),
+            span { "{format::percent(operation.efficiency)}" }
+            span {
+                class: "panel-button-crew",
+                role: "img",
+                "aria-label": "{crew} of {crew_needed} crew",
+                "{crew}/{crew_needed}"
             }
         }
     }

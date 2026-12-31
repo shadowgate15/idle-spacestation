@@ -6,10 +6,8 @@ use crate::automation::place_in_order;
 use crate::crew_control::CrewControl;
 use crate::format;
 use crate::game_state::use_game;
-use crate::launch::Launched;
 use crate::panels::{use_shown_panel, Panel};
 use crate::power_control::PowerControl;
-use crate::stage::{NoStageUnderWay, StageProgress};
 use crate::status_line::StatusLine;
 use crate::upgrade_button::UpgradeButton;
 
@@ -54,38 +52,11 @@ pub(crate) fn describe(cause: Option<Cause>) -> &'static str {
     }
 }
 
-/// One service's name, state and controls. It shows nothing until the service is offered.
+/// The corner of the screen that a service has, with its name drawn as wide as it runs well.
+/// `efficiency` is from 0 to 1.
 #[component]
-pub fn ServiceBlock(service: Service) -> Element {
-    let game = use_game();
+pub fn Block(service: Service, efficiency: f64, children: Element) -> Element {
     let shown = use_shown_panel();
-    let mut just_changed = use_signal(|| false);
-    // Whether the crew and power controls had the focus last, though something may have it since.
-    let mut controls_focused = use_signal(|| false);
-
-    let view = game.view();
-    let Some(service_view) = view.service(service) else {
-        return rsx! {};
-    };
-    // Only construction has stages.
-    let stage = match service {
-        Service::Construction => view
-            .construction
-            .as_ref()
-            .and_then(|construction| construction.current().cloned()),
-        Service::Cooling | Service::Fabrication | Service::LifeSupport => None,
-    };
-    let stages = view
-        .construction
-        .as_ref()
-        .map_or(0, |construction| construction.stages.len());
-    let power_needed = format::power(service_view.power_needed);
-    let crew_needed = service_view.crew_needed;
-    let efficiency = match &service_view.condition {
-        ServiceCondition::Offered | ServiceCondition::ShutDown => 0.0,
-        ServiceCondition::Waiting => 1.0,
-        ServiceCondition::Online(operation) => operation.efficiency,
-    };
 
     rsx! {
         document::Stylesheet { href: SERVICE_BLOCK_CSS }
@@ -98,87 +69,122 @@ pub fn ServiceBlock(service: Service) -> Element {
                 font_stretch: "{NARROWEST_NAME + efficiency * (WIDEST_NAME - NARROWEST_NAME):.1}%",
                 "{service.name()}"
             }
-            match &service_view.condition {
-                ServiceCondition::Offered => rsx! {
-                    p { class: "service-offer", "Offline. {purpose(service)}" }
-                    ActionButton {
-                        onclick: move |_| {
-                            just_changed.set(game.apply(Action::BringOnline { service }).is_ok());
-                        },
-                        span { class: "action-button-line",
-                            span { "Bring {service.name()} online" }
-                            span { "Free" }
-                        }
-                        span { class: "action-button-line",
-                            if crew_needed > 0 {
-                                span { "Needs {power_needed}, {format::headcount(crew_needed)} crew" }
-                            } else {
-                                span { "Needs nothing until you start building" }
-                            }
-                        }
-                    }
-                },
-                ServiceCondition::Waiting => rsx! {
-                    NoStageUnderWay {
-                        next: stage,
-                        stages,
-                        autofocus: just_changed,
-                        controls_focused,
-                    }
-                },
-                ServiceCondition::ShutDown => rsx! {
-                    Launched {}
-                },
-                ServiceCondition::Online(
-                    Operation {
-                        level,
-                        crew,
-                        power_limit,
-                        power_drawn,
-                        efficiency,
-                        cause,
-                        status,
-                        upgrade,
-                    },
-                ) => {
-                    let place = place_in_order(&view.automation, service);
-                    // While automation places the crew there are no buttons for that to focus.
-                    let autofocus_power = place.is_some().then_some(just_changed);
-                    rsx! {
-                        div { class: "service-state",
-                            StatusLine { status: *status, "{format::percent(*efficiency)}: {describe(*cause)}" }
-                            span { class: "service-level",
-                                if let Some(stage) = &stage {
-                                    "Stage {stage.number} of {stages}"
-                                } else {
-                                    "Level {format::amount(*level as f64)}"
-                                }
-                            }
-                        }
-                        div { class: "service-needs", onfocusin: move |_| controls_focused.set(true),
-                            CrewControl {
-                                service,
-                                crew: *crew,
-                                crew_needed,
-                                place,
-                                autofocus: just_changed,
-                            }
-                            PowerControl {
-                                service,
-                                limit: *power_limit,
-                                drawn: *power_drawn,
-                                needed: service_view.power_needed,
-                                autofocus: autofocus_power,
-                            }
-                        }
-                        if let Some(stage) = stage {
-                            StageProgress { stage }
-                        }
-                        if let Some(upgrade) = upgrade {
-                            UpgradeButton { part: Part::Service(service), upgrade: upgrade.clone() }
-                        }
-                    }
-                }
+            {children}
+        }
+    }
+}
+
+/// The name, state and controls of a service that keeps the station going. Construction has a
+/// [`ConstructionBlock`](crate::construction_block::ConstructionBlock) instead. It shows nothing
+/// until the service is offered.
+#[component]
+pub fn ServiceBlock(service: Service) -> Element {
+    let game = use_game();
+    let just_changed = use_signal(|| false);
+
+    let view = game.view();
+    let Some(service_view) = view.service(service) else {
+        return rsx! {};
+    };
+    let power_needed = service_view.power_needed;
+    let crew_needed = service_view.crew_needed;
+    let ServiceCondition::Online(operation) = &service_view.condition else {
+        let needs = format!(
+            "Needs {}, {} crew",
+            format::power(power_needed),
+            format::headcount(crew_needed)
+        );
+        return rsx! {
+            Block { service, efficiency: 0.0,
+                Offer { service, needs, just_changed }
+            }
+        };
+    };
+
+    rsx! {
+        Block { service, efficiency: operation.efficiency,
+            Running {
+                service,
+                operation: operation.clone(),
+                power_needed,
+                crew_needed,
+                level: "Level {format::amount(operation.level as f64)}",
+                just_changed,
+            }
+            if let Some(upgrade) = &operation.upgrade {
+                UpgradeButton { part: Part::Service(service), upgrade: upgrade.clone() }
+            }
+        }
+    }
+}
+
+/// What a service is for and `needs`, and the button that brings it online. It sets `just_changed`
+/// so that what takes the button's place can take the focus too.
+#[component]
+pub fn Offer(service: Service, needs: String, just_changed: Signal<bool>) -> Element {
+    let game = use_game();
+
+    rsx! {
+        p { class: "service-offer", "Offline. {purpose(service)}" }
+        ActionButton {
+            onclick: move |_| {
+                just_changed.set(game.apply(Action::BringOnline { service }).is_ok());
+            },
+            span { class: "action-button-line",
+                span { "Bring {service.name()} online" }
+                span { "Free" }
+            }
+            span { class: "action-button-line",
+                span { "{needs}" }
+            }
+        }
+    }
+}
+
+/// How a service with work to do is running, and its crew and power controls. They take the focus
+/// if the service has `just_changed`.
+#[component]
+pub fn Running(
+    service: Service,
+    operation: Operation,
+    /// In kW, to run fully.
+    power_needed: f64,
+    /// Headcount, to run fully.
+    crew_needed: u64,
+    /// How far it has come, in words.
+    level: String,
+    just_changed: Signal<bool>,
+    /// Called when one of the controls gets the focus.
+    #[props(default)]
+    oncontrolfocus: EventHandler,
+) -> Element {
+    let place = place_in_order(&use_game().view().automation, service);
+    // While automation places the crew there are no buttons for that to focus.
+    let autofocus_power = place.is_some().then_some(just_changed);
+
+    rsx! {
+        div { class: "service-state",
+            StatusLine { status: operation.status,
+                "{format::percent(operation.efficiency)}: {describe(operation.cause)}"
+            }
+            span { class: "service-level", "{level}" }
+        }
+        div {
+            class: "service-needs",
+            onfocusin: move |_| oncontrolfocus.call(()),
+            CrewControl {
+                service,
+                crew: operation.crew,
+                crew_needed,
+                place,
+                autofocus: just_changed,
+            }
+            PowerControl {
+                service,
+                limit: operation.power_limit,
+                drawn: operation.power_drawn,
+                needed: power_needed,
+                autofocus: autofocus_power,
             }
         }
     }

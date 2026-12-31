@@ -18,7 +18,8 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/launch.rs` is where the new station is named and launched, the closing screen that follows and what construction's block shows from then on, which can open the closing screen again.
 - `src/dialog.rs` decides which dialog shows, an absence before any the player opened, and holds the box they share. The rest of the screen is `inert` exactly while one shows. It moves the focus in, keeps it inside and puts it back afterwards. A new dialog says there what is in it, and a `DialogButton` opens it.
 - `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
-- `src/stage.rs` is what construction's block shows in place of an upgrade: the button that starts a stage, the progress of the one under way, and where the focus goes when it finishes.
+- `src/service_block.rs` is a service's corner of the screen: its offer, how it runs, its crew and power controls and its upgrade.
+- `src/construction_block.rs` is construction's corner, which reads where construction stands from the view's one value and also decides where the focus goes when a stage finishes. `src/stage.rs` is what it shows in place of an upgrade: the button that starts a stage, and the progress of the one under way.
 - `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.
 - Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
 - `src/format.rs` writes quantities with their units.

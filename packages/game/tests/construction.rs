@@ -5,12 +5,12 @@ mod common;
 use std::{collections::BTreeSet, time::Duration};
 
 use game::{
-    Cause, Event, Part, Refusal, Service, ServiceCondition, Stage, StageCondition, StageView,
+    Action, Cause, ConstructionView, Event, Part, Refusal, Service, ServiceCondition, Stage,
     Station,
 };
 
 use common::{
-    assert_close, assign, bring_online, building, condition, crew_needed, current_stage,
+    assert_close, assign, bring_online, building, construction, crew_needed, current_stage,
     finish_stage, limit_power, operation, ready_to_build, remove, settle, staff_fully,
     stage_progress, start_next_stage, start_stage, time_left, upgrade, with_every_stage_finished,
     with_everything_online, with_materials, with_stage_finished, with_stage_started,
@@ -29,6 +29,14 @@ fn done_in(station: &mut Station, time: Duration) -> f64 {
     stage_progress(station) - before
 }
 
+/// Whether construction is online and waits for the player to start a stage.
+fn is_ready_for_stage(station: &Station) -> bool {
+    matches!(
+        construction(station),
+        Some(ConstructionView::ReadyForStage { .. })
+    )
+}
+
 #[test]
 fn construction_is_offered_once_enough_crew_have_arrived_and_not_before() {
     let mut station = Station::load(GROWING_BEFORE_CONSTRUCTION).unwrap();
@@ -45,19 +53,23 @@ fn construction_is_offered_once_enough_crew_have_arrived_and_not_before() {
 
     let mut station = with_materials(&station, 1e12);
     let mut headcount = before.crew.headcount;
-    while condition(&station).is_none() {
+    while construction(&station).is_none() {
         for part in [Service::LifeSupport, Service::Cooling].map(Part::Service) {
             upgrade(&mut station, part).unwrap();
         }
         upgrade(&mut station, Part::Reactor).unwrap();
-        assert_eq!(condition(&station), None, "offered before anyone arrived");
+        assert_eq!(
+            construction(&station),
+            None,
+            "offered before anyone arrived"
+        );
         station.take_events();
         station.advance(MINUTE);
         assert!(station.view().crew.headcount > headcount, "nobody arrived");
         headcount = station.view().crew.headcount;
     }
 
-    assert_eq!(condition(&station), Some(ServiceCondition::Offered));
+    assert_eq!(construction(&station), Some(ConstructionView::Offered));
     assert!(station
         .take_events()
         .contains(&Event::Offered(CONSTRUCTION)));
@@ -68,7 +80,7 @@ fn construction_is_offered_once_enough_crew_have_arrived_and_not_before() {
 fn a_station_saved_with_enough_crew_is_offered_construction_when_it_is_loaded() {
     let station = Station::load(LARGE_BEFORE_CONSTRUCTION).unwrap();
 
-    assert_eq!(condition(&station), Some(ServiceCondition::Offered));
+    assert_eq!(construction(&station), Some(ConstructionView::Offered));
 }
 
 #[test]
@@ -82,7 +94,7 @@ fn the_offer_is_never_taken_back() {
     for mut station in [large, Station::load(&save.to_string()).unwrap()] {
         station.advance(DAY);
         let resumed = Station::load(&station.save()).unwrap();
-        assert_eq!(condition(&resumed), Some(ServiceCondition::Offered));
+        assert_eq!(construction(&resumed), Some(ConstructionView::Offered));
     }
 }
 
@@ -95,7 +107,7 @@ fn construction_is_brought_online_for_free_and_needs_nothing_until_a_stage_start
     bring_online(&mut station, CONSTRUCTION).unwrap();
 
     let after = station.view();
-    assert_eq!(condition(&station), Some(ServiceCondition::Waiting));
+    assert!(is_ready_for_stage(&station));
     assert_eq!(after.materials, before.materials);
     assert_eq!(after.power, before.power);
     assert_eq!(after.crew, before.crew);
@@ -114,8 +126,8 @@ fn a_stage_says_what_it_takes_and_what_is_missing_before_it_is_started() {
     assert!(stage.power_needed > 0.0 && stage.crew_needed > 0);
     assert!(stage.duration > Duration::ZERO);
     let cost = stage.cost[0].amount;
-    let missing = |station: &Station| match current_stage(station).condition {
-        StageCondition::Next { missing } => missing,
+    let missing = |station: &Station| match construction(station) {
+        Some(ConstructionView::ReadyForStage { missing, .. }) => missing,
         other => panic!("{other:?} can't be started"),
     };
     assert_eq!(missing(&station), []);
@@ -261,9 +273,8 @@ fn a_finished_stage_gives_back_its_crew_and_power() {
     let station = with_stage_finished();
 
     let (before, after) = (before.view(), station.view());
-    assert_eq!(condition(&station), Some(ServiceCondition::Waiting));
-    let stages = after.construction.as_ref().unwrap();
-    assert_eq!(stages.stages[0].condition, StageCondition::Finished);
+    assert!(is_ready_for_stage(&station));
+    assert_eq!(current_stage(&station).stage, Stage::Reactor);
     assert!(before.crew.unassigned < after.crew.unassigned);
     assert!(before.power.wanted > after.power.wanted);
     assert_eq!(after.balance.unwrap().level, 1.0);
@@ -282,16 +293,14 @@ fn a_power_limit_no_longer_counts_once_the_stage_is_finished() {
 
     station.advance(3 * DAY);
 
-    assert_eq!(condition(&station), Some(ServiceCondition::Waiting));
+    assert!(is_ready_for_stage(&station));
     assert_eq!(station.view().balance.unwrap().level, 1.0);
 }
 
 #[test]
 fn the_stages_come_in_order_and_each_needs_more_than_the_last() {
-    let stages = ready_to_build().view().construction.unwrap().stages;
-
     assert_eq!(
-        stages.iter().map(|stage| stage.stage).collect::<Vec<_>>(),
+        Stage::ALL,
         [
             Stage::Frame,
             Stage::Reactor,
@@ -299,6 +308,9 @@ fn the_stages_come_in_order_and_each_needs_more_than_the_last() {
             Stage::Fabrication
         ]
     );
+    let stages = Stage::ALL.map(Stage::view);
+    assert_eq!(stages.each_ref().map(|stage| stage.stage), Stage::ALL);
+    assert_eq!(stages.each_ref().map(|stage| stage.number), [1, 2, 3, 4]);
     for pair in stages.windows(2) {
         let [earlier, later] = pair else {
             unreachable!()
@@ -311,35 +323,54 @@ fn the_stages_come_in_order_and_each_needs_more_than_the_last() {
 }
 
 #[test]
-fn only_the_first_unfinished_stage_can_be_next_or_under_way() {
+fn each_stage_is_built_in_turn_until_the_new_station_is_ready_to_launch() {
     let mut station = ready_to_build();
-    for number in 1..=4 {
-        let stages = |station: &Station| station.view().construction.unwrap().stages;
-        let around = |stages: &[StageView]| {
-            stages[..number - 1]
-                .iter()
-                .all(|stage| stage.condition == StageCondition::Finished)
-                && stages[number..]
-                    .iter()
-                    .all(|stage| stage.condition == StageCondition::Later)
-        };
-        assert_eq!(current_stage(&station).number, number);
-        assert!(matches!(
-            stages(&station)[number - 1].condition,
-            StageCondition::Next { .. }
-        ));
-        assert!(around(&stages(&station)));
+    for stage in Stage::ALL {
+        assert!(is_ready_for_stage(&station));
+        assert_eq!(current_stage(&station), stage.view());
 
         station = start_next_stage(&station);
-        assert_eq!(current_stage(&station).number, number);
         assert!(matches!(
-            stages(&station)[number - 1].condition,
-            StageCondition::UnderWay { .. }
+            construction(&station),
+            Some(ConstructionView::Building { .. })
         ));
-        assert!(around(&stages(&station)));
+        assert_eq!(current_stage(&station), stage.view());
 
         finish_stage(&mut station);
     }
+    assert_eq!(
+        construction(&station),
+        Some(ConstructionView::ReadyToLaunch)
+    );
+}
+
+#[test]
+fn construction_stays_in_the_list_of_services_wherever_it_stands() {
+    let in_list = |station: &Station| {
+        let view = station.view();
+        view.service(CONSTRUCTION).unwrap().condition.clone()
+    };
+
+    let mut station = Station::load(LARGE_BEFORE_CONSTRUCTION).unwrap();
+    assert_eq!(in_list(&station), ServiceCondition::Offered);
+    bring_online(&mut station, CONSTRUCTION).unwrap();
+    assert_eq!(in_list(&station), ServiceCondition::Waiting);
+
+    let mut station = building();
+    remove(&mut station, CONSTRUCTION, 1).unwrap();
+    let Some(ConstructionView::Building {
+        stage, operation, ..
+    }) = construction(&station)
+    else {
+        panic!("a stage is under way");
+    };
+    assert_eq!(operation.crew, stage.crew_needed - 1);
+    assert_eq!(in_list(&station), ServiceCondition::Online(operation));
+
+    let mut station = with_every_stage_finished();
+    assert_eq!(in_list(&station), ServiceCondition::Waiting);
+    station.apply(Action::Launch { name: "Second" }).unwrap();
+    assert_eq!(in_list(&station), ServiceCondition::ShutDown);
 }
 
 #[test]
@@ -382,10 +413,13 @@ fn a_finished_stage_never_starts_the_next_however_long_the_player_is_away() {
     let absence = station.advance_through_absence(30 * DAY).unwrap();
 
     assert_eq!(absence.stage_finished, Some(Stage::Frame));
-    assert_eq!(condition(&station), Some(ServiceCondition::Waiting));
-    let next = current_stage(&station);
-    assert_eq!(next.stage, Stage::Reactor);
-    assert_eq!(next.condition, StageCondition::Next { missing: vec![] });
+    assert_eq!(
+        construction(&station),
+        Some(ConstructionView::ReadyForStage {
+            stage: Stage::Reactor.view(),
+            missing: vec![],
+        })
+    );
     assert!(station.view().materials.stock >= 1e12);
 }
 
@@ -417,8 +451,7 @@ fn nothing_can_be_started_after_the_last_stage() {
     assert_eq!(start_stage(&mut station), Err(Refusal::NoStageLeft));
 
     assert_eq!(station.view(), before);
-    assert_eq!(before.construction.unwrap().current(), None);
-    assert_eq!(condition(&station), Some(ServiceCondition::Waiting));
+    assert_eq!(before.construction, Some(ConstructionView::ReadyToLaunch));
 }
 
 #[test]
@@ -494,11 +527,11 @@ fn a_stage_finishes_at_the_same_moment_however_time_is_divided() {
     }
 
     for _ in 0..20 {
-        assert_eq!(in_pieces.view().construction, station.view().construction);
+        assert_eq!(construction(&in_pieces), construction(&station));
         in_pieces.advance(Duration::from_millis(100));
         station.advance(Duration::from_millis(100));
     }
-    assert_eq!(condition(&station), Some(ServiceCondition::Waiting));
+    assert!(is_ready_for_stage(&station));
 }
 
 #[test]
