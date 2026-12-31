@@ -20,7 +20,7 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/dialog.rs` is the box all three dialogs share, which keeps the focus inside.
 - `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
 - `src/stage.rs` is what construction's block shows in place of an upgrade: the button that starts a stage, the progress of the one under way, and where the focus goes when it finishes.
-- `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.
+- `src/development_tools.rs` shows the commit a development build was made from, followed by "edited" if it had uncommitted changes, and skips ahead. Release builds leave it out. `build.rs` works out the commit, and runs again whenever it or any package changes. A change that `dx serve` hot-reloads doesn't rebuild the app, so it doesn't update the commit.
 - Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
 - `src/format.rs` writes quantities with their units.
 - `assets/styling/theme.css` defines the color tokens and fonts.

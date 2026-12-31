@@ -5,7 +5,7 @@ use crate::absence::AbsenceDialog;
 use crate::appearance::use_appearance_provider;
 use crate::automation::{use_automation_dialog_provider, Automation};
 #[cfg(debug_assertions)]
-use crate::fast_forward::FastForward;
+use crate::development_tools::DevelopmentTools;
 use crate::focus::{use_focus_after, Mounted};
 use crate::game_state::use_game_provider;
 use crate::headline::Headline;
@@ -46,7 +46,7 @@ pub fn GameScreen() -> Element {
 
     #[cfg(debug_assertions)]
     let development_tools = rsx! {
-        FastForward {}
+        DevelopmentTools {}
     };
     #[cfg(not(debug_assertions))]
     let development_tools = rsx! {};
