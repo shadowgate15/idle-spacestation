@@ -4,13 +4,12 @@ use dioxus::prelude::*;
 use game::{Action, AutomationView, ResourceAmount, Service, ServiceCondition};
 
 use crate::action_button::ActionButton;
-use crate::dialog::Dialog;
-use crate::focus::{focus, use_focus_after, Mounted};
+use crate::dialog::{CloseButton, Dialog, DialogButton, Openable};
+use crate::focus::{focus, Mounted};
 use crate::format;
 use crate::game_state::use_game;
 
 const AUTOMATION_CSS: Asset = asset!("/assets/styling/automation.css");
-const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
 
 /// Where a service comes in an order of `count`, in words. `place` counts from 0.
 fn place_name(place: usize, count: usize) -> &'static str {
@@ -20,25 +19,6 @@ fn place_name(place: usize, count: usize) -> &'static str {
         1 => "second",
         _ => "third",
     }
-}
-
-/// Whether the automation dialog is open. The button that opens it and the dialog are in
-/// different parts of the screen.
-#[derive(Clone, Copy)]
-pub struct AutomationDialog {
-    is_open: Signal<bool>,
-}
-
-impl AutomationDialog {
-    /// Reading it subscribes the component to changes.
-    pub fn is_open(&self) -> bool {
-        (self.is_open)()
-    }
-}
-
-pub fn use_automation_dialog_provider() -> AutomationDialog {
-    let is_open = use_signal(|| false);
-    use_context_provider(|| AutomationDialog { is_open })
 }
 
 /// When a service is staffed while automation is on, in words, or `None` while the player places
@@ -61,10 +41,6 @@ pub fn place_in_order(
 #[component]
 pub fn AutomationButton() -> Element {
     let game = use_game();
-    let mut is_open = use_context::<AutomationDialog>().is_open;
-    let mut button = use_signal(|| Mounted::None);
-    use_focus_after(is_open.into(), button);
-
     let view = game.view();
     let Some(automation) = &view.automation else {
         return rsx! {};
@@ -72,14 +48,8 @@ pub fn AutomationButton() -> Element {
 
     rsx! {
         document::Stylesheet { href: AUTOMATION_CSS }
-        document::Stylesheet { href: SMALL_BUTTON_CSS }
 
-        button {
-            class: "small-button automation-open",
-            r#type: "button",
-            "aria-haspopup": "dialog",
-            onmounted: move |event| button.set(Some(event.data())),
-            onclick: move |_| is_open.set(true),
+        DialogButton { opens: Openable::Automation, class: "automation-open",
             match automation {
                 AutomationView::Offered { cost, .. } => rsx! { "Automate: {format::cost(cost)}" },
                 AutomationView::Bought { .. } => rsx! { "Configure automation" },
@@ -88,33 +58,19 @@ pub fn AutomationButton() -> Element {
     }
 }
 
-/// The dialog in which automation is bought, switched and given its order. Nothing behind it can
-/// be used while it is open, but the station keeps running.
+/// The dialog in which automation is bought, switched and given its order.
 #[component]
-pub fn Automation() -> Element {
+pub fn AutomationDialog(automation: AutomationView) -> Element {
     let game = use_game();
-    let mut is_open = use_context::<AutomationDialog>().is_open;
     let mut first_control = use_signal(|| Mounted::None);
-    let mut close_button = use_signal(|| Mounted::None);
     let mut just_bought = use_signal(|| false);
 
-    if !is_open() {
-        return rsx! {};
-    }
     let view = game.view();
-    let Some(automation) = view.automation.clone() else {
-        return rsx! {};
-    };
 
     rsx! {
         document::Stylesheet { href: AUTOMATION_CSS }
-        document::Stylesheet { href: SMALL_BUTTON_CSS }
 
-        Dialog {
-            labelled_by: "automation-title",
-            first_control,
-            last_control: close_button,
-            onclose: move |_| is_open.set(false),
+        Dialog { labelled_by: "automation-title", first_control,
             match automation {
                 AutomationView::Offered { cost, missing, starting_order } => rsx! {
                     Offer {
@@ -176,13 +132,7 @@ pub fn Automation() -> Element {
                         "None unassigned"
                     }
                 }
-                button {
-                    class: "small-button",
-                    r#type: "button",
-                    onmounted: move |event| close_button.set(Some(event.data())),
-                    onclick: move |_| is_open.set(false),
-                    "Close"
-                }
+                CloseButton { "Close" }
             }
         }
     }

@@ -14,10 +14,10 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/saving.rs` resumes the station and saves it through the storage each platform crate supplies. Each platform runs the saves itself, so they carry on while Dioxus is stalled. The copy of the game opened last has the save, and any other stops saving.
 - `src/settings.rs` is the panel for the station's name, the appearance, sound and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.
 - `src/sound/` is the station's hum and the short cues for events. Rust decides what should be heard, and `engine.js` generates it with Web Audio, so there are no sound files. Browsers stay silent until the player first presses something; the desktop app doesn't.
-- `src/automation.rs` is the dialog in which automation is bought and configured, and the button in the strip that opens it. The rest of the screen is `inert` while it is open.
+- `src/automation.rs` is the dialog in which automation is bought and configured, and the button in the strip that opens it.
 - `src/absence.rs` is the dialog that tells a returning player what the station did while the game was closed or the computer asleep.
 - `src/launch.rs` is where the new station is named and launched, the closing screen that follows and what construction's block shows from then on, which can open the closing screen again.
-- `src/dialog.rs` is the box all three dialogs share, which keeps the focus inside.
+- `src/dialog.rs` decides which dialog shows, an absence before any the player opened, and holds the box they share. The rest of the screen is `inert` exactly while one shows. It moves the focus in, keeps it inside and puts it back afterwards. A new dialog says there what is in it, and a `DialogButton` opens it.
 - `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
 - `src/stage.rs` is what construction's block shows in place of an upgrade: the button that starts a stage, the progress of the one under way, and where the focus goes when it finishes.
 - `src/fast_forward.rs` skips ahead in development builds. Release builds leave it out.
