@@ -162,6 +162,10 @@ pub(crate) const SHORTAGE_NOTICED_AFTER: Duration = Duration::from_secs(5);
 /// The headcount that the log marks as a milestone once the station reaches or passes it.
 pub(crate) const CREW_MILESTONE: u64 = 50;
 
+/// The headcounts at which the log hints that the station could launch another.
+pub(crate) const FIRST_LAUNCH_HINT_CREW: u64 = 25;
+pub(crate) const SECOND_LAUNCH_HINT_CREW: u64 = 100;
+
 /// How close together a service's needs must be met for it to be equally short on both.
 /// Efficiency is shown in whole percent, so a smaller difference couldn't be seen anyway.
 pub(crate) const EQUALLY_SHORT_WITHIN: f64 = 0.005;

@@ -24,6 +24,8 @@ pub enum Event {
     ShortageCleared(Shortage),
     FirstFullBalance,
     CrewMilestone,
+    FirstLaunchHint,
+    SecondLaunchHint,
     Upgraded(Part),
     AutomationOffered,
     AutomationBought,
@@ -87,8 +89,20 @@ impl Station {
         if is_fully_balanced {
             self.log.record_once(Event::FirstFullBalance);
         }
+        self.hint_at_launching();
         if self.headcount >= tuning::CREW_MILESTONE {
             self.log.record_once(Event::CrewMilestone);
+        }
+    }
+
+    /// A station already large enough for the second hint never gives the first.
+    pub(crate) fn hint_at_launching(&mut self) {
+        if self.headcount >= tuning::SECOND_LAUNCH_HINT_CREW {
+            self.log.record_once(Event::SecondLaunchHint);
+        } else if self.headcount >= tuning::FIRST_LAUNCH_HINT_CREW
+            && !self.log.contains(Event::SecondLaunchHint)
+        {
+            self.log.record_once(Event::FirstLaunchHint);
         }
     }
 
@@ -106,6 +120,12 @@ impl Station {
                     "My crew has reached {}. I have started a complaints list. It is already full.",
                     tuning::CREW_MILESTONE
                 )
+            }
+            Event::FirstLaunchHint => {
+                "There is a space beside me the size of another station. I keep noticing it."
+            }
+            Event::SecondLaunchHint => {
+                "I could launch another station one day. The crew have begun suggesting names."
             }
             Event::Woke => {
                 "Power-up complete. I appear to be a space station. This explains the view."

@@ -28,7 +28,8 @@ pub enum Cue {
 }
 
 impl Cue {
-    /// Crew arrive too often to have a sound, and an offer is there to be found on the screen.
+    /// Crew arrive too often to have a sound, an offer is there to be found on the screen, and a
+    /// hint shouldn't interrupt.
     fn of(event: Event) -> Option<Self> {
         match event {
             Event::FirstFullBalance | Event::CrewMilestone | Event::AutomationBought => {
@@ -42,6 +43,8 @@ impl Cue {
             | Event::FoundCrew
             | Event::Offered(_)
             | Event::Arrived
+            | Event::FirstLaunchHint
+            | Event::SecondLaunchHint
             | Event::AutomationOffered => None,
         }
     }

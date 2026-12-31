@@ -93,7 +93,7 @@ impl Station {
     }
 
     /// The station that `save` wrote as `text`. One from an earlier build may also be offered a
-    /// service, or automation, that it hadn't been yet.
+    /// service, or automation, that it hadn't been yet, and be given a hint about launching.
     pub fn load(text: &str) -> Result<Self, LoadError> {
         let header: Header = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
         if header.version != VERSION {
@@ -105,7 +105,9 @@ impl Station {
             return Err(LoadError::Unreadable);
         }
         station.next_arrival_in = station.next_arrival_in.min(tuning::ARRIVAL_INTERVAL);
-        // An earlier build may have saved it before making an offer that this one would have made.
+        // An earlier build may have saved it before giving a hint or making an offer that this one
+        // would have. The hint comes first so that what it hints at isn't offered before it.
+        station.hint_at_launching();
         station.offer_services();
         station.offer_automation();
         // The station can need its crew elsewhere if it was tuned differently then.

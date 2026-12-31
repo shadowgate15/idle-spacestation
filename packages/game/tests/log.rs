@@ -394,3 +394,48 @@ fn a_milestone_is_not_marked_again_after_resuming() {
     assert_eq!(count(&resumed, "First full balance"), 1);
     assert!(!newest(&resumed).contains("First full balance"));
 }
+
+const FIRST_HINT: &str = "the size of another station";
+const SECOND_HINT: &str = "launch another station";
+
+/// How many times each hint about launching is in the log.
+fn hints(station: &Station) -> [usize; 2] {
+    [FIRST_HINT, SECOND_HINT].map(|hint| count(station, hint))
+}
+
+#[test]
+fn each_hint_about_launching_is_logged_once_as_the_crew_grows() {
+    let mut station = with_room_for_arrivals(20);
+    assert_eq!(hints(&station), [0, 0]);
+
+    await_arrival(&mut station);
+    assert!((25..100).contains(&station.view().crew.headcount));
+    assert_eq!(hints(&station), [1, 0]);
+
+    while station.view().crew.headcount < 100 {
+        assert_eq!(hints(&station), [1, 0]);
+        make_more_room(&mut station);
+        await_arrival(&mut station);
+    }
+    assert_eq!(hints(&station), [1, 1]);
+
+    // Neither is said again, so later lines stay above them.
+    let mut station = Station::load(&station.save()).unwrap();
+    make_more_room(&mut station);
+    await_arrival(&mut station);
+    assert_eq!(hints(&station), [1, 1]);
+    assert!(newest(&station).starts_with(&aboard(&station)));
+}
+
+#[test]
+fn a_saved_station_past_both_hints_gets_only_the_later_one() {
+    let mut station = with_headcount(&with_fabrication_online(), 150);
+    assert_eq!(hints(&station), [0, 1]);
+
+    station.advance(A_WHILE);
+    assert_eq!(hints(&station), [0, 1]);
+
+    let mut resumed = Station::load(&station.save()).unwrap();
+    resumed.advance(A_WHILE);
+    assert_eq!(hints(&resumed), [0, 1]);
+}
