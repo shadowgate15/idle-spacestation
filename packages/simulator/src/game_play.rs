@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use game::{Part, Station};
+use game::{AutomationView, Part, Station};
 use serde::{Deserialize, Serialize};
 
 use crate::{
@@ -19,14 +19,16 @@ pub enum Milestone {
     LifeSupport,
     Cooling,
     FullBalance,
+    Automation,
     FiftyCrew,
 }
 
 impl Milestone {
-    pub const ALL: [Self; 4] = [
+    pub const ALL: [Self; 5] = [
         Self::LifeSupport,
         Self::Cooling,
         Self::FullBalance,
+        Self::Automation,
         Self::FiftyCrew,
     ];
 
@@ -35,6 +37,7 @@ impl Milestone {
             Self::LifeSupport => "Life support online",
             Self::Cooling => "Cooling online",
             Self::FullBalance => "First full balance",
+            Self::Automation => "Crew placement automated",
             Self::FiftyCrew => "50 crew",
         }
     }
@@ -44,6 +47,10 @@ impl Milestone {
             Self::LifeSupport => operation(station, game::Service::LifeSupport).is_some(),
             Self::Cooling => operation(station, game::Service::Cooling).is_some(),
             Self::FullBalance => is_thriving(station),
+            Self::Automation => matches!(
+                station.view().automation,
+                Some(AutomationView::Bought { .. })
+            ),
             Self::FiftyCrew => station.view().crew.headcount >= 50,
         }
     }

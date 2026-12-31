@@ -1,15 +1,13 @@
-//! Measuring another version of the game, by building this simulator against that version's rules.
+//! Measuring another version of the game.
+//!
+//! This simulator is built against that version's rules, so that both are played and measured in the
+//! same way. When its players can't play that version, such as when they have learned to do something
+//! it didn't have, the simulator that came with that version plays it instead.
 
-use std::{
-    error::Error,
-    fs,
-    path::Path,
-    process::{Command, Stdio},
-};
+use std::{error::Error, fs, path::Path, process::Command};
 
 use simulator::Report;
 
-/// Compiled in, so that both versions are measured in the same way.
 const REPO: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const WORKSPACE: &str = "\
 [workspace]
@@ -17,7 +15,7 @@ resolver = \"2\"
 members = [\"packages/game\", \"packages/simulator\"]
 ";
 
-/// Measures the game as it was at a commit, or anything else that Git can resolve to one.
+/// Measures the game as it was at a commit, or at anything else that Git can resolve to one.
 pub fn measure_commit(revision: &str) -> Result<Report, Box<dyn Error>> {
     let commit = output(Command::new("git").current_dir(REPO).args([
         "rev-parse",
@@ -34,20 +32,7 @@ pub fn measure_commit(revision: &str) -> Result<Report, Box<dyn Error>> {
     if workspace.exists() {
         fs::remove_dir_all(&workspace)?;
     }
-    fs::create_dir_all(&workspace)?;
-    let archive = workspace.join("game.tar");
-    output(
-        Command::new("git")
-            .current_dir(REPO)
-            .args(["archive", "--output"])
-            .arg(&archive)
-            .args([commit, "packages/game", "Cargo.lock"]),
-    )?;
-    output(
-        Command::new("tar")
-            .current_dir(&workspace)
-            .args(["-xf", "game.tar"]),
-    )?;
+    unpack(commit, "packages/game", &workspace)?;
     fs::write(workspace.join("Cargo.toml"), WORKSPACE)?;
     let simulator = workspace.join("packages/simulator");
     fs::create_dir_all(simulator.join("src"))?;
@@ -57,11 +42,47 @@ pub fn measure_commit(revision: &str) -> Result<Report, Box<dyn Error>> {
         let file = file?;
         fs::copy(file.path(), simulator.join("src").join(file.file_name()))?;
     }
+    let build = builds.join("build");
+    let error = match run(&workspace, &build) {
+        Ok(report) => return Ok(report),
+        Err(error) => error,
+    };
 
+    fs::remove_dir_all(&simulator)?;
+    if unpack(commit, "packages/simulator", &workspace).is_err() {
+        return Err(format!(
+            "{error}\nThe simulated players can't play {revision}, and it has none of its own."
+        )
+        .into());
+    }
+    eprintln!("These players can't play {revision}, so the ones that came with it are playing it.");
+    run(&workspace, &build)
+}
+
+/// Puts one folder from a commit, and its `Cargo.lock`, into a workspace.
+fn unpack(commit: &str, folder: &str, workspace: &Path) -> Result<(), Box<dyn Error>> {
+    fs::create_dir_all(workspace)?;
+    let archive = workspace.join("archive.tar");
+    output(
+        Command::new("git")
+            .current_dir(REPO)
+            .args(["archive", "--output"])
+            .arg(&archive)
+            .args([commit, folder, "Cargo.lock"]),
+    )?;
+    output(
+        Command::new("tar")
+            .current_dir(workspace)
+            .args(["-xf", "archive.tar"]),
+    )?;
+    Ok(())
+}
+
+fn run(workspace: &Path, build: &Path) -> Result<Report, Box<dyn Error>> {
     let report = output(
         Command::new("cargo")
-            .current_dir(&workspace)
-            .env("CARGO_TARGET_DIR", builds.join("build"))
+            .current_dir(workspace)
+            .env("CARGO_TARGET_DIR", build)
             .args([
                 "run",
                 "--quiet",
@@ -71,16 +92,15 @@ pub fn measure_commit(revision: &str) -> Result<Report, Box<dyn Error>> {
                 "--",
                 "json",
             ]),
-    )
-    .map_err(|error| format!("The simulated players can't play {revision}.\n{error}"))?;
+    )?;
     Ok(serde_json::from_str(&report)?)
 }
 
-/// What a command printed, or an error if it failed. Its own messages go straight to the screen.
+/// What a command printed, or what it complained of if it failed.
 fn output(command: &mut Command) -> Result<String, Box<dyn Error>> {
-    let output = command.stderr(Stdio::inherit()).output()?;
+    let output = command.output()?;
     if !output.status.success() {
-        return Err(format!("{command:?} failed").into());
+        return Err(String::from_utf8_lossy(&output.stderr).into());
     }
     Ok(String::from_utf8(output.stdout)?)
 }

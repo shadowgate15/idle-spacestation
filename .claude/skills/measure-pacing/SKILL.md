@@ -10,7 +10,7 @@ description: Measure how the game paces and is tuned with simulated players. Use
 ## Changing the game
 
 1. **Teach the players.** If the player can now do something new, the simulated players must do it in the same pull request, when a sensible person would. Add its clicks and any milestone. Done when `cargo test -p simulator` passes and the planner uses the new thing in a real game.
-2. **Compare** with where the branch started: `cargo run --release -p simulator -- compare "$(git merge-base origin/main HEAD)"`. If the players can no longer play the old version, report this version alone and say so.
+2. **Compare** with where the branch started: `cargo run --release -p simulator -- compare "$(git merge-base origin/main HEAD)"`. If it says the old version was played by its own players, repeat that in the report: some of the difference may come from the players.
 3. **Explain** every row that moved by more than a tenth, in either direction. A surprising row is as often a player who misunderstands the game as a problem with the game, so find out which before believing it.
 4. **Report** in the pull request's Evidence section: one or two sentences on what got better or worse for someone playing, then the rows that moved, with the full output in a `<details>` block. Add a chart from the growth curves that the `json` command gives for each version when the shape over time is the point.
 

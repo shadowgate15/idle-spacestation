@@ -24,58 +24,65 @@ pub fn comparison(before: &Report, after: &Report) -> String {
     tables(after, before, both)
 }
 
+/// Players, measures and milestones are matched by name, since a report from an earlier version of
+/// the simulator can lack some.
 fn tables(report: &Report, other: &Report, cell: impl Fn(String, String) -> String) -> String {
     let mut text = String::new();
     let mut line = |line: String| writeln!(text, "{line}").expect("text can always grow");
-    for (player, other) in report.players.iter().zip(&other.players) {
+    let other_player = |name: &str| other.players.iter().find(|player| player.name == name);
+    for player in &report.players {
         line(format!("### {}\n", player.name));
-        let stages: Vec<&str> = player.stages.iter().map(|stage| &*stage.name).collect();
-        line(format!("| | {} |", stages.join(" | ")));
-        line(format!("|---|{}", "---|".repeat(stages.len())));
-        for row in 0..player.stages[0].measures.len() {
-            let cells: Vec<String> = player
-                .stages
-                .iter()
-                .zip(&other.stages)
-                .map(|(stage, other)| {
-                    cell(
-                        show(&stage.measures[row].value),
-                        show(&other.measures[row].value),
-                    )
-                })
-                .collect();
-            line(format!(
-                "| {} | {} |",
-                player.stages[0].measures[row].name,
-                cells.join(" | ")
-            ));
+        line(heading(player.stages.iter().map(|stage| &*stage.name)));
+        for (index, measure) in player.stages[0].measures.iter().enumerate() {
+            let cells = player.stages.iter().map(|stage| {
+                let value = other_player(&player.name).and_then(|player| {
+                    let stage = player.stages.iter().find(|one| one.name == stage.name)?;
+                    let found = stage.measures.iter().find(|one| one.name == measure.name)?;
+                    Some(&found.value)
+                });
+                cell(
+                    show(&stage.measures[index].value),
+                    show(value.unwrap_or(&Value::Nothing)),
+                )
+            });
+            line(row(&measure.name, cells));
         }
         line(String::new());
     }
 
-    let players: Vec<(&PlayerReport, &PlayerReport)> = report
-        .players
-        .iter()
-        .zip(&other.players)
-        .filter(|(player, _)| !player.milestones.is_empty())
-        .collect();
+    let players = || {
+        let has_milestones = |player: &&PlayerReport| !player.milestones.is_empty();
+        report.players.iter().filter(has_milestones)
+    };
     line("### Milestones\n".to_owned());
-    let names: Vec<&str> = players.iter().map(|(player, _)| &*player.name).collect();
-    line(format!("| | {} |", names.join(" | ")));
-    line(format!("|---|{}", "---|".repeat(names.len())));
-    for (row, (name, _)) in players[0].0.milestones.iter().enumerate() {
-        let show = |player: &PlayerReport| {
-            player.milestones[row]
-                .1
-                .map_or("not reached".to_owned(), duration)
+    line(heading(players().map(|player| &*player.name)));
+    let milestones = players()
+        .next()
+        .map_or(&[][..], |player| &player.milestones);
+    for (name, _) in milestones {
+        let reached = |player: &PlayerReport| {
+            let &(_, at) = player.milestones.iter().find(|one| one.0 == *name)?;
+            Some(at.map_or("not reached".to_owned(), duration))
         };
-        let cells: Vec<String> = players
-            .iter()
-            .map(|(player, other)| cell(show(player), show(other)))
-            .collect();
-        line(format!("| {name} | {} |", cells.join(" | ")));
+        let shown = |player: Option<&PlayerReport>| {
+            let reached = player.and_then(reached);
+            reached.unwrap_or_else(|| show(&Value::Nothing))
+        };
+        let cells =
+            players().map(|player| cell(shown(Some(player)), shown(other_player(&player.name))));
+        line(row(name, cells));
     }
     text
+}
+
+fn heading<'a>(columns: impl Iterator<Item = &'a str>) -> String {
+    let columns: Vec<String> = columns.map(str::to_owned).collect();
+    let rule = "---|".repeat(columns.len());
+    format!("{}\n|---|{rule}", row("", columns.into_iter()))
+}
+
+fn row(name: &str, cells: impl Iterator<Item = String>) -> String {
+    format!("| {name} | {} |", cells.collect::<Vec<_>>().join(" | "))
 }
 
 fn show(value: &Value) -> String {

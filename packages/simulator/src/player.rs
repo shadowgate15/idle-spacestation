@@ -3,17 +3,19 @@
 
 use std::time::Duration;
 
-use game::{Action, Part, PowerLimit, Service, ServiceView, Station};
+use game::{Action, AutomationView, Part, PowerLimit, Service, ServiceView, Station};
 
 use crate::prospects::{
-    best_order, crew_needed, is_affordable, levels, operation, Levels, Prospects, PARTS, SERVICES,
+    best_order, crew_needed, is_affordable, levels, next_upgrade, operation, price, Levels,
+    Prospects, PARTS, SERVICES,
 };
 
 /// How often a player who is watching looks at the screen and acts.
 const LOOK_EVERY: Duration = Duration::from_secs(5);
-/// These two match the buttons in `packages/ui/src/crew_control.rs`.
+// The buttons in `packages/ui/src/crew_control.rs`: one more or fewer, as many as fit, and ten fewer.
+const FILL: u64 = u64::MAX;
 const LARGE_STEP: u64 = 10;
-/// The screen offers large steps only for services that need more crew than this.
+/// The screen offers the large step only for services that need more crew than this.
 const LARGE_STEP_ABOVE: u64 = 10;
 
 /// How often the player used the crew and power controls.
@@ -48,14 +50,20 @@ struct Placement {
 }
 
 impl Placement {
-    /// Buys the first affordable upgrade that is `wanted`, and staffs it. A person needs a look for
-    /// each upgrade, so it buys only one.
+    /// Buys automation, or else the first affordable upgrade that is `wanted`, and staffs it. A
+    /// person needs a look for each purchase, so it makes only one.
     fn tend_and_buy(
         &mut self,
         station: &mut Station,
         wanted: impl FnOnce(&Station) -> Vec<Part>,
     ) -> Presses {
         let mut presses = self.tend(station);
+        if is_automation_worthwhile(station) {
+            station
+                .apply(Action::BuyAutomation)
+                .expect("it is affordable");
+            return presses;
+        }
         let affordable = wanted(station)
             .into_iter()
             .find(|&part| is_affordable(station, part));
@@ -82,6 +90,9 @@ impl Placement {
 
     /// Says how many presses it took.
     fn place_crew(&mut self, station: &mut Station) -> u64 {
+        if is_automated(station) {
+            return 0;
+        }
         let headcount = station.view().crew.headcount;
         let situation = Some((levels(station), headcount));
         if self.placed_for == situation {
@@ -109,6 +120,21 @@ impl Placement {
         self.placed_for = situation;
         presses
     }
+}
+
+/// Automation saves work rather than making Materials, so a player buys it once it costs no more
+/// than fabrication's next upgrade.
+fn is_automation_worthwhile(station: &Station) -> bool {
+    let Some(AutomationView::Offered { cost, missing, .. }) = station.view().automation else {
+        return false;
+    };
+    let fabrication = next_upgrade(station, Part::Service(Service::Fabrication));
+    missing.is_empty() && fabrication.is_some_and(|upgrade| price(&cost) <= price(&upgrade.cost))
+}
+
+fn is_automated(station: &Station) -> bool {
+    let automation = station.view().automation;
+    matches!(automation, Some(AutomationView::Bought { is_on: true, .. }))
 }
 
 /// While power is short, keeps services from drawing power that they have too few crew to use. Says
@@ -174,10 +200,9 @@ fn assign_up_to(station: &mut Station, service: Service, target: u64, needed: u6
     let mut presses = 0;
     while crew_at(station, service) < target {
         let missing = target - crew_at(station, service);
-        // A large step stops by itself at what the service needs or who is unassigned.
-        let stops_there = target == needed || missing == station.view().crew.unassigned;
-        let is_large = needed > LARGE_STEP_ABOVE && (missing >= LARGE_STEP || stops_there);
-        let count = if is_large { LARGE_STEP } else { 1 };
+        // Filling stops by itself at what the service needs or who is unassigned.
+        let fills = target == needed || missing >= station.view().crew.unassigned;
+        let count = if fills { FILL } else { 1 };
         let action = Action::AssignCrew { service, count };
         station.apply(action).expect("enough crew are unassigned");
         presses += 1;
@@ -275,7 +300,8 @@ impl Careless {
 impl Player for Careless {
     fn act(&mut self, station: &mut Station, _: &mut Prospects, _now: Duration) -> Presses {
         let service = self.choices.one_of(&SERVICES);
-        let count = if crew_needed_at(station, service) > LARGE_STEP_ABOVE {
+        let assigned = self.choices.one_of(&[1, FILL]);
+        let removed = if crew_needed_at(station, service) > LARGE_STEP_ABOVE {
             self.choices.one_of(&[1, LARGE_STEP])
         } else {
             1
@@ -288,8 +314,14 @@ impl Player for Careless {
         let limit = PowerLimit::from_percent(percent).expect("a multiple of ten");
         let action = match self.choices.below(9) {
             0 => Action::BringOnline { service },
-            1..=3 => Action::AssignCrew { service, count },
-            4 => Action::RemoveCrew { service, count },
+            1..=3 => Action::AssignCrew {
+                service,
+                count: assigned,
+            },
+            4 => Action::RemoveCrew {
+                service,
+                count: removed,
+            },
             5 => Action::LimitPower { service, limit },
             _ => Action::Upgrade { part },
         };

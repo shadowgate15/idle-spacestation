@@ -5,8 +5,8 @@
 use std::{collections::HashMap, time::Duration};
 
 use game::{
-    Action, Operation, Part, PowerLimit, ReactorCooling, Service, ServiceCondition, Station,
-    UpgradeView,
+    Action, Operation, Part, PowerLimit, ReactorCooling, ResourceAmount, Service, ServiceCondition,
+    Station, UpgradeView,
 };
 
 /// In the order a player deals with them: room first, then power, then Materials.
@@ -182,7 +182,7 @@ impl Prospects {
                     while level_of(&tried, part) < level {
                         tried.apply(Action::Upgrade { part }).unwrap();
                     }
-                    price(&next_upgrade(&tried, part).unwrap())
+                    price(&next_upgrade(&tried, part).unwrap().cost)
                 });
             }
         }
@@ -282,8 +282,10 @@ pub(crate) fn best_order(station: &Station) -> [Service; 3] {
 }
 
 /// Also lifts every power limit, since one that suits where crew are now would hide what moving them
-/// can do.
+/// can do, and stops automation from putting them back.
 fn place_all(station: &mut Station, order: [Service; 3]) {
+    // Refused until automation is bought.
+    _ = station.apply(Action::SwitchAutomation { is_on: false });
     for service in order {
         _ = station.apply(Action::LimitPower {
             service,
@@ -328,8 +330,8 @@ pub(crate) fn is_affordable(station: &Station, part: Part) -> bool {
 }
 
 /// Materials are the only cost for now. Anything else would have to be weighed against them.
-pub(crate) fn price(upgrade: &UpgradeView) -> f64 {
-    upgrade.cost.iter().map(|cost| cost.amount).sum()
+pub(crate) fn price(cost: &[ResourceAmount]) -> f64 {
+    cost.iter().map(|cost| cost.amount).sum()
 }
 
 fn level_of(station: &Station, part: Part) -> u64 {

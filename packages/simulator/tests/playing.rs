@@ -34,6 +34,7 @@ fn assert_grows_every_part(looks: &[Look]) {
         .iter()
         .any(|look| look.reached.contains(&Milestone::FullBalance));
     assert!(reached, "{last:?}");
+    assert!(last.reached.contains(&Milestone::Automation), "{last:?}");
     assert!(last.levels.iter().all(|&level| level >= 2), "{last:?}");
 }
 

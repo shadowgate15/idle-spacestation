@@ -12,7 +12,7 @@ A report takes under a minute, and a comparison under two. The same version of t
 
 ## Players
 
-They do only what the screen offers. All but the careless one place crew well, buy at most one upgrade at each look, and trim power that understaffed services can't use. To judge an upgrade they try it on a copy of the station, given endless Materials by editing its save.
+They do only what the screen offers. All but the careless one place crew well, buy at most one upgrade at each look, trim power that understaffed services can't use, and buy automation once it costs no more than fabrication's next upgrade. To judge an upgrade they try it on a copy of the station, given endless Materials by editing its save.
 
 - **Planner**: looks every 5 seconds and saves for whatever pays for itself soonest, counting everything that has to grow with it.
 - **Eager**: looks every 5 seconds and buys the first sensible upgrade they can afford. They judge what is sensible as well as the planner does, but never save.
@@ -35,4 +35,4 @@ Each covers the time since the station woke. Waits and choices count only while 
 - `src/prospects.rs`: what an upgrade would lead to, found by trying it on a copy of the station.
 - `src/player.rs`: the players.
 - `src/measures.rs` and `src/report.rs`: what is measured, and over which stages.
-- `src/compare.rs`: builds this simulator against another commit's `packages/game`. It fails if that version's interface is too different for these players.
+- `src/compare.rs`: builds this simulator against another commit's `packages/game`. When these players can't play that version, the simulator that came with it plays instead, and it says so. Differences between the players then count as differences between the games.
