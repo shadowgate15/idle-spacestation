@@ -202,7 +202,7 @@ fn a_save_remembers_when_it_was_written() {
 
 #[test]
 fn a_save_from_before_absences_counted_does_not_say_when_it_was_written() {
-    let text = include_str!("saves/before_retune/fabrication_ahead.json");
+    let text = include_str!("saves/version_5/before_retune/fabrication_ahead.json");
 
     assert_eq!(game::saved_at(text), None);
     assert!(Station::load(text).is_ok());

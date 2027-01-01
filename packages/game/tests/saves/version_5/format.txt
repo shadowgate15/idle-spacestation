@@ -1,0 +1,16 @@
+Save: one of `version`, `saved_at`, `station`
+Station: one of `name`, `reactor`, `headcount`, `next_arrival_in`, `materials`, `services`, `automation`, `construction`, `run`, `pending_time`, `shortages`, `log`
+Reactor: `level` or `output`
+Service: one of `Fabrication`, `LifeSupport`, `Cooling`, `Construction`
+ServiceState: one of `Offered`, `Online`, `ShutDown`
+OnlineService: one of `level`, `crew`, `power_limit`
+Automation: one of `NotOffered`, `Offered`, `Bought`
+CrewPlacement: `is_on` or `order`
+Construction: one of `stages_finished`, `worked`, `launch`
+Stage: one of `Frame`, `Reactor`, `LifeSupport`, `Fabrication`
+Launch: one of `name`, `lasted`, `materials_made`, `upgrades`, `crew`
+Run: `lasted` or `materials_made`
+Shortage: one of `Power`, `Crew`, `Room`
+ShortageWatch: `is_noticed` or `changed_for`
+Event: one of `Woke`, `FoundCrew`, `Offered`, `BroughtOnline`, `Arrived`, `ShortageStarted`, `ShortageCleared`, `FirstFullBalance`, `CrewMilestone`, `FirstLaunchHint`, `SecondLaunchHint`, `Upgraded`, `AutomationOffered`, `AutomationBought`, `StageStarted`, `StageFinished`, `Launched`
+Part: `Reactor` or `Service`

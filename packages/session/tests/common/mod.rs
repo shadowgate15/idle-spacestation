@@ -14,7 +14,7 @@ use std::{
 };
 
 use game::Action;
-use session::{Clock, Moment, Session, Storage, StorageError, StorageKey};
+use session::{Clock, Moment, NewerSave, Session, Storage, StorageError, StorageKey};
 
 /// What the calendar shows when the computer is new. Long after 1970, as it is on a real one.
 const TODAY: Duration = Duration::from_secs(1_800_000_000);
@@ -61,6 +61,11 @@ impl Computer {
     }
 
     pub fn open_game(&self) -> Copy {
+        self.try_to_open_game()
+            .unwrap_or_else(|NewerSave| panic!("the save is from a newer version"))
+    }
+
+    pub fn try_to_open_game(&self) -> Result<Copy, NewerSave> {
         let storage = Arc::new(MemoryStorage {
             computer: self.clone(),
             save: Mutex::new(None),
@@ -69,10 +74,8 @@ impl Computer {
             computer: self.clone(),
             opened: self.time().timer,
         };
-        Copy {
-            session: Session::open(storage.clone(), Arc::new(clock)),
-            storage,
-        }
+        let session = Session::open(storage.clone(), Arc::new(clock))?;
+        Ok(Copy { session, storage })
     }
 
     /// What is saved, whether or not the game can reach it.

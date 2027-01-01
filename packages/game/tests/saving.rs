@@ -2,9 +2,12 @@
 
 mod common;
 
-use std::time::Duration;
+use std::{fs, path::PathBuf, time::Duration};
 
-use game::{LoadError, Part, Refusal, Service, ServiceCondition, Station};
+use game::{
+    AutomationView, ConstructionView, LoadError, Part, Refusal, Service, ServiceCondition, Stage,
+    Station,
+};
 use serde_json::{json, Value};
 
 use common::{
@@ -77,22 +80,72 @@ fn text_that_is_not_a_whole_save_is_reported_as_unreadable() {
 }
 
 #[test]
-fn a_save_from_another_version_is_reported_as_incompatible() {
-    let text = r#"{"version":9999,"station":{"shape":"not known yet"}}"#;
+fn a_save_from_before_any_that_can_be_read_is_reported_as_incompatible() {
+    let text = r#"{"version":4,"station":{"shape":"long forgotten"}}"#;
 
     assert_eq!(Station::load(text).unwrap_err(), LoadError::Incompatible);
 }
 
-/// A save as this version writes it. It is a real file so that changing what is saved, or tuning
-/// the game so that old stations are no longer possible, can't go unnoticed.
-const CURRENT_SAVE: &str = include_str!("saves/current.json");
+#[test]
+fn a_save_from_a_newer_version_is_recognized_whatever_it_holds() {
+    for text in [
+        r#"{"version":9999,"station":{"shape":"not known yet"}}"#,
+        r#"{"version":9999,"saved_at":"some other way to tell the time","stations":[]}"#,
+    ] {
+        assert_eq!(Station::load(text).unwrap_err(), LoadError::Newer, "{text}");
+    }
+}
+
+/// A save with something of everything that a young station has, to change for other tests.
+const SAVE_IN_PLAY: &str = include_str!("saves/version_5/in_play.json");
+
+const SAMPLE_LOST: &str =
+    "A station that a player may have is no longer resumed as it was. See \"Changing what is \
+     saved\" in packages/game/README.md";
+
+/// Samples of what each version wrote. They are never edited, and a new version adds its own.
+#[test]
+fn every_sample_save_can_be_resumed_and_saved_again() {
+    let samples = sample_saves();
+    assert!(!samples.is_empty());
+
+    for path in samples {
+        let text = fs::read_to_string(&path).unwrap();
+        let name = path.display();
+        let station =
+            Station::load(&text).unwrap_or_else(|error| panic!("{name}: {error} {SAMPLE_LOST}"));
+
+        let again = Station::load(&station.save()).unwrap();
+
+        assert_eq!(again.view(), station.view(), "{name}");
+    }
+}
+
+fn sample_saves() -> Vec<PathBuf> {
+    let mut folders = vec![PathBuf::from(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/saves"
+    ))];
+    let mut saves = Vec::new();
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(folder).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() {
+                folders.push(path);
+            } else if path
+                .extension()
+                .is_some_and(|extension| extension == "json")
+            {
+                saves.push(path);
+            }
+        }
+    }
+    saves
+}
 
 #[test]
-fn saves_already_written_by_this_version_still_load() {
-    let station = Station::load(CURRENT_SAVE).expect(
-        "Saves players already have no longer load. Raise VERSION in src/save.rs, then update \
-         tests/saves/current.json to match what `save` writes now",
-    );
+fn a_young_station_from_version_5_is_as_it_was_left() {
+    let station = Station::load(SAVE_IN_PLAY).expect(SAMPLE_LOST);
 
     let view = station.view();
     assert_eq!(view.name, "Long Patience");
@@ -110,6 +163,76 @@ fn saves_already_written_by_this_version_still_load() {
     );
     assert_eq!(view.log.len(), 3);
     assert!(view.log[0].contains("Cooling"));
+}
+
+#[test]
+fn an_automated_station_from_version_5_is_as_it_was_left() {
+    let text = include_str!("saves/version_5/automated.json");
+
+    let station = Station::load(text).expect(SAMPLE_LOST);
+
+    let view = station.view();
+    assert_eq!(view.reactor.level, 4);
+    assert_eq!(view.crew.headcount, 24);
+    assert_eq!(operation(&station, FABRICATION).level, 7);
+    assert_eq!(
+        view.automation,
+        Some(AutomationView::Bought {
+            is_on: true,
+            order: vec![Service::LifeSupport, Service::Cooling, FABRICATION],
+        })
+    );
+}
+
+#[test]
+fn a_station_building_another_from_version_5_is_as_it_was_left() {
+    let text = include_str!("saves/version_5/building.json");
+
+    let station = Station::load(text).expect(SAMPLE_LOST);
+
+    let view = station.view();
+    assert_eq!(view.name, "Patient Lantern");
+    assert_eq!(view.reactor.level, 50);
+    assert_eq!(view.crew.headcount, 288);
+    assert_eq!(view.materials.stock, 127_664.837_677_462_07);
+    for (service, level, crew) in [
+        (Service::Fabrication, 58, 116),
+        (Service::LifeSupport, 71, 72),
+        (Service::Cooling, 62, 63),
+    ] {
+        assert_eq!(operation(&station, service).level, level);
+        assert_eq!(operation(&station, service).crew, crew);
+    }
+    assert!(matches!(
+        view.automation,
+        Some(AutomationView::Bought { is_on: true, .. })
+    ));
+    let Some(ConstructionView::Building { stage, .. }) = view.construction else {
+        panic!("{:?}", view.construction);
+    };
+    assert_eq!(stage.stage, Stage::LifeSupport);
+    assert_eq!(view.log.len(), 32);
+    assert_eq!(
+        game::saved_at(text),
+        Some(Duration::from_millis(1_798_934_412_723))
+    );
+}
+
+#[test]
+fn a_station_that_has_launched_another_from_version_5_is_as_it_was_left() {
+    let station = Station::load(include_str!("saves/version_5/launched.json")).expect(SAMPLE_LOST);
+
+    let view = station.view();
+    assert_eq!(view.reactor.level, 63);
+    assert_eq!(view.crew.headcount, 360);
+    let Some(ConstructionView::Launched(launch)) = view.construction else {
+        panic!("{:?}", view.construction);
+    };
+    assert_eq!(launch.name, "Long Patience");
+    assert_eq!(launch.lasted, Some(Duration::from_millis(195_332_750)));
+    assert_eq!(launch.materials_made, Some(97_293_812.592_250_02));
+    assert_eq!(launch.upgrades, 287);
+    assert_eq!(launch.crew, 358);
 }
 
 #[test]
@@ -168,7 +291,7 @@ fn a_save_describing_an_impossible_station_is_reported_as_unreadable() {
     ];
 
     for (field, value) in impossible {
-        let text = current_save_with(&[(field, value.clone())]);
+        let text = save_in_play_with(&[(field, value.clone())]);
         assert!(
             matches!(Station::load(&text), Err(LoadError::Unreadable)),
             "{field} = {value} was accepted"
@@ -183,7 +306,7 @@ fn automation_bought(order: &[&str]) -> Value {
 #[test]
 fn a_save_whose_automation_misses_or_repeats_a_service_is_reported_as_unreadable() {
     let load = |order: &[&str]| {
-        Station::load(&current_save_with(&[
+        Station::load(&save_in_play_with(&[
             ("/station/log", json!(["FirstFullBalance"])),
             ("/station/automation", automation_bought(order)),
         ]))
@@ -203,7 +326,7 @@ fn a_save_whose_automation_misses_or_repeats_a_service_is_reported_as_unreadable
 #[test]
 fn a_save_with_more_crew_at_work_than_aboard_is_reported_as_unreadable() {
     let online = json!({ "Online": { "level": 1, "crew": 1, "power_limit": 100 } });
-    let text = current_save_with(&[
+    let text = save_in_play_with(&[
         ("/station/headcount", json!(2)),
         (
             "/station/services",
@@ -225,7 +348,7 @@ fn an_arrival_further_off_than_any_is_now_comes_as_soon_as_one_can() {
         "LifeSupport": { "Online": { "level": 1, "crew": 1, "power_limit": 100 } },
     });
     let load = |seconds: u64| {
-        let text = current_save_with(&[
+        let text = save_in_play_with(&[
             ("/station/services", services.clone()),
             ("/station/headcount", json!(2)),
             (
@@ -243,9 +366,9 @@ fn an_arrival_further_off_than_any_is_now_comes_as_soon_as_one_can() {
     assert_eq!(load(5), Some(Duration::from_secs(5)));
 }
 
-/// The current save with some of its values replaced, each named by its JSON pointer.
-fn current_save_with(changes: &[(&str, Value)]) -> String {
-    let mut save: Value = serde_json::from_str(CURRENT_SAVE).unwrap();
+/// [`SAVE_IN_PLAY`] with some of its values replaced, each named by its JSON pointer.
+fn save_in_play_with(changes: &[(&str, Value)]) -> String {
+    let mut save: Value = serde_json::from_str(SAVE_IN_PLAY).unwrap();
     for (field, value) in changes {
         *save.pointer_mut(field).unwrap() = value.clone();
     }
@@ -268,7 +391,7 @@ fn a_station_as_large_as_a_save_can_hold_can_still_be_saved() {
     // room for more.
     let highest = 1_u64 << 53;
     let online = |crew: u64, limit: u8| json!({ "Online": { "level": highest, "crew": crew, "power_limit": limit } });
-    let mut station = Station::load(&current_save_with(&[
+    let mut station = Station::load(&save_in_play_with(&[
         ("/station/headcount", json!(highest)),
         ("/station/materials", json!(f64::MAX)),
         ("/station/reactor/level", json!(highest)),

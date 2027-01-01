@@ -96,7 +96,7 @@ fn there_is_usually_a_cheaper_useful_upgrade_than_fabrications() {
 /// In the playtest, fabrication was the only upgrade worth buying from here.
 #[test]
 fn the_station_from_the_playtest_has_a_cheaper_useful_upgrade_than_fabrications() {
-    let save = include_str!("saves/before_retune/fabrication_ahead.json");
+    let save = include_str!("saves/version_5/before_retune/fabrication_ahead.json");
     let station = Station::load(save).unwrap();
 
     let useful = needed_before_fabrication(&station).unwrap();

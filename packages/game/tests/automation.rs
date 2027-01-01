@@ -425,8 +425,10 @@ fn the_offer_the_purchase_the_switch_and_the_order_survive_saving() {
 
 #[test]
 fn a_save_from_before_automation_gets_the_offer_at_once_if_it_has_been_in_full_balance() {
-    let been_in_balance = include_str!("saves/before_crew_groups/well_played_for_an_hour.json");
-    let not_yet = include_str!("saves/before_crew_groups/well_played_for_five_minutes.json");
+    let been_in_balance =
+        include_str!("saves/version_5/before_crew_groups/well_played_for_an_hour.json");
+    let not_yet =
+        include_str!("saves/version_5/before_crew_groups/well_played_for_five_minutes.json");
     assert!(!been_in_balance.contains("automation"));
 
     let mut station = Station::load(been_in_balance).unwrap();
