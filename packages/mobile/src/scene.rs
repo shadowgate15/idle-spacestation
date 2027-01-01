@@ -20,8 +20,8 @@ use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2::{define_class, ClassType, MainThreadMarker, MainThreadOnly, Message};
 use objc2_ui_kit::{
     UIApplication, UIApplicationDelegate, UICoordinateSpace, UIResponder, UIScene,
-    UISceneConnectionOptions, UISceneDelegate, UISceneSession, UIView, UIViewAutoresizing,
-    UIWindow, UIWindowScene, UIWindowSceneDelegate,
+    UISceneConnectionOptions, UISceneDelegate, UISceneSession, UIView, UIWindow, UIWindowScene,
+    UIWindowSceneDelegate,
 };
 
 use crate::window_controls::app_window;

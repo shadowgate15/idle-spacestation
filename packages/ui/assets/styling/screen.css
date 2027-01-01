@@ -14,6 +14,24 @@
         max(44px, var(--edge-left));
 }
 
+/* How many pixels the full layout is short of the height at which its service blocks fit without
+   closing up. The headline closes up too. */
+@media (min-width: 1180px) and (min-height: 688px) and (max-height: 763px) {
+    .screen {
+        --missing: calc(764px - 100vh);
+    }
+}
+
+/* A tablet's own bars and window buttons can take up to 80px more than the padding above. */
+@media (min-width: 1180px) and (min-height: 800px) and (max-height: 899px) and (pointer: coarse) {
+    .screen {
+        --missing: max(
+            0px,
+            820px - 100vh + max(0px, var(--edge-top) - 22px) + max(0px, var(--edge-bottom) - 12px)
+        );
+    }
+}
+
 /* It has the focus only for a moment after a dialog closes, and nothing in it is chosen yet. */
 .screen:focus-visible {
     outline: none;
