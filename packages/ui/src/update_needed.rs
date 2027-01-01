@@ -10,7 +10,8 @@ const UPDATE_NEEDED_CSS: Asset = asset!("/assets/styling/update_needed.css");
 #[component]
 pub fn UpdateNeeded() -> Element {
     let (appearance, _) = use_appearance();
-    // A page is always the latest version once it is loaded again.
+    // A page is the latest version once it is loaded again, if its host doesn't let browsers keep
+    // old ones.
     let how_to_update = if cfg!(target_arch = "wasm32") {
         "Reload this page to update me, and I will carry on from it."
     } else {

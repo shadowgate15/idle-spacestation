@@ -166,6 +166,25 @@ fn a_young_station_from_version_5_is_as_it_was_left() {
 }
 
 #[test]
+fn an_automated_station_from_version_5_is_as_it_was_left() {
+    let text = include_str!("saves/version_5/automated.json");
+
+    let station = Station::load(text).expect(SAMPLE_LOST);
+
+    let view = station.view();
+    assert_eq!(view.reactor.level, 4);
+    assert_eq!(view.crew.headcount, 24);
+    assert_eq!(operation(&station, FABRICATION).level, 7);
+    assert_eq!(
+        view.automation,
+        Some(AutomationView::Bought {
+            is_on: true,
+            order: vec![Service::LifeSupport, Service::Cooling, FABRICATION],
+        })
+    );
+}
+
+#[test]
 fn a_station_building_another_from_version_5_is_as_it_was_left() {
     let text = include_str!("saves/version_5/building.json");
 

@@ -135,12 +135,12 @@ impl Station {
 fn bring_up_to_date(save: &mut Value, earliest: u64, steps: &[Step]) -> Result<(), LoadError> {
     let version = save.get("version").and_then(Value::as_u64);
     let version = version.ok_or(LoadError::Unreadable)?;
-    let steps_behind_it = version
+    let steps_taken = version
         .checked_sub(earliest)
         .ok_or(LoadError::Incompatible)?;
-    let steps_ahead = usize::try_from(steps_behind_it)
+    let steps_ahead = usize::try_from(steps_taken)
         .ok()
-        .and_then(|done| steps.get(done..))
+        .and_then(|taken| steps.get(taken..))
         .ok_or(LoadError::Newer)?;
 
     for (step, next_version) in steps_ahead.iter().zip(version + 1..) {
@@ -429,6 +429,7 @@ mod tests {
     }
 
     /// Every field and name that a save can hold. It doesn't say what each field's value can be.
+    /// List every new type that a save holds here, or later changes inside it go unnoticed.
     fn format() -> String {
         [
             names::<Save<Station>>("Save"),

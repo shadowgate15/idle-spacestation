@@ -16,8 +16,8 @@ pub enum Standing {
     /// The save couldn't be read. It may be a good one that is only out of reach for now, so it is
     /// never replaced.
     OutOfReach,
-    /// Another copy of the game has saved since this one did. It was opened later, so the save is
-    /// its own from then on.
+    /// Another copy of the game has saved since this one did, or one of a newer version has since
+    /// this one opened. It was opened later, so the save is its own from then on.
     TakenOver,
 }
 
