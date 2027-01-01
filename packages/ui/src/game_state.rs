@@ -2,7 +2,7 @@ use std::{sync::Arc, time::Duration};
 
 use dioxus::prelude::*;
 use game::{Absence, Action, Event, Refusal, View};
-use session::{Clock, NewerSave, Session};
+use session::{Clock, CopiedStation, CopiedStationError, NewerSave, Session};
 
 use crate::storage::use_storage;
 use crate::wait::use_wait;
@@ -78,6 +78,21 @@ impl GameState {
     /// Replaces the station and its save with a new one.
     pub fn start_over(mut self) {
         self.session.write().start_over();
+    }
+
+    /// The station as text, for the player to take to another device.
+    pub fn copy_station(&self) -> String {
+        self.session.peek().copy_station()
+    }
+
+    /// The station in text that the player pasted. It changes nothing.
+    pub fn read_copied(&self, text: &str) -> Result<CopiedStation, CopiedStationError> {
+        self.session.peek().read_copied(text)
+    }
+
+    /// Replaces the station and its save with a copied one.
+    pub fn replace_station(mut self, copied: CopiedStation) {
+        self.session.write().replace_station(copied);
     }
 
     /// A name to suggest for the station that this one launches.

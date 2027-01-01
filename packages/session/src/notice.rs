@@ -1,7 +1,7 @@
 //! What the player is told about their save.
 
 const OUT_OF_REACH: &str =
-    "I can't reach the place my save is kept. This is a new station, and it won't be saved.";
+    "I can't reach the place my save is kept. This is another station, and it won't be saved.";
 const NOT_SAVING: &str =
     "I can't save. I will keep trying, but if you close me now, anything since my last save is lost.";
 const TAKEN_OVER: &str =
@@ -35,16 +35,20 @@ impl Standing {
 
 /// What the player is being told, until they dismiss it.
 pub struct Notice {
-    text: Option<String>,
+    /// What was wrong with the save that had to be replaced. It waits while saving doesn't work,
+    /// because until then nothing has been replaced.
+    replaced: Option<String>,
+    trouble: Option<&'static str>,
     /// The standing that the player was last told about.
     told: Standing,
 }
 
 impl Notice {
     /// Starts with what was wrong with the save, if it has to be replaced.
-    pub fn new(text: Option<String>) -> Self {
+    pub fn new(replaced: Option<String>) -> Self {
         Self {
-            text,
+            replaced,
+            trouble: None,
             told: Standing::Working,
         }
     }
@@ -53,12 +57,18 @@ impl Notice {
     pub fn tell(&mut self, standing: Standing) -> Option<String> {
         let told = std::mem::replace(&mut self.told, standing);
         if told != standing {
-            self.text = standing.notice().map(str::to_string);
+            self.trouble = standing.notice();
         }
-        self.text.clone()
+        match standing {
+            Standing::Working => self.replaced.clone(),
+            _ => self.trouble.map(str::to_string),
+        }
     }
 
     pub fn dismiss(&mut self) {
-        self.text = None;
+        match self.told {
+            Standing::Working => self.replaced = None,
+            _ => self.trouble = None,
+        }
     }
 }

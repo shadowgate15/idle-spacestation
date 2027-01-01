@@ -9,6 +9,7 @@ use game::{
 
 use crate::{
     clock::{Clock, Moment},
+    copied_station::{self, CopiedStation, CopiedStationError},
     live_station::LiveStation,
     lock::lock,
     notice::{Notice, Standing},
@@ -28,6 +29,8 @@ pub struct Session {
     station: LiveStation,
     storage: Arc<dyn Storage>,
     clock: Arc<dyn Clock>,
+    /// By the calendar. It names a save set aside, so that trying again doesn't make another copy.
+    opened_at: Duration,
     /// The text of this copy's last save, or `None` before its first. It stays locked during a
     /// save, so that an earlier one can't finish last.
     last_saved: Mutex<Option<String>>,
@@ -47,6 +50,7 @@ impl Session {
             station: LiveStation::new(resumed.station, clock.clone(), now),
             storage: storage.clone(),
             clock,
+            opened_at: now.calendar,
             last_saved: Mutex::new(None),
             standing: Mutex::new(resumed.standing),
             notice: Mutex::new(Notice::new(resumed.notice)),
@@ -120,9 +124,32 @@ impl Session {
         another_name(name_choice(self.clock.now()), &self.view().name)
     }
 
+    /// The station as text for the player to take to another device, where
+    /// [`read_copied`](Self::read_copied) reads it. It is as short as it can be and survives being
+    /// sent in a message.
+    pub fn copy_station(&self) -> String {
+        copied_station::write(&self.station.save())
+    }
+
+    /// The station in text that the player pasted, which may have more around it. This changes
+    /// nothing: the player decides whether it [takes this one's place](Self::replace_station).
+    pub fn read_copied(&self, text: &str) -> Result<CopiedStation, CopiedStationError> {
+        copied_station::read(text, self.clock.now())
+    }
+
+    /// Replaces the station with a copied one, and the save as well if it is this copy's to replace.
+    /// The time since it was copied is an absence, as if it had been saved here.
+    pub fn replace_station(&self, copied: CopiedStation) {
+        self.replace(copied.station, Some(copied.copied_at));
+    }
+
     /// Replaces the station with a new one, and the save as well if it is this copy's to replace.
     pub fn start_over(&self) {
-        self.station.replace(new_station(self.clock.now()));
+        self.replace(new_station(self.clock.now()), None);
+    }
+
+    fn replace(&self, station: Station, left_at: Option<Duration>) {
+        self.station.replace(station, left_at);
         // Nothing said about the last station's save is about this one, so start afresh. The
         // player may have dismissed something that is just as true of the new one.
         *lock(&self.notice) = Notice::new(None);
@@ -147,6 +174,9 @@ impl Session {
     /// The first save takes the save over from any other copy of the game, except one of a newer
     /// version that has saved since this one opened. After that, finding anything but this copy's
     /// own last save means that a newer one has done the same.
+    ///
+    /// Only the first save can find one that can't be used. That is set aside before it is replaced,
+    /// because a later version, or a person, may still get something out of it.
     fn save_unless_taken_over(
         &self,
         last_saved: &mut Option<String>,
@@ -155,12 +185,17 @@ impl Session {
         let _others_wait = self.storage.lock();
         // A save that is gone, such as when the browser's data is cleared, is nobody's.
         if let Some(found) = self.storage.load(StorageKey::Station)? {
-            let is_anothers = match last_saved {
-                Some(last_saved) => found != *last_saved,
-                None => matches!(Station::load(&found), Err(LoadError::Newer)),
-            };
-            if is_anothers {
-                return Ok(Standing::TakenOver);
+            match last_saved {
+                Some(last_saved) if found != *last_saved => return Ok(Standing::TakenOver),
+                Some(_) => {}
+                None => match Station::load(&found) {
+                    Ok(_) => {}
+                    Err(LoadError::Newer) => return Ok(Standing::TakenOver),
+                    // If no copy can be kept, this fails and the save stays as it is.
+                    Err(LoadError::Unreadable | LoadError::Incompatible) => {
+                        self.storage.set_station_aside(self.opened_at)?;
+                    }
+                },
             }
         }
         self.storage.save(StorageKey::Station, &text)?;

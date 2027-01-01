@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
+base64 = "0.22"
 game = { workspace = true }
+miniz_oxide = { version = "0.8", features = ["with-alloc"] }
 tracing = "0.1"
 web-time = "1.1"

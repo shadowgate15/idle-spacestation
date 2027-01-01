@@ -10,15 +10,15 @@ use session::NewerSave;
 use common::{Computer, Trouble};
 
 const OUT_OF_REACH: &str =
-    "I can't reach the place my save is kept. This is a new station, and it won't be saved.";
+    "I can't reach the place my save is kept. This is another station, and it won't be saved.";
 const NOT_SAVING: &str =
     "I can't save. I will keep trying, but if you close me now, anything since my last save is lost.";
 const TAKEN_OVER: &str =
     "A newer copy of me is open, and it has my save. Nothing that happens here is saved any more.";
 const DAMAGED: &str =
-    "My save is damaged and I can't read it. I have started over as a new station.";
+    "My save is damaged and I can't read it. I have kept a copy and started over as a new station.";
 const INCOMPATIBLE: &str =
-    "My save is from another version of me. I have started over as a new station.";
+    "My save is from another version of me. I have kept a copy and started over as a new station.";
 
 /// A computer on which a station of this name was played and saved.
 fn computer_with_station(name: &str) -> Computer {
@@ -244,7 +244,37 @@ fn a_save_that_cannot_be_used_gives_way_to_a_new_station_that_says_why() {
         assert_ne!(game.name(), "Lost");
         assert_eq!(saved_name(&computer), game.name());
         assert_eq!(computer.open_game().session.notice(), None);
+        assert_eq!(computer.set_aside(), [text]);
     }
+}
+
+#[test]
+fn a_damaged_save_is_not_replaced_until_a_copy_of_it_is_kept() {
+    let computer = Computer::with_save("not a save");
+    computer.set_trouble(Trouble::CannotWrite);
+
+    let game = computer.open_game();
+    assert_eq!(computer.saved().as_deref(), Some("not a save"));
+    assert_eq!(game.session.notice().as_deref(), Some(NOT_SAVING));
+
+    computer.set_trouble(Trouble::None);
+    game.save();
+    assert_eq!(computer.set_aside(), ["not a save"]);
+    // Only now is there a copy to speak of.
+    assert_eq!(game.session.notice().as_deref(), Some(DAMAGED));
+    game.session.dismiss_notice();
+    assert_eq!(game.session.notice(), None);
+    assert_eq!(saved_name(&computer), game.name());
+}
+
+#[test]
+fn a_save_that_can_be_used_is_not_set_aside() {
+    let computer = computer_with_station("Whole");
+
+    let game = computer.open_game();
+    game.session.start_over();
+
+    assert!(computer.set_aside().is_empty());
 }
 
 /// A save in a form that only a later version of the game knows.

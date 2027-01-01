@@ -70,10 +70,10 @@ impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             LoadError::Unreadable => {
-                "My save is damaged and I can't read it. I have started over as a new station."
+                "My save is damaged and I can't read it. I have kept a copy and started over as a new station."
             }
             LoadError::Incompatible => {
-                "My save is from another version of me. I have started over as a new station."
+                "My save is from another version of me. I have kept a copy and started over as a new station."
             }
             LoadError::Newer => {
                 "My save is from a newer version of me, so I can't read it until I am updated."

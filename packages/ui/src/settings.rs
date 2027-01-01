@@ -2,6 +2,7 @@ use dioxus::prelude::*;
 use game::{Action, Refusal};
 
 use crate::appearance::{use_appearance, Appearance};
+use crate::copied_station::AnotherDevice;
 use crate::focus::{focus, Mounted};
 use crate::game_state::use_game;
 use crate::panels::{use_shown_panel, Panel as ScreenPanel};
@@ -63,6 +64,7 @@ fn Panel(onclose: EventHandler) -> Element {
             StationName {}
             AppearanceChoice {}
             SoundChoices {}
+            AnotherDevice { onreplaced: onclose }
             StartOver { ondone: onclose }
             button {
                 class: "small-button",

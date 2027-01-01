@@ -11,10 +11,11 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - `src/wait.rs` shares the way to wait that each platform crate supplies. The session measures how much time has really passed.
 - `src/shape.rs` works out the central shape's outline from the balance. All easing and drifting is CSS, in `shape.css`, so it runs no code while nothing changes.
 - `src/storage.rs` shares the storage that each platform crate supplies. The session keeps the station in it, and the appearance and the sound settings are kept there too.
-- `src/settings.rs` is the panel for the station's name, the appearance, sound and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.
+- `src/settings.rs` is the panel for the station's name, the appearance, sound, another device and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.
+- `src/copied_station.rs` is the part of the settings that copies the station as text and puts a pasted one in its place, once the player has seen both and agreed. `copy.js` reaches the clipboard. Where it can't, the player copies the text by hand.
 - `src/sound/` is the station's hum and the short cues for events. Rust decides what should be heard, and `engine.js` generates it with Web Audio, so there are no sound files. Browsers stay silent until the player first presses something; the desktop app doesn't.
 - `src/automation.rs` is the dialog in which automation is bought and configured, and the button in the strip that opens it.
-- `src/absence.rs` is the dialog that tells a returning player what the station did while the game was closed or the computer asleep.
+- `src/absence.rs` is the dialog that tells a returning player what the station did while the game was closed, the computer asleep or the station on its way from another device.
 - `src/launch.rs` is where the new station is named and launched, the closing screen that follows and what construction's block shows from then on, which can open the closing screen again.
 - `src/dialog.rs` decides which dialog shows, an absence before any the player opened, and holds the box they share. The rest of the screen is `inert` exactly while one shows. It moves the focus in, keeps it inside and puts it back afterwards. A new dialog says there what is in it, and a `DialogButton` opens it.
 - `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.

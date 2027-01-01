@@ -61,7 +61,8 @@ impl LiveStation {
     }
 
     /// While the game runs, the station is caught up at least every minute or so, even in the
-    /// background. A longer time means that the game was closed or the computer asleep.
+    /// background. A longer time means that the game was closed, the computer asleep or the station on its way
+    /// from another device.
     fn pass(&self, station: &mut Station, elapsed: Duration) {
         if let Some(new) = station.advance_through_absence(elapsed) {
             // It is told in the greeting, and nothing of it makes a sound.
@@ -83,11 +84,16 @@ impl LiveStation {
         *lock(&self.absence) = None;
     }
 
-    /// Puts another station in this one's place. Time that has already passed isn't its own.
-    pub fn replace(&self, new: Station) {
+    /// Puts another station in this one's place. The only time before now that it lives through is
+    /// since it was left, if it was, which is given as the time since the start of 1970.
+    pub fn replace(&self, new: Station, left_at: Option<Duration>) {
         let mut station = self.lock();
-        self.stopwatch.lap();
+        let now = self.stopwatch.lap().ended.calendar;
         *station = new;
         self.dismiss_absence();
+        if let Some(left_at) = left_at {
+            // The two devices' clocks may differ.
+            self.pass(&mut station, now.saturating_sub(left_at));
+        }
     }
 }

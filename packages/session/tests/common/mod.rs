@@ -25,6 +25,8 @@ pub struct Computer(Arc<Parts>);
 
 struct Parts {
     text: Mutex<Option<String>>,
+    /// The saves that were set aside, oldest first.
+    set_aside: Mutex<Vec<String>>,
     trouble: Mutex<Trouble>,
     /// Whether some copy holds `Storage::lock`.
     is_locked: AtomicBool,
@@ -44,6 +46,7 @@ impl Computer {
     pub fn new() -> Self {
         Self(Arc::new(Parts {
             text: Mutex::new(None),
+            set_aside: Mutex::new(Vec::new()),
             trouble: Mutex::new(Trouble::None),
             is_locked: AtomicBool::new(false),
             time: Mutex::new(Moment {
@@ -81,6 +84,10 @@ impl Computer {
     /// What is saved, whether or not the game can reach it.
     pub fn saved(&self) -> Option<String> {
         self.0.text.lock().unwrap().clone()
+    }
+
+    pub fn set_aside(&self) -> Vec<String> {
+        self.0.set_aside.lock().unwrap().clone()
     }
 
     pub fn put_save(&self, text: Option<&str>) {
@@ -168,6 +175,19 @@ impl Storage for MemoryStorage {
             return Err("there is no room".into());
         }
         self.computer.put_save(Some(text));
+        Ok(())
+    }
+
+    fn set_station_aside(&self, _: Duration) -> Result<(), StorageError> {
+        assert!(
+            self.computer.0.is_locked.load(Ordering::SeqCst),
+            "another copy could have saved since this one looked"
+        );
+        if self.computer.has(Trouble::CannotWrite) {
+            return Err("there is no room".into());
+        }
+        let text = self.computer.saved().expect("something is saved");
+        self.computer.0.set_aside.lock().unwrap().push(text);
         Ok(())
     }
 

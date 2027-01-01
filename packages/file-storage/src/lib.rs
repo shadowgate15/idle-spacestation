@@ -59,6 +59,17 @@ impl FileStorage {
         folder.ok_or_else(|| "this device has no folder for app data".into())
     }
 
+    /// Writes a new file and then swaps it in, so a crash can't leave half of one.
+    fn write(&self, file_name: &str, bytes: &[u8]) -> Result<(), StorageError> {
+        let folder = self.folder()?;
+        fs::create_dir_all(folder)?;
+        let mut file = NamedTempFile::new_in(folder)?;
+        file.write_all(bytes)?;
+        file.as_file().sync_all()?;
+        file.persist(folder.join(file_name))?;
+        Ok(())
+    }
+
     fn lock_file(&self) -> Result<File, StorageError> {
         let folder = self.folder()?;
         fs::create_dir_all(folder)?;
@@ -77,15 +88,17 @@ impl Storage for FileStorage {
         }
     }
 
-    /// Writes a new file and then swaps it in, so a crash can't leave half a save.
     fn save(&self, key: StorageKey, text: &str) -> Result<(), StorageError> {
-        let folder = self.folder()?;
-        fs::create_dir_all(folder)?;
-        let mut file = NamedTempFile::new_in(folder)?;
-        file.write_all(text.as_bytes())?;
-        file.as_file().sync_all()?;
-        file.persist(folder.join(file_name(key)))?;
-        Ok(())
+        self.write(file_name(key), text.as_bytes())
+    }
+
+    fn set_station_aside(&self, found_at: Duration) -> Result<(), StorageError> {
+        // `load` gives damaged text only as well as it can, so this copies the file itself.
+        let station = fs::read(self.folder()?.join(file_name(StorageKey::Station)))?;
+        self.write(
+            &format!("station-damaged-{}.json", found_at.as_millis()),
+            &station,
+        )
     }
 
     /// Locks a file that is only there for this. The system unlocks it if the app crashes. Where

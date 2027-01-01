@@ -8,6 +8,10 @@
     justify-items: start;
     gap: 16px;
     width: 372px;
+    /* It starts this far down. Pasting a station can make it taller than the space below. */
+    max-height: calc(100dvh - max(22px, var(--edge-top)) - 44px - max(12px, var(--edge-bottom)));
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 18px 20px 20px;
     border: 1.5px solid var(--text);
     border-radius: 22px;
@@ -161,6 +165,7 @@
         align-content: start;
         gap: 10px 26px;
         width: auto;
+        max-height: none;
         padding: max(12px, var(--edge-top)) max(16px, var(--edge-right), (100vw - 660px) / 2)
             max(12px, var(--edge-bottom)) max(16px, var(--edge-left), (100vw - 660px) / 2);
         border: 0;
@@ -169,9 +174,9 @@
         overscroll-behavior: contain;
     }
 
-    /* Sound is the tallest, so the last two stand beside it. */
+    /* Sound is the tallest, so the last three stand beside it. */
     .settings > .settings-group:nth-child(3) {
-        grid-row: 2 / span 2;
+        grid-row: 2 / span 3;
     }
 
     .settings > .small-button {

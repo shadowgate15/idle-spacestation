@@ -1,0 +1,52 @@
+.copied-station-text {
+    display: block;
+    width: 100%;
+    padding: 6px 12px;
+    border: 1.5px solid var(--control-border);
+    border-radius: 10px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    resize: none;
+    /* Keeps what is said above it in view when it is scrolled to the top. */
+    scroll-margin-top: 60px;
+}
+
+/* Clear of the outline of the text above, which has the focus. */
+.settings-outcome + .copied-station-text {
+    margin-top: 6px;
+}
+
+.copied-station-paste label {
+    display: block;
+    margin-bottom: 8px;
+}
+
+.copied-station-choice {
+    margin: 0 0 12px;
+}
+
+.copied-station-choice dt {
+    font-size: 13px;
+}
+
+.copied-station-choice dd {
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 1179px), (max-height: 687px), (pointer: coarse) and (max-height: 799px) {
+    /* Keeps them clear of the close button, which stays over the bottom of the panel. */
+    .copied-station-replace button {
+        scroll-margin-bottom: 64px;
+    }
+}
+
+@media (pointer: coarse) {
+    /* Phones zoom in on a field with smaller text. */
+    .copied-station-text {
+        font-size: 16px;
+    }
+}
