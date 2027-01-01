@@ -21,6 +21,6 @@ A test fails while an export doesn't match. `tests/drawing` holds the sizes and 
 
 Phones cut off longer names, so there the app is "Spacestation". Everywhere else it is "Idle Spacestation".
 
-The build scripts are there because `dx` 0.7 has no setting for a phone app's icon or name, and gives a Mac app its icon only in `dx bundle`. The desktop app's `Info.plist` replaces the one `dx` would write for a served Mac app, so a new version number or a permission has to be added to it by hand.
+The build scripts are there because `dx` 0.7 has no setting for a phone app's icon or an Android app's name, and gives a Mac app its icon only in `dx bundle`. The desktop app's `Info.plist` replaces the one `dx` would write for a served Mac app, so a new version number or a permission has to be added to it by hand. The iPhone app's does the same.
 
 Windows installers from `dx bundle` would still say "IdleSpacestation" and have a default icon. That takes installer templates of our own, which can wait until there is an installer.

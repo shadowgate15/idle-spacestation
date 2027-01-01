@@ -26,6 +26,7 @@ It makes a release build for real devices, adds the details of Xcode that Apple 
 
 - **For every upload**, raise the build number, `CFBundleVersion` in `ios/Info.plist`.
 - **For a new version**, also change `version` in `Cargo.toml` and `CFBundleShortVersionString` in `ios/Info.plist`. A test fails if they differ.
+- **The oldest iOS** the app installs on is 18.0, because nothing older has been tested. It is `MinimumOSVersion` in `ios/Info.plist`, and `.cargo/config.toml` builds the code for it.
 - **If the build fails over a missing reason**, a library has started to use a function that Apple wants explained. Find out what for, then add the matching reason to `ios/PrivacyInfo.xcprivacy`.
 
 ## Testing an iPhone build

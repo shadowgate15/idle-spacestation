@@ -30,32 +30,40 @@ pub fn add_to_android_app() {
 /// Adds the compiled `Assets.xcassets` and the privacy manifest from a folder to the iPhone and iPad
 /// app that `dx` is building from the binary.
 pub fn add_to_ios_app(binary: &str, folder: &Path) {
-    let apps = apple_apps(binary, "ios");
-    if apps.is_empty() {
+    let Some(app) = apple_app(binary, "ios") else {
         return;
-    }
+    };
     let assets = compile_assets(&folder.join("Assets.xcassets"))
         .unwrap_or_else(|error| panic!("the iPhone app's assets can't be compiled: {error}"));
     let privacy = Path::new("PrivacyInfo.xcprivacy");
-    for app in apps {
-        add(&assets, &app);
-        add(&folder.join(privacy), &app.join(privacy));
-    }
+    add(&assets, &app);
+    add(&folder.join(privacy), &app.join(privacy));
 }
 
 /// Compiles an asset catalog into files that iOS reads, and returns their folder.
 fn compile_assets(catalog: &Path) -> io::Result<PathBuf> {
+    const OLDEST_IOS: &str = "IPHONEOS_DEPLOYMENT_TARGET";
+
     println!("cargo:rerun-if-changed={}", catalog.display());
-    let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets it for build scripts"));
-    let compiled = out.join("assets");
-    let archive = compiled.join("Assets.car");
-    // Two runs of `actool` may not write the same bytes, and a change makes Cargo run this again.
-    if fs::metadata(&archive)
-        .and_then(|archive| archive.modified())
-        .is_ok_and(|compiled| newest(catalog).is_ok_and(|changed| changed < compiled))
-    {
+    println!("cargo:rerun-if-env-changed={OLDEST_IOS}");
+    let oldest_ios = env::var(OLDEST_IOS).expect("set in .cargo/config.toml");
+    let compiled = out_dir().join("assets");
+    let source = out_dir().join("assets-source.txt");
+
+    // Two runs of `actool` may not write the same bytes, and a change makes Cargo run this again, so
+    // compile only what hasn't been.
+    let current = format!("{oldest_ios} {:?}", last_changed(catalog)?);
+    if fs::read_to_string(&source).is_ok_and(|source| source == current) {
         return Ok(compiled);
     }
+    for old in [&source, &compiled] {
+        if old.is_dir() {
+            fs::remove_dir_all(old)?;
+        } else if old.exists() {
+            fs::remove_file(old)?;
+        }
+    }
+    fs::create_dir_all(&compiled)?;
 
     let target = env::var("TARGET").expect("Cargo sets it for build scripts");
     let platform = if target == "aarch64-apple-ios" {
@@ -63,8 +71,6 @@ fn compile_assets(catalog: &Path) -> io::Result<PathBuf> {
     } else {
         "iphonesimulator"
     };
-    let oldest_ios = env::var("IPHONEOS_DEPLOYMENT_TARGET").expect("set in .cargo/config.toml");
-    fs::create_dir_all(&compiled)?;
     let output = Command::new("xcrun")
         .args(["actool", "--output-format", "human-readable-text"])
         .args(["--errors", "--warnings", "--app-icon", "AppIcon"])
@@ -73,67 +79,70 @@ fn compile_assets(catalog: &Path) -> io::Result<PathBuf> {
         .args(["--minimum-deployment-target", &oldest_ios])
         // What it says belongs in Info.plist is there already.
         .arg("--output-partial-info-plist")
-        .arg(out.join("assets-info.plist"))
+        .arg(out_dir().join("assets-info.plist"))
         .arg("--compile")
         .arg(&compiled)
         .arg(catalog)
         .output()?;
     // It can fail and still report success.
-    if !output.status.success() || !archive.is_file() {
+    if !output.status.success() || !compiled.join("Assets.car").is_file() {
         return Err(io::Error::other(format!(
             "actool: {}{}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         )));
     }
+    fs::write(source, current)?;
     Ok(compiled)
 }
 
-/// When anything in a folder last changed.
-fn newest(path: &Path) -> io::Result<SystemTime> {
-    let mut newest = fs::metadata(path)?.modified()?;
+/// When a file, or anything in a folder, last changed.
+fn last_changed(path: &Path) -> io::Result<SystemTime> {
+    let mut latest = fs::metadata(path)?.modified()?;
     if path.is_dir() {
         for entry in fs::read_dir(path)? {
-            newest = newest.max(self::newest(&entry?.path())?);
+            latest = latest.max(last_changed(&entry?.path())?);
         }
     }
-    Ok(newest)
+    Ok(latest)
 }
 
 /// Adds the icon to the Mac app that `dx` is building from the binary.
 pub fn add_to_mac_app(binary: &str) {
-    for app in apple_apps(binary, "macos") {
+    if let Some(app) = apple_app(binary, "macos") {
         add(&exports("macos"), &app.join("Contents/Resources"));
     }
 }
 
-/// The `.app` folders `dx` has laid out for the binary: a debug one, a release one or both.
-fn apple_apps(binary: &str, system: &str) -> Vec<PathBuf> {
+/// The `.app` folder `dx` has laid out for the binary. There may be one of the other profile too, which
+/// is finished and may be signed, so it is left alone.
+fn apple_app(binary: &str, system: &str) -> Option<PathBuf> {
     const APP_NAME: &str = "DIOXUS_PRODUCT_NAME";
 
     println!("cargo:rerun-if-env-changed={APP_NAME}");
-    let Ok(name) = env::var(APP_NAME) else {
-        return Vec::new();
-    };
-    let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets it for build scripts"));
-    let apps: Vec<PathBuf> = out
+    let name = env::var(APP_NAME).ok()?;
+    let profile = env::var("PROFILE").expect("Cargo sets it for build scripts");
+    let app = out_dir()
         .ancestors()
-        .flat_map(|target| {
-            ["debug", "release"].map(|profile| {
-                target
-                    .join("dx")
-                    .join(binary)
-                    .join(profile)
-                    .join(system)
-                    .join(format!("{name}.app"))
-            })
+        .map(|target| {
+            target
+                .join("dx")
+                .join(binary)
+                .join(&profile)
+                .join(system)
+                .join(format!("{name}.app"))
         })
-        .filter(|app| app.is_dir())
-        .collect();
-    if apps.is_empty() {
-        println!("cargo:warning=no {name}.app to put the icon in, so it keeps the Dioxus icon");
+        .find(|app| app.is_dir());
+    if app.is_none() {
+        println!(
+            "cargo:warning=no {name}.app to put the icon and other files in, so it lacks them"
+        );
     }
-    apps
+    app
+}
+
+fn out_dir() -> PathBuf {
+    PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets it for build scripts"))
 }
 
 fn exports(platform: &str) -> PathBuf {
@@ -162,7 +171,7 @@ fn copy(from: &Path, to: &Path) -> io::Result<()> {
             fs::write(to, ours)?;
         }
         // Cargo would take a file this script has made for one that changed since it ran.
-        if !from.starts_with(env::var_os("OUT_DIR").expect("Cargo sets it for build scripts")) {
+        if !from.starts_with(out_dir()) {
             println!("cargo:rerun-if-changed={}", from.display());
         }
         println!("cargo:rerun-if-changed={}", to.display());

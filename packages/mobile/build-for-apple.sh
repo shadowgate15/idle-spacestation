@@ -42,6 +42,12 @@ oldest="$(xcrun vtool -show-build "$executable" | awk '$1 == "minos" || $1 == "v
 [[ "$oldest" == "$(value MinimumOSVersion "$info")" ]] ||
     fail "the code is built for iOS $oldest, but Info.plist says $(value MinimumOSVersion "$info")"
 
+# Apple takes apps built with the iOS 27 SDK or later from April 2027. Cargo may also reuse code that an
+# older Xcode linked.
+linked="$(xcrun vtool -show-build "$executable" | awk '$1 == "sdk" { print $2; exit }')"
+[[ "$linked" == "$sdk" ]] || fail "the code was linked with the iOS $linked SDK, but Xcode has $sdk. Run cargo clean"
+((${sdk%%.*} >= 27)) || fail "Apple needs the iOS 27 SDK or later, but Xcode has $sdk"
+
 assets="$(xcrun assetutil --info "$app/Assets.car")"
 for name in "$(value CFBundleIcons.CFBundlePrimaryIcon.CFBundleIconName "$info")" \
     "$(value UILaunchScreen.UIColorName "$info")"; do
@@ -64,11 +70,14 @@ check_reason UserDefaults '_OBJC_CLASS_\$_NSUserDefaults'
 # Rust looks Objective-C classes and methods up by name, so they aren't among the calls.
 names="$(strings - "$executable")"
 check_name() {
-    if grep -q "$2" <<<"$names" && ! grep -q "NSPrivacyAccessedAPICategory$1<" "$privacy"; then
+    if grep -qE "$2" <<<"$names" && ! grep -q "NSPrivacyAccessedAPICategory$1<" "$privacy"; then
         fail "the app names $2, so PrivacyInfo.xcprivacy needs a reason for NSPrivacyAccessedAPICategory$1"
     fi
 }
 check_name SystemBootTime systemUptime
 check_name UserDefaults NSUserDefaults
+check_name ActiveKeyboards activeInputModes
+check_name FileTimestamp 'NSFile(Creation|Modification)Date|NSURL(Creation|ContentModification)DateKey|fileModificationDate'
+check_name DiskSpace 'NSFileSystem(Free)?Size|NSURLVolume[A-Za-z]*Capacity'
 
 echo "PASSED: version $(value CFBundleShortVersionString "$info"), build $(value CFBundleVersion "$info"), ready to sign: $app"
