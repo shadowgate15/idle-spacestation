@@ -335,6 +335,10 @@ mod tests {
             Ok(())
         }
 
+        fn set_station_aside(&self, _: Duration) -> Result<(), StorageError> {
+            Ok(())
+        }
+
         fn lock(&self) -> Box<dyn Any> {
             Box::new(())
         }

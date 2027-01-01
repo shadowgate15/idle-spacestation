@@ -17,6 +17,15 @@ impl Storage for WebStorage {
         local_storage()?.set_item(name(key), text).map_err(describe)
     }
 
+    fn set_station_aside(&self, now: Duration) -> Result<(), StorageError> {
+        let station = name(StorageKey::Station);
+        let Some(text) = local_storage()?.get_item(station).map_err(describe)? else {
+            return Ok(());
+        };
+        let aside = format!("{station}.damaged.{}", now.as_millis());
+        local_storage()?.set_item(&aside, &text).map_err(describe)
+    }
+
     /// Nothing needs to wait: a save starts and ends without giving other pages a turn.
     fn lock(&self) -> Box<dyn Any> {
         Box::new(())

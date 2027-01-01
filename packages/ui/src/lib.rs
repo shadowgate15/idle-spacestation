@@ -5,6 +5,7 @@ mod action_button;
 mod appearance;
 mod automation;
 mod construction_block;
+mod copied_station;
 mod crew_control;
 #[cfg(debug_assertions)]
 mod development_tools;

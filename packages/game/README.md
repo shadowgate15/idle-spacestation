@@ -15,7 +15,7 @@ The station's state and every rule, in plain Rust with no Dioxus or platform dep
 
 Every version opens the saves of all earlier ones, from version 5 on. This is a promise to players from the first build given to anyone besides the owner, the web demo included. Until then a change may break it, but only if the owner agrees.
 
-A build that meets a save of its own version that it can't make sense of calls it damaged and starts over. One that meets a higher version leaves the save alone and asks for an update. So a new version is needed whenever the build before could refuse a new save, not only when this one could refuse an old save:
+A build that meets a save of its own version that it can't make sense of calls it damaged and starts over, keeping only a copy the player can't open. One that meets a higher version leaves the save alone and asks for an update. So a new version is needed whenever the build before could refuse a new save, not only when this one could refuse an old save:
 
 - **A field or a name changes**: one is added, removed or renamed in `Station` or any type inside it, such as a new `Service` or `Event`. `src/save.rs` tests this.
 - **A value means something else or is written another way**, such as another unit.

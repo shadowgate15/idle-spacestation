@@ -22,6 +22,10 @@ pub trait Storage: Send + Sync {
     /// Replaces the text. If this fails, the text saved before is still there.
     fn save(&self, key: StorageKey, text: &str) -> Result<(), StorageError>;
 
+    /// Keeps a copy of the station's text, exactly as it is, where no save replaces it. `now` is the
+    /// time since the start of 1970, which tells it apart from any set aside before.
+    fn set_station_aside(&self, now: Duration) -> Result<(), StorageError>;
+
     /// Keeps other running copies of the game waiting at this same call until the result is
     /// dropped, so that none can save between another's look at the save and its own.
     fn lock(&self) -> Box<dyn Any>;

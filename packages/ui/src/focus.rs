@@ -16,6 +16,15 @@ pub fn focus(element: Mounted) {
     }
 }
 
+/// Moves the keyboard to an element and scrolls it to the top of what it is in, so that there is
+/// room for what follows it. That matters most once a phone's keyboard covers the rest.
+pub fn focus_at_top(element: Rc<MountedData>) {
+    spawn(async move {
+        _ = element.set_focus(true).await;
+        _ = element.scroll_to(ScrollBehavior::Instant).await;
+    });
+}
+
 /// Moves the keyboard to an element if whatever had the focus has disappeared, but not if the player
 /// has moved on to something else.
 pub fn focus_if_lost(element: Rc<MountedData>) {
