@@ -3,7 +3,8 @@ use dioxus::prelude::*;
 const TOO_NARROW_CSS: Asset = asset!("/assets/styling/too_narrow.css");
 
 /// Takes the place of the game while the screen is too narrow for it, such as a phone held
-/// upright or a small window on a tablet. The station keeps running behind it. The stylesheet decides when it shows.
+/// upright or a small window on a tablet. The station keeps running behind it. The stylesheet decides
+/// when it shows.
 #[component]
 pub fn TooNarrow() -> Element {
     rsx! {

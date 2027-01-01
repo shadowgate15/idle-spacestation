@@ -1,5 +1,5 @@
 #!/bin/bash
-# Tests a built iPhone app in a simulator that nothing else can reach. See README.md.
+# Tests a built iPhone and iPad app in a simulator that nothing else can reach. See README.md.
 set -euo pipefail
 
 usage() {

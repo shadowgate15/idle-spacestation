@@ -4,7 +4,9 @@ The mobile app's entry point. It opens the game screen from [`ui`](../ui); only 
 
 The station and the player's settings are saved in the folder the system gives the app, and at once whenever the player leaves it.
 
-The app stays sideways, because the game doesn't fit a phone held upright. Where the system doesn't allow that, the game asks the player to turn it if there is too little width.
+The app stays sideways, because the game doesn't fit a phone held upright. Where the system doesn't allow that, the game asks the player to turn it or widen its window if there is too little width.
+
+On an iPad the app can be a window, with buttons over its top left corner. `src/window_controls.rs` keeps the game clear of them.
 
 iOS stops apps built with the iOS 27 SDK or later as they open, unless they take part in scenes. Dioxus 0.7 doesn't, so `src/scene.rs` and `ios/Info.plist` do it here until it does.
 
@@ -42,7 +44,7 @@ For a release build, add `--release` to the first command and use `release` in p
 
 The script opens the build in a new simulator, takes a screenshot of the launch screen and one of the game, then deletes the simulator. It fails if the app closes, or if the simulator holds any other build before or after the test. It can't tell whether the game looks right, so look at the screenshots: `target/simulator-screenshot.png`, unless you give another path as a second argument, and one beside it ending in `-launch`.
 
-It simulates an iPhone 16 on the newest iOS that Xcode has, in light mode. Options before the build's path change that, and each can be left out:
+It simulates an iPhone 16 on the newest installed iOS that it runs, in light mode. Options before the build's path change that, and each can be left out:
 
 ```bash
 packages/mobile/test-in-simulator.sh --device "iPad mini (A17 Pro)" --ios 18.5 --appearance dark \

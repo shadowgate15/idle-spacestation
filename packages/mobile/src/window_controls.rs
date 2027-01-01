@@ -8,16 +8,21 @@ use dioxus::mobile::tao::platform::ios::WindowExtIOS;
 use objc2::rc::Retained;
 use objc2::{available, define_class, msg_send, MainThreadOnly};
 use objc2_ui_kit::{
-    NSLayoutConstraint, UIDevice, UIEdgeInsets, UIUserInterfaceIdiom, UIView, UIViewLayoutRegion,
+    UIDevice, UIEdgeInsets, UIUserInterfaceIdiom, UIView, UIViewLayoutRegion,
     UIViewLayoutRegionAdaptivityAxis, UIWindow,
 };
 
-/// Call it once the app's window exists. It does nothing on a phone or before iPadOS 26.
-pub fn keep_clear_of_window_controls() {
+/// The app's only window, which exists while its components run.
+pub fn app_window() -> Retained<UIWindow> {
     let window = dioxus::mobile::window().window.ui_window();
     // SAFETY: tao's window is a `UIWindow`, and it lives as long as the app does.
-    let window = unsafe { Retained::retain(window.cast::<UIWindow>()) }
-        .expect("the app's window exists while its components run");
+    unsafe { Retained::retain(window.cast::<UIWindow>()) }
+        .expect("the app's window exists while its components run")
+}
+
+/// Call it once the app's window exists. It does nothing on a phone or before iPadOS 26.
+pub fn keep_clear_of_window_controls() {
+    let window = app_window();
     // A phone's round corners would count too, and there the game allows for them already.
     let is_tablet =
         UIDevice::currentDevice(window.mtm()).userInterfaceIdiom() == UIUserInterfaceIdiom::Pad;
@@ -48,7 +53,6 @@ pub fn keep_clear_of_window_controls() {
             .trailingAnchor()
             .constraintEqualToAnchor(&window.trailingAnchor()),
     ] {
-        let constraint: Retained<NSLayoutConstraint> = constraint;
         constraint.setActive(true);
     }
 }
@@ -69,17 +73,34 @@ define_class!(
             // SAFETY: the method is `UIView`'s own.
             let _: () = unsafe { msg_send![super(self), layoutSubviews] };
 
-            let Some(window) = self.window() else { return };
-            let Some(contents) = window.rootViewController() else { return };
-            let top = (self.frame().origin.y - window.safeAreaInsets().top).max(0.0);
-            if contents.additionalSafeAreaInsets().top != top {
-                contents.setAdditionalSafeAreaInsets(UIEdgeInsets {
-                    top,
-                    left: 0.0,
-                    bottom: 0.0,
-                    right: 0.0,
-                });
-            }
+            self.pass_on_room();
+        }
+
+        /// The room for the status bar can change while this stays where it is.
+        #[unsafe(method(safeAreaInsetsDidChange))]
+        fn safe_area_insets_did_change(&self) {
+            // SAFETY: the method is `UIView`'s own.
+            let _: () = unsafe { msg_send![super(self), safeAreaInsetsDidChange] };
+            self.pass_on_room();
         }
     }
 );
+
+impl ClearArea {
+    /// Gives the page the room between the system's own and the bottom of the controls.
+    fn pass_on_room(&self) {
+        let Some(window) = self.window() else { return };
+        let Some(contents) = window.rootViewController() else {
+            return;
+        };
+        let top = (self.frame().origin.y - window.safeAreaInsets().top).max(0.0);
+        if contents.additionalSafeAreaInsets().top != top {
+            contents.setAdditionalSafeAreaInsets(UIEdgeInsets {
+                top,
+                left: 0.0,
+                bottom: 0.0,
+                right: 0.0,
+            });
+        }
+    }
+}
