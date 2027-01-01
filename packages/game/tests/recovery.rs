@@ -233,9 +233,9 @@ fn careless_play_with_a_larger_crew_never_leaves_a_station_unable_to_recover() {
 /// Saves written by the game when it still offered cooling before life support, one from each stage
 /// of a station's opening.
 const SAVES_WITH_COOLING_FIRST: [&str; 3] = [
-    include_str!("saves/cooling_first/fabrication_upgraded.json"),
-    include_str!("saves/cooling_first/cooling_offered.json"),
-    include_str!("saves/cooling_first/cooling_online.json"),
+    include_str!("saves/version_5/cooling_first/fabrication_upgraded.json"),
+    include_str!("saves/version_5/cooling_first/cooling_offered.json"),
+    include_str!("saves/version_5/cooling_first/cooling_online.json"),
 ];
 
 #[test]
@@ -254,9 +254,9 @@ fn a_station_saved_when_cooling_was_offered_first_is_offered_life_support_and_ca
 /// Saves written before services were retuned to need more crew and power: the station from the
 /// playtest, with fabrication far ahead, and two that grew for an hour, one well and one carelessly.
 const SAVES_BEFORE_THE_RETUNE: [&str; 3] = [
-    include_str!("saves/before_retune/fabrication_ahead.json"),
-    include_str!("saves/before_retune/well_played_for_an_hour.json"),
-    include_str!("saves/before_retune/only_fabrication_for_an_hour.json"),
+    include_str!("saves/version_5/before_retune/fabrication_ahead.json"),
+    include_str!("saves/version_5/before_retune/well_played_for_an_hour.json"),
+    include_str!("saves/version_5/before_retune/only_fabrication_for_an_hour.json"),
 ];
 
 #[test]
@@ -274,9 +274,9 @@ fn a_station_saved_before_services_needed_more_still_loads_and_can_thrive() {
 /// Saves written when crew arrived one at a time, up to 30 seconds apart, and when cooling and life
 /// support each ran fully with one crew member fewer. All their crew were at work.
 const SAVES_BEFORE_CREW_CAME_IN_GROUPS: [&str; 3] = [
-    include_str!("saves/before_crew_groups/well_played_for_five_minutes.json"),
-    include_str!("saves/before_crew_groups/well_played_for_an_hour.json"),
-    include_str!("saves/before_crew_groups/only_fabrication_for_an_hour.json"),
+    include_str!("saves/version_5/before_crew_groups/well_played_for_five_minutes.json"),
+    include_str!("saves/version_5/before_crew_groups/well_played_for_an_hour.json"),
+    include_str!("saves/version_5/before_crew_groups/only_fabrication_for_an_hour.json"),
 ];
 
 #[test]

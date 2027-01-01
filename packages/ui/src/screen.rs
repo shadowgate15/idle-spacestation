@@ -1,13 +1,15 @@
+use std::sync::Arc;
+
 use dioxus::prelude::*;
 use game::Service;
-use session::SystemClock;
+use session::{NewerSave, Session, SystemClock};
 
-use crate::appearance::use_appearance_provider;
+use crate::appearance::{use_appearance, use_appearance_provider};
 use crate::construction_block::ConstructionBlock;
 #[cfg(debug_assertions)]
 use crate::development_tools::DevelopmentTools;
 use crate::dialog::{use_dialogs_provider, ShownDialog};
-use crate::game_state::use_game_provider;
+use crate::game_state::{use_game_provider, use_session};
 use crate::headline::Headline;
 use crate::panels::{use_shown_panel_provider, KeyFigures, PanelList};
 use crate::service_block::ServiceBlock;
@@ -15,6 +17,7 @@ use crate::shape::Shape;
 use crate::sound::use_sound_provider;
 use crate::strip::Strip;
 use crate::too_narrow::TooNarrow;
+use crate::update_needed::UpdateNeeded;
 
 const THEME_CSS: Asset = asset!("/assets/styling/theme.css");
 const SCREEN_CSS: Asset = asset!("/assets/styling/screen.css");
@@ -22,20 +25,41 @@ const SCREEN_CSS: Asset = asset!("/assets/styling/screen.css");
 /// The whole folder is an asset so that the font licenses ship with the fonts.
 const FONTS: Asset = asset!("/assets/fonts");
 
-/// The game's only screen. It places the regions; each region owns its contents and styles.
+/// Everything the player sees: the station's screen, or what to do when this version of the game
+/// can't open their save.
+#[component]
+pub fn GameScreen() -> Element {
+    let session = use_session(SystemClock::start);
+    use_appearance_provider();
+    use_hook(|| document::eval(include_str!("whole_screen.js")));
+
+    rsx! {
+        Fonts {}
+        document::Stylesheet { href: THEME_CSS }
+
+        match session {
+            Ok(session) => rsx! {
+                StationScreen { session }
+            },
+            Err(NewerSave) => rsx! {
+                UpdateNeeded {}
+            },
+        }
+    }
+}
+
+/// The station's only screen. It places the regions; each region owns its contents and styles.
 ///
 /// The stylesheets choose between a full and a compact layout by the space there is. Both are made
 /// of the same elements, so nothing the player is doing is lost when the space changes, such as
 /// when a keyboard opens over a tablet.
 #[component]
-pub fn GameScreen() -> Element {
-    let game = use_game_provider(SystemClock::start);
+fn StationScreen(session: Signal<Arc<Session>>) -> Element {
+    let game = use_game_provider(session);
     use_sound_provider(game);
     use_shown_panel_provider();
-    let appearance = use_appearance_provider();
+    let (appearance, _) = use_appearance();
     let dialogs = use_dialogs_provider(game);
-
-    use_hook(|| document::eval(include_str!("whole_screen.js")));
 
     #[cfg(debug_assertions)]
     let development_tools = rsx! {
@@ -45,8 +69,6 @@ pub fn GameScreen() -> Element {
     let development_tools = rsx! {};
 
     rsx! {
-        Fonts {}
-        document::Stylesheet { href: THEME_CSS }
         document::Stylesheet { href: SCREEN_CSS }
 
         main {

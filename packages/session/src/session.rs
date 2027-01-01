@@ -3,7 +3,9 @@ use std::{
     time::Duration,
 };
 
-use game::{another_name, suggested_name, Absence, Action, Event, Refusal, Station, View};
+use game::{
+    another_name, suggested_name, Absence, Action, Event, LoadError, Refusal, Station, View,
+};
 
 use crate::{
     clock::{Clock, Moment},
@@ -14,6 +16,11 @@ use crate::{
 };
 
 const SAVE_EVERY: Duration = Duration::from_secs(5);
+
+/// The save is from a newer version of the game than this, so nothing was opened and the save is as
+/// it was. The player can carry on once the game is updated.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct NewerSave;
 
 /// One sitting of play, from opening the game to closing it. The station in it stays saved for as
 /// long as the game runs. Any thread may use it.
@@ -32,10 +39,10 @@ pub struct Session {
 
 impl Session {
     /// Resumes the saved station, or starts a new one, and has the storage keep it saved.
-    pub fn open(storage: Arc<dyn Storage>, clock: Arc<dyn Clock>) -> Arc<Self> {
+    pub fn open(storage: Arc<dyn Storage>, clock: Arc<dyn Clock>) -> Result<Arc<Self>, NewerSave> {
         // Time before this moment is what the save missed, and time after it is measured from here.
         let now = clock.now();
-        let resumed = resume(&*storage, now);
+        let resumed = resume(&*storage, now)?;
         let session = Arc::new(Self {
             station: LiveStation::new(resumed.station, clock.clone(), now),
             storage: storage.clone(),
@@ -51,7 +58,7 @@ impl Session {
             let session = session.clone();
             Box::new(move || session.save())
         });
-        session
+        Ok(session)
     }
 
     /// Runs the station for the time that has passed. Call it often while the player is there.
@@ -137,18 +144,22 @@ impl Session {
         *lock(&self.standing) = standing;
     }
 
-    /// The first save takes the save over from any other copy of the game. After that, finding
-    /// anything but this copy's own last save means that a newer one has done the same.
+    /// The first save takes the save over from any other copy of the game, except one of a newer
+    /// version that has saved since this one opened. After that, finding anything but this copy's
+    /// own last save means that a newer one has done the same.
     fn save_unless_taken_over(
         &self,
         last_saved: &mut Option<String>,
         text: String,
     ) -> Result<Standing, StorageError> {
         let _others_wait = self.storage.lock();
-        if last_saved.is_some() {
-            let found = self.storage.load(StorageKey::Station)?;
-            // A save that is gone, such as when the browser's data is cleared, is nobody's.
-            if found.is_some() && found != *last_saved {
+        // A save that is gone, such as when the browser's data is cleared, is nobody's.
+        if let Some(found) = self.storage.load(StorageKey::Station)? {
+            let is_anothers = match last_saved {
+                Some(last_saved) => found != *last_saved,
+                None => matches!(Station::load(&found), Err(LoadError::Newer)),
+            };
+            if is_anothers {
                 return Ok(Standing::TakenOver);
             }
         }
@@ -182,7 +193,7 @@ struct Resumed {
     standing: Standing,
 }
 
-fn resume(storage: &dyn Storage, now: Moment) -> Resumed {
+fn resume(storage: &dyn Storage, now: Moment) -> Result<Resumed, NewerSave> {
     let mut closed_for = Duration::ZERO;
     let (station, notice, standing) = match storage.load(StorageKey::Station) {
         Ok(None) => (new_station(now), None, Standing::Working),
@@ -197,17 +208,20 @@ fn resume(storage: &dyn Storage, now: Moment) -> Resumed {
                     .unwrap_or_default();
                 (station, None, Standing::Working)
             }
-            Err(error) => (new_station(now), Some(error.to_string()), Standing::Working),
+            Err(LoadError::Newer) => return Err(NewerSave),
+            Err(error @ (LoadError::Unreadable | LoadError::Incompatible)) => {
+                (new_station(now), Some(error.to_string()), Standing::Working)
+            }
         },
         Err(error) => {
             tracing::error!("Couldn't read the save: {error}");
             (new_station(now), None, Standing::OutOfReach)
         }
     };
-    Resumed {
+    Ok(Resumed {
         station,
         closed_for,
         notice,
         standing,
-    }
+    })
 }

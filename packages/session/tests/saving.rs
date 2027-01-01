@@ -5,6 +5,7 @@ mod common;
 use std::time::Duration;
 
 use game::{Action, Service, Station};
+use session::NewerSave;
 
 use common::{Computer, Trouble};
 
@@ -244,6 +245,35 @@ fn a_save_that_cannot_be_used_gives_way_to_a_new_station_that_says_why() {
         assert_eq!(saved_name(&computer), game.name());
         assert_eq!(computer.open_game().session.notice(), None);
     }
+}
+
+/// A save in a form that only a later version of the game knows.
+const NEWER_SAVE: &str = r#"{"version":9999,"stations":["Ahead"]}"#;
+
+#[test]
+fn a_save_from_a_newer_version_is_left_as_it_is_and_nothing_is_opened() {
+    let computer = Computer::with_save(NEWER_SAVE);
+
+    for _ in 0..2 {
+        assert!(matches!(computer.try_to_open_game(), Err(NewerSave)));
+    }
+
+    assert_eq!(computer.saved().as_deref(), Some(NEWER_SAVE));
+}
+
+#[test]
+fn a_game_yet_to_save_leaves_the_save_to_a_newer_version_opened_meanwhile() {
+    let computer = computer_with_station("Shared");
+    computer.set_trouble(Trouble::CannotWrite);
+    let older = computer.open_game();
+    computer.set_trouble(Trouble::None);
+    computer.put_save(Some(NEWER_SAVE));
+
+    older.save();
+    older.session.start_over();
+
+    assert_eq!(computer.saved().as_deref(), Some(NEWER_SAVE));
+    assert_eq!(older.session.notice().as_deref(), Some(TAKEN_OVER));
 }
 
 #[test]

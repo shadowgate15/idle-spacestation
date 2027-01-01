@@ -2,7 +2,7 @@ use std::{sync::Arc, time::Duration};
 
 use dioxus::prelude::*;
 use game::{Absence, Action, Event, Refusal, View};
-use session::{Clock, Session};
+use session::{Clock, NewerSave, Session};
 
 use crate::storage::use_storage;
 use crate::wait::use_wait;
@@ -86,12 +86,18 @@ impl GameState {
     }
 }
 
-/// Resumes the saved station or starts a new one, keeps it running and shares it with the components
-/// below. `start_clock` is called once, as the game opens.
-pub fn use_game_provider<C: Clock + 'static>(start_clock: fn() -> C) -> GameState {
+/// Resumes the saved station or starts a new one, unless the save is from a newer version.
+/// `start_clock` is called once, as the game opens.
+pub fn use_session<C: Clock + 'static>(
+    start_clock: fn() -> C,
+) -> Result<Signal<Arc<Session>>, NewerSave> {
     let storage = use_storage();
+    use_hook(|| Session::open(storage, Arc::new(start_clock())).map(Signal::new))
+}
+
+/// Keeps the station running and shares it with the components below.
+pub fn use_game_provider(session: Signal<Arc<Session>>) -> GameState {
     let wait = use_wait();
-    let session = use_signal(|| Session::open(storage, Arc::new(start_clock())));
     let view = use_memo(move || session.read().view());
     let absence = use_memo(move || session.read().absence());
     let notice = use_memo(move || session.read().notice());

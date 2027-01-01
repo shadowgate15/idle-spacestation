@@ -297,7 +297,7 @@ mod tests {
     use session::{Clock, Moment, Storage, StorageError, StorageKey};
 
     use super::*;
-    use crate::game_state::use_game_provider;
+    use crate::game_state::{use_game_provider, use_session};
     use crate::storage::use_storage_provider;
     use crate::wait::use_wait_provider;
 
@@ -348,7 +348,8 @@ mod tests {
         use_storage_provider(Saved(save));
         // The tests say when the station catches up.
         use_wait_provider(|_| std::future::pending());
-        let game = use_game_provider(|| PretendClock);
+        let session = use_session(|| PretendClock).expect("the save is from this version");
+        let game = use_game_provider(session);
         use_dialogs_provider(game);
 
         rsx! {

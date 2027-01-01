@@ -291,8 +291,9 @@ pub fn best_next(station: &Station) -> Part {
 /// Saves written just before there was any construction, both by the simulated planner with
 /// automation on: one too small to be offered it, and one large enough.
 pub const GROWING_BEFORE_CONSTRUCTION: &str =
-    include_str!("../saves/before_construction/growing.json");
-pub const LARGE_BEFORE_CONSTRUCTION: &str = include_str!("../saves/before_construction/large.json");
+    include_str!("../saves/version_5/before_construction/growing.json");
+pub const LARGE_BEFORE_CONSTRUCTION: &str =
+    include_str!("../saves/version_5/before_construction/large.json");
 
 /// The stage that is under way or comes next.
 pub fn current_stage(station: &Station) -> StageView {

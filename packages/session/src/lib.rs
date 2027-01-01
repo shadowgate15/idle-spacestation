@@ -12,5 +12,5 @@ mod session;
 mod storage;
 
 pub use clock::{Clock, Moment, SystemClock};
-pub use session::Session;
+pub use session::{NewerSave, Session};
 pub use storage::{Storage, StorageError, StorageKey};

@@ -3,6 +3,7 @@
 use std::{collections::BTreeSet, error::Error, fmt, time::Duration};
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
 use crate::{
     automation::{Automation, CrewPlacement},
@@ -18,18 +19,27 @@ use crate::{
     tuning,
 };
 
-/// Which saves this build can read. Raise it whenever a save written by an earlier build no longer
-/// loads, so that the player is told the save is from another version and not that it is damaged.
-const VERSION: u64 = 5;
+/// Changes what a save says about the station from how one version wrote it to how the next does, or
+/// gives `None` if it can't because something in it is missing or damaged.
+type Step = fn(&mut Map<String, Value>) -> Option<()>;
+
+/// The earliest version that can still be read. No player has a save from before it.
+const EARLIEST_VERSION: u64 = 5;
+
+/// One step for each version after the earliest, in order. Adding one is what makes a new version.
+/// "Changing what is saved" in the README says when that is needed, and what else to do.
+const STEPS: [Step; 0] = [];
+
+/// The version that this build writes.
+const VERSION: u64 = EARLIEST_VERSION + STEPS.len() as u64;
 
 /// The longest that any build has had crew take to arrive. A save may hold up to this, and loading
 /// brings it down to what this build allows.
 const LONGEST_ARRIVAL_INTERVAL: Duration = Duration::from_secs(30);
 
-/// The part of a save that every version can read.
+/// Only when a save was written, whatever else it holds.
 #[derive(Deserialize)]
-struct Header {
-    version: u64,
+struct Written {
     #[serde(default)]
     saved_at: Option<Duration>,
 }
@@ -44,14 +54,16 @@ struct Save<S> {
     station: S,
 }
 
-/// Why a station can't be resumed from a save. Displays as the station telling the player that
-/// it has started over.
+/// Why a station can't be resumed from a save. Displays as the station telling the player.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LoadError {
     /// It isn't a whole save, or it describes a station that can't exist.
     Unreadable,
-    /// It is from a version of the game that this one can't read.
+    /// It is from a version of the game so early that this one can't read it.
     Incompatible,
+    /// It is from a later version of the game than this. It may be a good save, so it must be kept
+    /// until the game is updated.
+    Newer,
 }
 
 impl fmt::Display for LoadError {
@@ -63,6 +75,9 @@ impl fmt::Display for LoadError {
             LoadError::Incompatible => {
                 "My save is from another version of me. I have started over as a new station."
             }
+            LoadError::Newer => {
+                "My save is from a newer version of me, so I can't read it until I am updated."
+            }
         })
     }
 }
@@ -71,7 +86,7 @@ impl Error for LoadError {}
 
 /// When a save was written, as the time since the start of 1970, or `None` if it doesn't say.
 pub fn saved_at(text: &str) -> Option<Duration> {
-    serde_json::from_str::<Header>(text).ok()?.saved_at
+    serde_json::from_str::<Written>(text).ok()?.saved_at
 }
 
 impl Station {
@@ -98,11 +113,9 @@ impl Station {
     /// The station that `save` wrote as `text`. One from an earlier build may also be offered a
     /// service, or automation, that it hadn't been yet, and be given a hint about launching.
     pub fn load(text: &str) -> Result<Self, LoadError> {
-        let header: Header = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
-        if header.version != VERSION {
-            return Err(LoadError::Incompatible);
-        }
-        let save: Save<Self> = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
+        let mut save: Value = serde_json::from_str(text).map_err(|_| LoadError::Unreadable)?;
+        bring_up_to_date(&mut save, EARLIEST_VERSION, &STEPS)?;
+        let save: Save<Self> = serde_json::from_value(save).map_err(|_| LoadError::Unreadable)?;
         let mut station = save.station;
         if !station.is_possible() {
             return Err(LoadError::Unreadable);
@@ -115,6 +128,27 @@ impl Station {
         station.follow_up(Happening::Loaded);
         Ok(station)
     }
+}
+
+/// Takes a save through every step after the version that wrote it, one version at a time. The first
+/// step follows the `earliest` version.
+fn bring_up_to_date(save: &mut Value, earliest: u64, steps: &[Step]) -> Result<(), LoadError> {
+    let version = save.get("version").and_then(Value::as_u64);
+    let version = version.ok_or(LoadError::Unreadable)?;
+    let steps_behind_it = version
+        .checked_sub(earliest)
+        .ok_or(LoadError::Incompatible)?;
+    let steps_ahead = usize::try_from(steps_behind_it)
+        .ok()
+        .and_then(|done| steps.get(done..))
+        .ok_or(LoadError::Newer)?;
+
+    for (step, next_version) in steps_ahead.iter().zip(version + 1..) {
+        let station = save.get_mut("station").and_then(Value::as_object_mut);
+        station.and_then(step).ok_or(LoadError::Unreadable)?;
+        save["version"] = next_version.into();
+    }
+    Ok(())
 }
 
 // Whether what was read is something play can lead to, since a save can be damaged or edited.
@@ -307,4 +341,123 @@ impl ServiceState {
 
 fn is_possible_level(level: u64) -> bool {
     (tuning::STARTING_LEVEL..=tuning::HIGHEST_COUNT).contains(&level)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use serde::de::DeserializeOwned;
+    use serde_json::json;
+
+    use super::*;
+    use crate::{automation::CrewPlacement, shortage::Shortage, upgrade::Part};
+
+    /// Pretend versions, each of which relies on what the one before it did: 3 to 4 renames a
+    /// field, and 4 to 5 counts in tenths.
+    const PRETEND_STEPS: [Step; 2] = [
+        |station| {
+            let ore = station.remove("ore")?;
+            station.insert("materials".to_owned(), ore);
+            Some(())
+        },
+        |station| {
+            let materials = station.get_mut("materials")?;
+            *materials = json!(materials.as_u64()? * 10);
+            Some(())
+        },
+    ];
+
+    fn brought_up_to_date(mut save: Value) -> Result<Value, LoadError> {
+        bring_up_to_date(&mut save, 3, &PRETEND_STEPS).map(|()| save)
+    }
+
+    #[test]
+    fn an_older_save_takes_every_step_after_its_own_version() {
+        let now = json!({ "version": 5, "saved_at": 9, "station": { "materials": 70 } });
+
+        for older in [
+            json!({ "version": 3, "saved_at": 9, "station": { "ore": 7 } }),
+            json!({ "version": 4, "saved_at": 9, "station": { "materials": 7 } }),
+            now.clone(),
+        ] {
+            assert_eq!(brought_up_to_date(older), Ok(now.clone()));
+        }
+    }
+
+    #[test]
+    fn a_save_from_outside_the_known_versions_takes_no_step() {
+        for (version, error) in [
+            (2, LoadError::Incompatible),
+            (6, LoadError::Newer),
+            (u64::MAX, LoadError::Newer),
+        ] {
+            let save = json!({ "version": version, "station": { "ore": 7 } });
+            assert_eq!(brought_up_to_date(save), Err(error));
+        }
+    }
+
+    #[test]
+    fn an_older_save_that_a_step_cannot_follow_is_unreadable() {
+        for save in [
+            json!({ "version": 3, "station": {} }),
+            json!({ "version": 3, "station": [] }),
+            json!({ "version": 3 }),
+            json!({ "version": 4, "station": { "materials": "lots" } }),
+        ] {
+            assert_eq!(brought_up_to_date(save), Err(LoadError::Unreadable));
+        }
+    }
+
+    /// An earlier build of the same version would call a save with anything new in it damaged, and
+    /// start over. Only a new version number tells it to leave the save alone.
+    #[test]
+    fn what_a_save_can_hold_only_changes_with_the_version() {
+        let path = format!(
+            "{}/tests/saves/version_{VERSION}/format.txt",
+            env!("CARGO_MANIFEST_DIR")
+        );
+        let written_down = fs::read_to_string(&path).unwrap_or_default();
+
+        let format = format();
+
+        assert!(
+            written_down.lines().eq(format.lines()),
+            "What a save can hold is not what {path} says. See \"Changing what is saved\" in \
+             packages/game/README.md. It can now hold:\n{format}"
+        );
+    }
+
+    /// Every field and name that a save can hold. It doesn't say what each field's value can be.
+    fn format() -> String {
+        [
+            names::<Save<Station>>("Save"),
+            names::<Station>("Station"),
+            names::<Reactor>("Reactor"),
+            names::<Service>("Service"),
+            names::<ServiceState>("ServiceState"),
+            names::<OnlineService>("OnlineService"),
+            names::<Automation>("Automation"),
+            names::<CrewPlacement>("CrewPlacement"),
+            names::<Construction>("Construction"),
+            names::<Stage>("Stage"),
+            names::<Launch>("Launch"),
+            names::<Run>("Run"),
+            names::<Shortage>("Shortage"),
+            names::<ShortageWatch>("ShortageWatch"),
+            names::<Event>("Event"),
+            names::<Part>("Part"),
+        ]
+        .concat()
+    }
+
+    /// The fields or variants of a type, which it lists when it is given one that it doesn't have.
+    fn names<T: DeserializeOwned>(of: &str) -> String {
+        let error = serde_json::from_value::<T>(json!({ "?": null })).err();
+        let error = error.expect("nothing has this name").to_string();
+        let (_, names) = error
+            .split_once(", expected ")
+            .unwrap_or_else(|| panic!("{of} accepts any name: {error}"));
+        format!("{of}: {names}\n")
+    }
 }

@@ -47,7 +47,7 @@ fn attentive_players_balance_the_station_and_grow_every_part() {
 /// The planner's own station from just before it could build anything, which saves playing up to
 /// there.
 fn large_station() -> Station {
-    let save = include_str!("../../game/tests/saves/before_construction/large.json");
+    let save = include_str!("../../game/tests/saves/version_5/before_construction/large.json");
     Station::load(save).unwrap()
 }
 
