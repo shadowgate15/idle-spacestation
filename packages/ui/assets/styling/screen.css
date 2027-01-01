@@ -32,12 +32,14 @@
            strip is left there. Its words stay this far from the side. */
         --list-edge: max(12px, var(--edge-right));
 
+        /* The list is never too narrow for its longest line at the size of the text, which a tall
+           window makes larger. */
         grid-template:
             "headline panel list" auto
             "shape panel list" minmax(0, 1fr)
             "figures panel list" auto
             / minmax(0, 1fr) clamp(228px, 39.5vw, 460px)
-            calc(clamp(94px, 13vw, 140px) + var(--list-edge));
+            calc(max(clamp(94px, 13vw, 140px), 7 * var(--compact-text)) + var(--list-edge));
         column-gap: clamp(8px, 1.6vw, 22px);
         /* Follows a phone browser's bars as they come and go. */
         height: 100dvh;
