@@ -1,33 +1,9 @@
+[application]
+# From where `dx` runs, which is the repo root. It replaces the one `dx` would write, so settings under
+# `[ios]` that belong in it do nothing.
+ios_info_plist = "packages/mobile/ios/Info.plist"
+
 [bundle]
 # Phones keep the player's station by this. Under another identifier the app is a different one,
-# installed beside this one and with no station.
+# installed beside this one and with no station. iPhones read it from ios/Info.plist.
 identifier = "com.shadowgate15.idlespacestation"
-
-# The orientations that an iPhone may start the app in. `dx` lists upright too, and then a page that
-# starts that way can't tell which side the notch is on once the app has turned sideways.
-[ios.plist]
-"UISupportedInterfaceOrientations~iphone" = [
-    "UIInterfaceOrientationLandscapeLeft",
-    "UIInterfaceOrientationLandscapeRight",
-]
-
-# The icon's files, which the build script adds. The app's name is in `packages/app-icon` too.
-[ios.plist.CFBundleIcons.CFBundlePrimaryIcon]
-CFBundleIconFiles = ["AppIcon20x20", "AppIcon29x29", "AppIcon40x40", "AppIcon60x60"]
-
-[ios.plist."CFBundleIcons~ipad".CFBundlePrimaryIcon]
-CFBundleIconFiles = [
-    "AppIcon20x20",
-    "AppIcon29x29",
-    "AppIcon40x40",
-    "AppIcon76x76",
-    "AppIcon83.5x83.5",
-]
-
-# iOS requires a scene from apps built with the iOS 27 SDK or later. The class is in src/scene.rs.
-[ios.plist.UIApplicationSceneManifest]
-UIApplicationSupportsMultipleScenes = false
-
-[[ios.plist.UIApplicationSceneManifest.UISceneConfigurations.UIWindowSceneSessionRoleApplication]]
-UISceneConfigurationName = "Default"
-UISceneDelegateClassName = "SpacestationSceneDelegate"

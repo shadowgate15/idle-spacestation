@@ -1,3 +1,0 @@
-/* `dx` calls the app "Mobile" in its Info.plist. iOS shows these instead, in every language. */
-"CFBundleDisplayName" = "Spacestation";
-"CFBundleName" = "Spacestation";

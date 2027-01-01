@@ -5,11 +5,11 @@
 //! app, when the player leaves or returns. This puts the app's window in its scene and passes that
 //! news on to where Dioxus still listens for it.
 //!
-//! `Dioxus.toml` names [`SceneDelegate`] to the system. Once Dioxus handles scenes itself
+//! `ios/Info.plist` names [`SceneDelegate`] to the system. Once Dioxus handles scenes itself
 //! (<https://github.com/DioxusLabs/dioxus/issues/5853>), remove this file and that entry.
 
-// Dioxus only hears of the player leaving through deprecated calls, and what replaces a scene's
-// `coordinateSpace` needs iOS 16.
+// Dioxus only hears of the player leaving through deprecated calls. A scene's `coordinateSpace` is
+// deprecated too, but still works.
 #![allow(deprecated)]
 
 use std::cell::RefCell;
