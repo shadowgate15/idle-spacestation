@@ -92,11 +92,11 @@ impl Storage for FileStorage {
         self.write(file_name(key), text.as_bytes())
     }
 
-    fn set_station_aside(&self, now: Duration) -> Result<(), StorageError> {
+    fn set_station_aside(&self, found_at: Duration) -> Result<(), StorageError> {
         // `load` gives damaged text only as well as it can, so this copies the file itself.
         let station = fs::read(self.folder()?.join(file_name(StorageKey::Station)))?;
         self.write(
-            &format!("station-damaged-{}.json", now.as_millis()),
+            &format!("station-damaged-{}.json", found_at.as_millis()),
             &station,
         )
     }

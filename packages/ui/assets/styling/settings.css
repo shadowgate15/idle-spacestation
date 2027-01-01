@@ -9,7 +9,7 @@
     gap: 16px;
     width: 372px;
     /* It starts this far down. Pasting a station can make it taller than the space below. */
-    max-height: calc(100dvh - 66px - 12px);
+    max-height: calc(100dvh - max(22px, var(--edge-top)) - 44px - max(12px, var(--edge-bottom)));
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 18px 20px 20px;

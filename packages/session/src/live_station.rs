@@ -61,7 +61,8 @@ impl LiveStation {
     }
 
     /// While the game runs, the station is caught up at least every minute or so, even in the
-    /// background. A longer time means that the game was closed or the computer asleep.
+    /// background. A longer time means that the game was closed, the computer asleep or the station on its way
+    /// from another device.
     fn pass(&self, station: &mut Station, elapsed: Duration) {
         if let Some(new) = station.advance_through_absence(elapsed) {
             // It is told in the greeting, and nothing of it makes a sound.

@@ -78,15 +78,24 @@ pub fn write(save: &str) -> String {
     format!("{START}{}{END}", STANDARD_NO_PAD.encode(compressed))
 }
 
-/// The first copied station in a text.
+/// The first copied station in a text that can be used, or what is wrong with the last. There may
+/// be several, such as when the player pastes again after one that was cut short.
 pub fn read(text: &str, now: Moment) -> Result<CopiedStation, CopiedStationError> {
     // Emails break long lines, and quote them with marks at the start of each.
     let text = without_marks(text);
-    let (_, rest) = text
-        .split_once(&without_marks(START))
-        .ok_or(CopiedStationError::NotAStation)?;
-    let (encoded, _) = rest.split_once(END).ok_or(CopiedStationError::Damaged)?;
+    let start = without_marks(START);
+    let mut problem = CopiedStationError::NotAStation;
+    for rest in text.split(&start).skip(1) {
+        match read_after_start(rest, now) {
+            Ok(copied) => return Ok(copied),
+            Err(error) => problem = error,
+        }
+    }
+    Err(problem)
+}
 
+fn read_after_start(text: &str, now: Moment) -> Result<CopiedStation, CopiedStationError> {
+    let (encoded, _) = text.split_once(END).ok_or(CopiedStationError::Damaged)?;
     let save = decode(encoded).ok_or(CopiedStationError::Damaged)?;
     let station = Station::load(&save).map_err(|error| match error {
         LoadError::Newer => CopiedStationError::Newer,

@@ -10,7 +10,7 @@ use session::NewerSave;
 use common::{Computer, Trouble};
 
 const OUT_OF_REACH: &str =
-    "I can't reach the place my save is kept. This is a new station, and it won't be saved.";
+    "I can't reach the place my save is kept. This is another station, and it won't be saved.";
 const NOT_SAVING: &str =
     "I can't save. I will keep trying, but if you close me now, anything since my last save is lost.";
 const TAKEN_OVER: &str =
@@ -260,6 +260,10 @@ fn a_damaged_save_is_not_replaced_until_a_copy_of_it_is_kept() {
     computer.set_trouble(Trouble::None);
     game.save();
     assert_eq!(computer.set_aside(), ["not a save"]);
+    // Only now is there a copy to speak of.
+    assert_eq!(game.session.notice().as_deref(), Some(DAMAGED));
+    game.session.dismiss_notice();
+    assert_eq!(game.session.notice(), None);
     assert_eq!(saved_name(&computer), game.name());
 }
 

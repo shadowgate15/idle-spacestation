@@ -7,7 +7,7 @@ use std::time::Duration;
 use game::{Action, Service};
 use session::CopiedStationError;
 
-use common::{Computer, Copy};
+use common::{Computer, Copy, Trouble};
 
 const HOUR: Duration = Duration::from_secs(60 * 60);
 
@@ -157,6 +157,63 @@ fn text_without_a_usable_station_says_what_is_wrong() {
             "{changed}"
         );
     }
+}
+
+#[test]
+fn a_good_copy_pasted_after_a_bad_one_is_read() {
+    let phone = game_making_materials(&Computer::new(), "Second Try");
+    let text = phone.session.copy_station();
+    let game = Computer::new().open_game();
+
+    for before in [&text[..100], "My [Idle Spacestation save]: ", NEWER] {
+        let copied = game.session.read_copied(&format!("{before}{text}"));
+        assert_eq!(copied.expect(before).view().name, "Second Try");
+    }
+}
+
+#[test]
+fn a_copied_station_is_saved_once_saving_works_again() {
+    let text = game_making_materials(&Computer::new(), "From the Phone")
+        .session
+        .copy_station();
+    let computer = Computer::new();
+    let game = computer.open_game();
+    computer.set_trouble(Trouble::CannotWrite);
+
+    paste(&text, &game);
+    assert_eq!(game.name(), "From the Phone");
+    assert!(game.session.notice().is_some());
+
+    computer.set_trouble(Trouble::None);
+    game.save();
+    assert_eq!(game.session.notice(), None);
+    assert_eq!(computer.open_game().name(), "From the Phone");
+}
+
+#[test]
+fn a_copied_station_leaves_a_save_that_is_not_this_games_alone_and_says_so() {
+    let text = game_making_materials(&Computer::new(), "From the Phone")
+        .session
+        .copy_station();
+
+    let taken_over = Computer::new();
+    let older = taken_over.open_game();
+    let newer = taken_over.open_game();
+    newer.rename("Kept");
+    newer.save();
+    paste(&text, &older);
+    assert!(older.session.notice().is_some());
+    assert_eq!(taken_over.open_game().name(), "Kept");
+
+    let out_of_reach = Computer::new();
+    out_of_reach.open_game().rename("Unsaved");
+    let saved = out_of_reach.saved();
+    out_of_reach.set_trouble(Trouble::CannotRead);
+    let game = out_of_reach.open_game();
+    game.session.dismiss_notice();
+    paste(&text, &game);
+    assert!(game.session.notice().is_some());
+    assert_eq!(out_of_reach.saved(), saved);
 }
 
 /// Written by the first version that could copy a station. Later ones have to read it as it is.

@@ -26,9 +26,15 @@ pub fn AnotherDevice(onreplaced: EventHandler) -> Element {
             p { id: "another-device", class: "settings-title", "Another device" }
             div { class: "settings-row",
                 CopyButton {
-                    oncopied: move |outcome| {
+                    onpress: move |_| {
                         pasting.set(false);
-                        copied.set(Some(outcome));
+                        copied.set(None);
+                    },
+                    oncopied: move |outcome| {
+                        // The browser may ask the player first, who may have moved on by then.
+                        if !pasting() {
+                            copied.set(Some(outcome));
+                        }
                     },
                 }
                 button {
@@ -75,7 +81,7 @@ enum Copied {
 }
 
 #[component]
-fn CopyButton(oncopied: EventHandler<Copied>) -> Element {
+fn CopyButton(onpress: EventHandler, oncopied: EventHandler<Copied>) -> Element {
     let game = use_game();
 
     rsx! {
@@ -83,6 +89,7 @@ fn CopyButton(oncopied: EventHandler<Copied>) -> Element {
             class: "small-button",
             r#type: "button",
             onclick: move |_| {
+                onpress.call(());
                 let text = game.copy_station();
                 // Started before the press is over, because browsers allow it only during one.
                 let copying = document::eval(&copy_script(&text));

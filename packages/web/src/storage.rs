@@ -17,12 +17,11 @@ impl Storage for WebStorage {
         local_storage()?.set_item(name(key), text).map_err(describe)
     }
 
-    fn set_station_aside(&self, now: Duration) -> Result<(), StorageError> {
+    fn set_station_aside(&self, found_at: Duration) -> Result<(), StorageError> {
         let station = name(StorageKey::Station);
-        let Some(text) = local_storage()?.get_item(station).map_err(describe)? else {
-            return Ok(());
-        };
-        let aside = format!("{station}.damaged.{}", now.as_millis());
+        let text = self.load(StorageKey::Station)?;
+        let text = text.ok_or("there is no station to set aside")?;
+        let aside = format!("{station}.damaged.{}", found_at.as_millis());
         local_storage()?.set_item(&aside, &text).map_err(describe)
     }
 
