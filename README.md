@@ -65,3 +65,7 @@ dx serve -p desktop
 dx serve -p web
 dx serve -p mobile --ios # or --android
 ```
+
+## License
+
+Idle Spacestation is not open source. You may read the code here, but not copy, build or sell the game without permission. See [LICENSE](LICENSE).
