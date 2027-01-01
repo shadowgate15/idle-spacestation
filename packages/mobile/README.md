@@ -29,7 +29,7 @@ It makes a release build for real devices, adds the details of Xcode that Apple 
 - **The oldest iOS** the app installs on is 18.0, because nothing older has been tested. It is `MinimumOSVersion` in `ios/Info.plist`, and `.cargo/config.toml` builds the code for it.
 - **If the build fails over a missing reason**, a library has started to use a function that Apple wants explained. Find out what for, then add the matching reason to `ios/PrivacyInfo.xcprivacy`.
 
-## Testing an iPhone build
+## Testing an iPhone or iPad build
 
 On a Mac, from the repo root:
 
@@ -41,5 +41,14 @@ packages/mobile/test-in-simulator.sh target/dx/mobile/debug/ios/Mobile.app
 For a release build, add `--release` to the first command and use `release` in place of `debug` in the second.
 
 The script opens the build in a new simulator, takes a screenshot of the launch screen and one of the game, then deletes the simulator. It fails if the app closes, or if the simulator holds any other build before or after the test. It can't tell whether the game looks right, so look at the screenshots: `target/simulator-screenshot.png`, unless you give another path as a second argument, and one beside it ending in `-launch`.
+
+It simulates an iPhone 16 on the newest iOS that Xcode has, in light mode. Options before the build's path change that, and each can be left out:
+
+```bash
+packages/mobile/test-in-simulator.sh --device "iPad mini (A17 Pro)" --ios 18.5 --appearance dark \
+    target/dx/mobile/debug/ios/Mobile.app
+```
+
+`xcrun simctl list devicetypes runtimes` shows the devices and the iOS versions installed.
 
 Use it instead of `simctl install`, even with a simulator's ID. `dx serve -p mobile --ios` installs to whichever simulator is `booted`, so one running in another checkout can replace the build you are testing. The script keeps its simulator in a private device set, which `booted` can't reach.
