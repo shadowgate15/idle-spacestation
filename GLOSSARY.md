@@ -63,7 +63,7 @@ _Avoid_: Bot, manager, autopilot
 The degree to which a station's power, services and crew meet each other's needs, expressed as the average efficiency of the services that are online, construction only while a stage is under way. Poor balance makes a station inefficient but never causes loss.
 
 **Absence**:
-A stretch of time when the game was closed or the computer was asleep. The station runs through it just as it does while the player is there.
+A stretch of time when the game was closed, the computer was asleep or the station was on its way from another device. The station runs through it just as it does while the player is there.
 _Avoid_: Offline time, idle time
 
 **Hum**:
