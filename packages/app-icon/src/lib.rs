@@ -1,4 +1,4 @@
-//! Puts the app icon, and phones' name for the app, where `dx` has no setting for them.
+//! Puts the app icon, and what else a phone app needs, where `dx` has no setting for them.
 //!
 //! `dx` 0.7 gives phone apps and a served Mac app its own icon. It has already laid out the app's
 //! project when Cargo runs, so the build scripts of `mobile` and `desktop` add ours to it, much as
@@ -7,6 +7,8 @@
 use std::{
     env, fs, io,
     path::{Path, PathBuf},
+    process::Command,
+    time::SystemTime,
 };
 
 /// Adds the icon and name to the Android project that `dx` is building.
@@ -22,20 +24,86 @@ pub fn add_to_android_app() {
         .ancestors()
         .find(|folder| folder.ends_with("src/main"))
         .expect("Kotlin files belong in src/main");
-    add("android", main);
+    add(&exports("android"), main);
 }
 
-/// Adds the icon and name to the iPhone and iPad app that `dx` is building from the binary.
-pub fn add_to_ios_app(binary: &str) {
-    for app in apple_apps(binary, "ios") {
-        add("ios", &app);
+/// Adds the compiled `Assets.xcassets` and the privacy manifest from a folder to the iPhone and iPad
+/// app that `dx` is building from the binary.
+pub fn add_to_ios_app(binary: &str, folder: &Path) {
+    let apps = apple_apps(binary, "ios");
+    if apps.is_empty() {
+        return;
     }
+    let assets = compile_assets(&folder.join("Assets.xcassets"))
+        .unwrap_or_else(|error| panic!("the iPhone app's assets can't be compiled: {error}"));
+    let privacy = Path::new("PrivacyInfo.xcprivacy");
+    for app in apps {
+        add(&assets, &app);
+        add(&folder.join(privacy), &app.join(privacy));
+    }
+}
+
+/// Compiles an asset catalog into files that iOS reads, and returns their folder.
+fn compile_assets(catalog: &Path) -> io::Result<PathBuf> {
+    println!("cargo:rerun-if-changed={}", catalog.display());
+    let out = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets it for build scripts"));
+    let compiled = out.join("assets");
+    let archive = compiled.join("Assets.car");
+    // Two runs of `actool` may not write the same bytes, and a change makes Cargo run this again.
+    if fs::metadata(&archive)
+        .and_then(|archive| archive.modified())
+        .is_ok_and(|compiled| newest(catalog).is_ok_and(|changed| changed < compiled))
+    {
+        return Ok(compiled);
+    }
+
+    let target = env::var("TARGET").expect("Cargo sets it for build scripts");
+    let platform = if target == "aarch64-apple-ios" {
+        "iphoneos"
+    } else {
+        "iphonesimulator"
+    };
+    let oldest_ios = env::var("IPHONEOS_DEPLOYMENT_TARGET").expect("set in .cargo/config.toml");
+    fs::create_dir_all(&compiled)?;
+    let output = Command::new("xcrun")
+        .args(["actool", "--output-format", "human-readable-text"])
+        .args(["--errors", "--warnings", "--app-icon", "AppIcon"])
+        .args(["--target-device", "iphone", "--target-device", "ipad"])
+        .args(["--platform", platform])
+        .args(["--minimum-deployment-target", &oldest_ios])
+        // What it says belongs in Info.plist is there already.
+        .arg("--output-partial-info-plist")
+        .arg(out.join("assets-info.plist"))
+        .arg("--compile")
+        .arg(&compiled)
+        .arg(catalog)
+        .output()?;
+    // It can fail and still report success.
+    if !output.status.success() || !archive.is_file() {
+        return Err(io::Error::other(format!(
+            "actool: {}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        )));
+    }
+    Ok(compiled)
+}
+
+/// When anything in a folder last changed.
+fn newest(path: &Path) -> io::Result<SystemTime> {
+    let mut newest = fs::metadata(path)?.modified()?;
+    if path.is_dir() {
+        for entry in fs::read_dir(path)? {
+            newest = newest.max(self::newest(&entry?.path())?);
+        }
+    }
+    Ok(newest)
 }
 
 /// Adds the icon to the Mac app that `dx` is building from the binary.
 pub fn add_to_mac_app(binary: &str) {
     for app in apple_apps(binary, "macos") {
-        add("macos", &app.join("Contents/Resources"));
+        add(&exports("macos"), &app.join("Contents/Resources"));
     }
 }
 
@@ -68,13 +136,16 @@ fn apple_apps(binary: &str, system: &str) -> Vec<PathBuf> {
     apps
 }
 
-/// Copies the exports for a platform into a folder. `dx` empties or rewrites some of these at each
-/// start, so Cargo is told to run the build script again when they change.
-fn add(platform: &str, to: &Path) {
-    let from = Path::new(env!("CARGO_MANIFEST_DIR"))
+fn exports(platform: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("exports")
-        .join(platform);
-    copy(&from, to).unwrap_or_else(|error| panic!("the icon can't be copied to {to:?}: {error}"));
+        .join(platform)
+}
+
+/// Copies a file, or what is in a folder. `dx` empties or rewrites some of these at each start, so
+/// Cargo is told to run the build script again when they change.
+fn add(from: &Path, to: &Path) {
+    copy(from, to).unwrap_or_else(|error| panic!("{from:?} can't be copied to {to:?}: {error}"));
 }
 
 fn copy(from: &Path, to: &Path) -> io::Result<()> {
@@ -90,7 +161,10 @@ fn copy(from: &Path, to: &Path) -> io::Result<()> {
         if fs::read(to).ok().as_ref() != Some(&ours) {
             fs::write(to, ours)?;
         }
-        println!("cargo:rerun-if-changed={}", from.display());
+        // Cargo would take a file this script has made for one that changed since it ran.
+        if !from.starts_with(env::var_os("OUT_DIR").expect("Cargo sets it for build scripts")) {
+            println!("cargo:rerun-if-changed={}", from.display());
+        }
         println!("cargo:rerun-if-changed={}", to.display());
     }
     Ok(())

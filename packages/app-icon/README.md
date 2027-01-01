@@ -6,13 +6,13 @@
 cargo run -p app-icon --example export
 ```
 
-A test fails while an export doesn't match. `tests/drawing` holds the sizes and shapes. The `.xml` files in `exports/android`, the `.strings` file in `exports/ios` and the web's `manifest.webmanifest` are written by hand. The first and last also hold the background color, so change it there too.
+A test fails while an export doesn't match. `tests/drawing` holds the sizes and shapes. The `.xml` files in `exports/android` and the web's `manifest.webmanifest` are written by hand. They also hold the background color, so change it there too.
 
 ## Where each platform gets its icon and name
 
 | Platform | Icon | Name |
 | --- | --- | --- |
-| iPhone, iPad | `exports/ios`, added by `mobile`'s build script and listed in its `Dioxus.toml` | `exports/ios/en.lproj/InfoPlist.strings` |
+| iPhone, iPad | `packages/mobile/ios/Assets.xcassets`, compiled by `mobile`'s build script | `packages/mobile/ios/Info.plist` |
 | Android | `exports/android`, added by `mobile`'s build script | `exports/android/res/values/strings.xml` |
 | Mac | `exports/macos`, added by `desktop`'s build script or `dx bundle` | `packages/desktop/Info.plist` and `Dioxus.toml` |
 | Windows | `exports/windows`, from `packages/desktop/Dioxus.toml` | `packages/desktop/Dioxus.toml` |

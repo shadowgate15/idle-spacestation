@@ -36,23 +36,11 @@ pub fn exports() -> Result<Vec<(String, Vec<u8>)>> {
     let mut files = Vec::new();
     let mut add = |path: &str, bytes| files.push((path.to_owned(), bytes));
 
-    for (name, pixels) in [
-        ("AppIcon20x20@2x", 40),
-        ("AppIcon20x20@3x", 60),
-        ("AppIcon29x29@2x", 58),
-        ("AppIcon29x29@3x", 87),
-        ("AppIcon40x40@2x", 80),
-        ("AppIcon40x40@3x", 120),
-        ("AppIcon60x60@2x", 120),
-        ("AppIcon60x60@3x", 180),
-        ("AppIcon76x76@2x~ipad", 152),
-        ("AppIcon83.5x83.5@2x~ipad", 167),
-    ] {
-        add(
-            &format!("app-icon/exports/ios/{name}.png"),
-            square.opaque_png(pixels)?,
-        );
-    }
+    // Xcode draws every other size that an iPhone or iPad needs from this.
+    add(
+        "mobile/ios/Assets.xcassets/AppIcon.appiconset/icon.png",
+        square.opaque_png(1024)?,
+    );
 
     for (density, scale) in DENSITIES {
         let folder = format!("app-icon/exports/android/res/mipmap-{density}");

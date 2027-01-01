@@ -16,7 +16,8 @@ fail() {
 target="$(cd "$(dirname "$0")/../.." && pwd)/target"
 screenshot="${2:-$target/simulator-screenshot.png}"
 mkdir -p "$target"
-rm -f "$screenshot" # so a failed test can't leave an earlier build's picture
+launch_screenshot="${screenshot%.png}-launch.png"
+rm -f "$screenshot" "$launch_screenshot" # so a failed test can't leave an earlier build's picture
 work="$(mktemp -d "$target/private-simulator.XXXXXX")"
 devices="$work/devices"
 mkdir "$devices"
@@ -63,10 +64,16 @@ simctl bootstatus "$id" -b >/dev/null
 simctl install "$id" "$app"
 check_installed_build "Before the test"
 
+# The system shows the launch screen until the app draws, and this keeps the app from starting to.
+simctl launch --wait-for-debugger "$id" "$bundle_id" >/dev/null
+sleep 5
+simctl io "$id" screenshot "$launch_screenshot"
+simctl terminate "$id" "$bundle_id"
+
 launched="$(simctl launch "$id" "$bundle_id")" # "<bundle id>: <process id>"
 sleep 30 # for the game to draw itself, which is slow when several simulators are starting
 simctl io "$id" screenshot "$screenshot"
 
 check_installed_build "After the test"
 kill -0 "${launched##*: }" 2>/dev/null || fail "the app opened, then closed"
-echo "PASSED: the app opened and stayed open. Check the screenshot: $screenshot"
+echo "PASSED: the app opened and stayed open. Check the screenshots: $launch_screenshot and $screenshot"
