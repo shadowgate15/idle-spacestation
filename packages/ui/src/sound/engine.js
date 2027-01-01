@@ -36,6 +36,8 @@ const VOLUME_CHANGES_OVER = 0.06;
 const FADES_OVER = 0.4;
 // How long to wait for a fade before stopping, in milliseconds.
 const FADED_AFTER = 2000;
+// How long the context's time may stand still before it counts as stuck, in milliseconds.
+const STUCK_AFTER = 1000;
 // How late a cue may still be played, in milliseconds.
 const CUE_EXPIRES_AFTER = 1000;
 
@@ -283,6 +285,7 @@ let hum = null;
 let settings = null;
 let isOutOfSight = false;
 let stopping = 0;
+let checking = 0;
 // A cue that came while the context was starting, and when.
 let waiting = null;
 
@@ -327,6 +330,20 @@ function update() {
         stopping = setTimeout(() => context.suspend(), FADED_AFTER);
     }
     follow();
+    restartIfStuck();
+}
+
+// An iPhone refuses sound to an app that it opened in the background, or that only just came to the
+// front. The context then says that it is running, but its time stands still and nothing is heard
+// until it is stopped and started again. Starting it leads back here, so this repeats until it works.
+function restartIfStuck() {
+    clearTimeout(checking);
+    if (!mayBeHeard() || context.state !== "running") return;
+    const before = context.currentTime;
+    checking = setTimeout(() => {
+        if (!mayBeHeard() || context.state !== "running" || context.currentTime !== before) return;
+        context.suspend().then(update, () => {});
+    }, STUCK_AFTER);
 }
 
 // Returning to an iPhone app, the first try to start again can come too early to succeed.
