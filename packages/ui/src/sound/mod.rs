@@ -10,7 +10,6 @@ use dioxus::logger::tracing;
 use dioxus::prelude::*;
 use serde::Serialize;
 
-use crate::clock::calendar_time;
 use crate::game_state::GameState;
 use cue::{Cue, CuePicker};
 use hum::Hum;
@@ -64,7 +63,7 @@ pub fn use_sound_provider(game: GameState) {
 
     let mut picker = use_hook(|| CopyValue::new(CuePicker::default()));
     use_effect(move || {
-        let cue = picker.write().pick(game.take_events(), calendar_time());
+        let cue = picker.write().pick(game.take_events(), game.open_for());
         if let Some(cue) = cue {
             tell(Message::Cue(cue));
         }

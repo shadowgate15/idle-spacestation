@@ -7,19 +7,19 @@ The game screen shared by every platform. Keep its dependencies platform-neutral
 - The page covers a phone's whole screen, notch and all. Anything that reaches an edge keeps clear of it with the `--edge-` sizes in `theme.css`.
 - `src/panels.rs` holds which region a compact screen shows, the list the player picks it from, and the key figures under the shape.
 - Under `pointer: coarse`, everything that can be pressed is at least 44 pixels in both directions, apart from the development tools.
-- `src/game_state.rs` holds the station and shares it. Components read `use_game().view()` and send player actions with `apply`; the rules are in `packages/game`.
-- `src/live_station.rs` is the station itself, shared between the interface and saving.
-- `src/clock.rs` is how each platform crate tells the game how much time has passed. It checks a timer against the calendar, because many computers stop their timers while asleep.
+- `src/game_state.rs` opens the session and turns its changes into signals. Components read `use_game().view()` and send player actions with `apply`; the rules are in [`packages/game`](../game), and resuming and saving are in [`packages/session`](../session).
+- `src/wait.rs` shares the way to wait that each platform crate supplies. The session measures how much time has really passed.
 - `src/shape.rs` works out the central shape's outline from the balance. All easing and drifting is CSS, in `shape.css`, so it runs no code while nothing changes.
-- `src/saving.rs` resumes the station and saves it through the storage each platform crate supplies. Each platform runs the saves itself, so they carry on while Dioxus is stalled. The copy of the game opened last has the save, and any other stops saving.
+- `src/storage.rs` shares the storage that each platform crate supplies. The session keeps the station in it, and the appearance and the sound settings are kept there too.
 - `src/settings.rs` is the panel for the station's name, the appearance, sound and starting over. `src/appearance.rs` holds and stores the appearance, apart from the station's save.
 - `src/sound/` is the station's hum and the short cues for events. Rust decides what should be heard, and `engine.js` generates it with Web Audio, so there are no sound files. Browsers stay silent until the player first presses something; the desktop app doesn't.
-- `src/automation.rs` is the dialog in which automation is bought and configured, and the button in the strip that opens it. The rest of the screen is `inert` while it is open.
+- `src/automation.rs` is the dialog in which automation is bought and configured, and the button in the strip that opens it.
 - `src/absence.rs` is the dialog that tells a returning player what the station did while the game was closed or the computer asleep.
 - `src/launch.rs` is where the new station is named and launched, the closing screen that follows and what construction's block shows from then on, which can open the closing screen again.
-- `src/dialog.rs` is the box all three dialogs share, which keeps the focus inside.
+- `src/dialog.rs` decides which dialog shows, an absence before any the player opened, and holds the box they share. The rest of the screen is `inert` exactly while one shows. It moves the focus in, keeps it inside and puts it back afterwards. A new dialog says there what is in it, and a `DialogButton` opens it.
 - `src/notice.rs` tells the player about trouble with their save: it couldn't be used or reached, saving has stopped working, or a newer copy of the game has taken it over.
-- `src/stage.rs` is what construction's block shows in place of an upgrade: the button that starts a stage, the progress of the one under way, and where the focus goes when it finishes.
+- `src/service_block.rs` is a service's corner of the screen: its offer, how it runs, its crew and power controls and its upgrade.
+- `src/construction_block.rs` is construction's corner, which reads where construction stands from the view's one value and also decides where the focus goes when a stage finishes. `src/stage.rs` is what it shows in place of an upgrade: the button that starts a stage, and the progress of the one under way.
 - `src/development_tools.rs` shows the commit a development build was made from, followed by "edited" if it had uncommitted changes, and skips ahead. Release builds leave it out. `build.rs` works out the commit, and runs again whenever it or any package changes. While `dx serve` runs, neither a commit nor a hot-reloaded change rebuilds the app, so neither updates the label. Rebuild before taking a screenshot as evidence.
 - Each region has its own module in `src/` and its own stylesheet in `assets/styling/`.
 - `src/format.rs` writes quantities with their units.

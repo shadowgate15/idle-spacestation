@@ -105,6 +105,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "askama_escape"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3df27b8d5ddb458c5fb1bbc1ce172d4a38c614a97d550b0ac89003897fb01de4"
+
+[[package]]
 name = "async-stream"
 version = "0.3.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1403,6 +1409,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "dioxus-ssr"
+version = "0.7.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4544ecf908962909de403bfdf94f771b036e9e1857e371cd3279841a15a892e6"
+dependencies = [
+ "askama_escape",
+ "dioxus-core",
+ "dioxus-core-types",
+ "rustc-hash 2.1.5",
+]
+
+[[package]]
 name = "dioxus-stores"
 version = "0.7.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1711,8 +1729,8 @@ dependencies = [
 name = "file-storage"
 version = "0.1.0"
 dependencies = [
+ "session",
  "tempfile",
- "ui",
 ]
 
 [[package]]
@@ -4857,6 +4875,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "session"
+version = "0.1.0"
+dependencies = [
+ "game",
+ "tracing",
+ "web-time",
+]
+
+[[package]]
 name = "sha1"
 version = "0.10.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5745,10 +5772,11 @@ name = "ui"
 version = "0.1.0"
 dependencies = [
  "dioxus",
+ "dioxus-ssr",
  "game",
  "serde",
  "serde_json",
- "web-time",
+ "session",
 ]
 
 [[package]]
@@ -6008,6 +6036,7 @@ version = "0.1.0"
 dependencies = [
  "dioxus",
  "gloo-timers",
+ "session",
  "ui",
  "wasm-bindgen",
  "web-sys",

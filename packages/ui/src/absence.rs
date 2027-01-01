@@ -1,32 +1,18 @@
 use dioxus::prelude::*;
+use game::Absence;
 
-use crate::dialog::Dialog;
-use crate::focus::Mounted;
+use crate::dialog::{CloseButton, Dialog};
 use crate::format;
-use crate::game_state::use_game;
 
 const ABSENCE_CSS: Asset = asset!("/assets/styling/absence.css");
-const SMALL_BUTTON_CSS: Asset = asset!("/assets/styling/small_button.css");
 
 /// Tells a returning player what the station did while they were away, until they close it.
 #[component]
-pub fn AbsenceDialog() -> Element {
-    let game = use_game();
-    let mut close_button = use_signal(|| Mounted::None);
-
-    let Some(absence) = game.absence() else {
-        return rsx! {};
-    };
-
+pub fn AbsenceDialog(absence: Absence) -> Element {
     rsx! {
         document::Stylesheet { href: ABSENCE_CSS }
-        document::Stylesheet { href: SMALL_BUTTON_CSS }
 
-        Dialog {
-            labelled_by: "absence-title",
-            first_control: close_button,
-            last_control: close_button,
-            onclose: move |_| game.dismiss_absence(),
+        Dialog { labelled_by: "absence-title",
             h2 { id: "absence-title", "You were gone {format::time_away(absence.lasted)}" }
             p { class: "absence-remark", "{absence.remark()}" }
             ul { class: "absence-gains",
@@ -48,13 +34,7 @@ pub fn AbsenceDialog() -> Element {
                     }
                 }
             }
-            button {
-                class: "small-button",
-                r#type: "button",
-                onmounted: move |event| close_button.set(Some(event.data())),
-                onclick: move |_| game.dismiss_absence(),
-                "Continue"
-            }
+            CloseButton { "Continue" }
         }
     }
 }

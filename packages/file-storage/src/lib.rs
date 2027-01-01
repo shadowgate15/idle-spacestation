@@ -10,8 +10,8 @@ use std::{
     time::Duration,
 };
 
+use session::{Storage, StorageError, StorageKey};
 use tempfile::NamedTempFile;
-use ui::{Storage, StorageError, StorageKey};
 
 const FOLDER: &str = "idle-spacestation";
 

@@ -6,10 +6,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     action::Refusal,
+    follow_up::Happening,
     launch::Launch,
     log::Event,
     materials::ResourceAmount,
-    service::{Service, ServiceState},
+    service::{Operation, Service, ServiceState},
     station::Station,
     tuning,
 };
@@ -25,7 +26,7 @@ pub enum Stage {
 
 impl Stage {
     /// In the order they are built.
-    pub(crate) const ALL: [Self; 4] = [
+    pub const ALL: [Self; 4] = [
         Self::Frame,
         Self::Reactor,
         Self::LifeSupport,
@@ -38,6 +39,19 @@ impl Stage {
             Stage::Reactor => "Reactor",
             Stage::LifeSupport => "Life support",
             Stage::Fabrication => "Fabrication",
+        }
+    }
+
+    /// What the player can know about it, which is the same whether or not it is built yet.
+    pub fn view(self) -> StageView {
+        StageView {
+            stage: self,
+            // Stages are declared in the order they are built.
+            number: self as usize + 1,
+            cost: tuning::stage_cost(self),
+            power_needed: tuning::stage_power(self),
+            crew_needed: tuning::stage_crew(self),
+            duration: tuning::stage_duration(self),
         }
     }
 }
@@ -69,27 +83,30 @@ impl Construction {
     }
 }
 
-/// What the player can know about the new station.
+/// Where construction stands, with only what applies there.
 #[derive(Clone, Debug, PartialEq)]
-pub struct ConstructionView {
-    /// Every stage, in the order they are built.
-    pub stages: Vec<StageView>,
-    /// What is kept of the launch, or `None` before it.
-    pub launch: Option<Launch>,
-}
-
-impl ConstructionView {
-    /// The stage that is under way or can be started next, or `None` when all are finished.
-    pub fn current(&self) -> Option<&StageView> {
-        self.stages
-            .iter()
-            .find(|stage| stage.condition != StageCondition::Finished)
-    }
-
-    /// Whether the new station is finished and waits for the player to launch it.
-    pub fn is_ready_to_launch(&self) -> bool {
-        self.current().is_none() && self.launch.is_none()
-    }
+pub enum ConstructionView {
+    /// Ready to be brought online.
+    Offered,
+    /// It waits for the player to start this stage.
+    ReadyForStage {
+        stage: StageView,
+        /// What the station still lacks of the cost. It is empty when the stage is affordable.
+        missing: Vec<ResourceAmount>,
+    },
+    Building {
+        stage: StageView,
+        /// From 0 to 1.
+        progress: f64,
+        /// How long it takes from now at the current rate, or `None` when no work is being done.
+        time_left: Option<Duration>,
+        /// How the work is going, the same as in the list of services.
+        operation: Operation,
+    },
+    /// Every stage is finished, and the new station waits for the player to launch it.
+    ReadyToLaunch,
+    /// Shut down for good. What is kept of the launch.
+    Launched(Launch),
 }
 
 /// What the player can know about one stage.
@@ -105,25 +122,6 @@ pub struct StageView {
     pub crew_needed: u64,
     /// How long it takes at full efficiency.
     pub duration: Duration,
-    pub condition: StageCondition,
-}
-
-#[derive(Clone, Debug, PartialEq)]
-pub enum StageCondition {
-    /// It waits for the player to start it.
-    Next {
-        /// What the station still lacks of the cost. It is empty when the stage is affordable.
-        missing: Vec<ResourceAmount>,
-    },
-    UnderWay {
-        /// From 0 to 1.
-        progress: f64,
-        /// How long it takes from now at the current rate, or `None` when no work is being done.
-        time_left: Option<Duration>,
-    },
-    Finished,
-    /// The stages before it have to be finished first.
-    Later,
 }
 
 impl Station {
@@ -172,7 +170,7 @@ impl Station {
             online.crew = 0;
         }
         self.log.record(Event::StageFinished(stage));
-        self.place_crew();
+        self.follow_up(Happening::StageFinished);
     }
 
     /// How much of a stage's work one time step does now.
@@ -203,49 +201,37 @@ impl Station {
 
     /// It is `None` until construction is offered.
     pub(crate) fn construction_view(&self) -> Option<ConstructionView> {
-        self.services.get(&Service::Construction)?;
-        let stages = Stage::ALL.into_iter().enumerate().map(|(index, stage)| {
-            let cost = tuning::stage_cost(stage);
-            StageView {
-                stage,
-                number: index + 1,
-                power_needed: tuning::stage_power(stage),
-                crew_needed: tuning::stage_crew(stage),
-                duration: tuning::stage_duration(stage),
-                condition: self.stage_condition(index, stage, &cost),
-                cost,
+        match self.services.get(&Service::Construction)? {
+            ServiceState::Offered => return Some(ConstructionView::Offered),
+            // It shuts down only by launching, so there always is a record.
+            ServiceState::ShutDown => {
+                return self
+                    .construction
+                    .launch
+                    .clone()
+                    .map(ConstructionView::Launched)
             }
-        });
-        Some(ConstructionView {
-            stages: stages.collect(),
-            launch: self.construction.launch.clone(),
-        })
-    }
-
-    fn stage_condition(
-        &self,
-        index: usize,
-        stage: Stage,
-        cost: &[ResourceAmount],
-    ) -> StageCondition {
-        if index < self.construction.stages_finished {
-            return StageCondition::Finished;
+            ServiceState::Online(_) => {}
         }
-        if index > self.construction.stages_finished {
-            return StageCondition::Later;
-        }
+        let Some(stage) = self.construction.next_stage() else {
+            return Some(ConstructionView::ReadyToLaunch);
+        };
         let Some(worked) = self.construction.worked else {
-            return StageCondition::Next {
-                missing: self.missing(cost),
-            };
+            let stage = stage.view();
+            return Some(ConstructionView::ReadyForStage {
+                missing: self.missing(&stage.cost),
+                stage,
+            });
         };
         let duration = tuning::stage_duration(stage);
         let rate = self.work_per_step().div_duration_f64(tuning::TIME_STEP);
         let left = duration.saturating_sub(worked).as_secs_f64();
-        StageCondition::UnderWay {
+        Some(ConstructionView::Building {
+            stage: stage.view(),
             progress: worked.div_duration_f64(duration),
             // At a rate of 0 it would take forever, which isn't a time.
             time_left: Duration::try_from_secs_f64(left / rate).ok(),
-        }
+            operation: self.operation(self.running_service(Service::Construction)?),
+        })
     }
 }

@@ -5,14 +5,14 @@ mod common;
 use std::time::Duration;
 
 use game::{
-    another_name, suggested_name, Action, AutomationView, Event, Launch, LoadError, Part, Refusal,
-    Service, ServiceCondition, Station,
+    another_name, suggested_name, Action, AutomationView, ConstructionView, Event, Launch,
+    LoadError, Part, Refusal, Service, Station,
 };
 
 use serde_json::{json, Value};
 
 use common::{
-    assert_close, assign, at_its_best_after, bring_online, building, condition, is_thriving,
+    assert_close, assign, at_its_best_after, bring_online, building, construction, is_thriving,
     limit_power, new_station, operation, ready_to_build, remove, staff, start_stage, upgrade,
     with_every_stage_finished, with_everything_online, with_headcount, with_materials,
     with_stage_finished, LARGE_BEFORE_CONSTRUCTION,
@@ -32,11 +32,14 @@ fn launch(station: &mut Station) -> Result<(), Refusal> {
 }
 
 fn record(station: &Station) -> Option<Launch> {
-    station.view().construction?.launch
+    match construction(station) {
+        Some(ConstructionView::Launched(launch)) => Some(launch),
+        _ => None,
+    }
 }
 
 fn is_ready(station: &Station) -> bool {
-    station.view().construction.unwrap().is_ready_to_launch()
+    construction(station) == Some(ConstructionView::ReadyToLaunch)
 }
 
 fn with_new_station_launched() -> Station {
@@ -191,7 +194,8 @@ fn construction_shuts_down_for_good_and_leaves_the_rest_as_it_was() {
     launch(&mut station).unwrap();
 
     let after = station.view();
-    assert_eq!(condition(&station), Some(ServiceCondition::ShutDown));
+    let kept = record(&station);
+    assert!(kept.is_some());
     let service = after.service(CONSTRUCTION).unwrap();
     assert_eq!((service.power_needed, service.crew_needed), (0.0, 0));
     assert_eq!(after.balance, before.balance);
@@ -225,7 +229,7 @@ fn construction_shuts_down_for_good_and_leaves_the_rest_as_it_was() {
     assert_eq!(station.view(), after);
 
     station.advance(DAY);
-    assert_eq!(condition(&station), Some(ServiceCondition::ShutDown));
+    assert_eq!(record(&station), kept);
     assert!(station.view().materials.stock > after.materials.stock);
 }
 

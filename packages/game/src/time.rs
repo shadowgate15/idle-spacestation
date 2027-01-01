@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use crate::{station::Station, tuning};
+use crate::{follow_up::Happening, station::Station, tuning};
 
 /// How much time passed between two moments, measured both with a timer and by the calendar. Many
 /// computers stop the timer while they sleep, so a calendar that is well ahead is believed, even
@@ -70,6 +70,6 @@ impl Station {
         self.receive_crew();
         self.notice_shortages();
         self.notice_milestones();
-        self.offer_automation();
+        self.follow_up(Happening::TimePassed);
     }
 }

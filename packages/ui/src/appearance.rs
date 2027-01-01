@@ -2,8 +2,9 @@
 
 use dioxus::logger::tracing;
 use dioxus::prelude::*;
+use session::StorageKey;
 
-use crate::saving::{use_storage, StorageKey};
+use crate::storage::use_storage;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Appearance {

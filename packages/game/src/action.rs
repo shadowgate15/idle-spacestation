@@ -2,7 +2,10 @@
 
 use std::{error::Error, fmt};
 
-use crate::{power::PowerLimit, service::Service, station::Station, tuning, upgrade::Part};
+use crate::{
+    follow_up::Happening, power::PowerLimit, service::Service, station::Station, tuning,
+    upgrade::Part,
+};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Action<'a> {
@@ -133,8 +136,7 @@ impl Station {
             Action::Launch { name } => self.launch(name),
             Action::Rename { name } => self.rename(name),
         }?;
-        self.offer_services();
-        self.place_crew();
+        self.follow_up(Happening::PlayerActed);
         Ok(())
     }
 

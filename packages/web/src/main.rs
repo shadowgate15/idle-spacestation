@@ -1,10 +1,8 @@
-mod clock;
 mod storage;
 
-use clock::WebClock;
 use dioxus::prelude::*;
 use storage::WebStorage;
-use ui::{use_clock_provider, use_storage_provider, GameScreen};
+use ui::{use_storage_provider, use_wait_provider, GameScreen};
 
 /// Drawn by `app-icon`. The manifest names the files beside it, so they stay in one folder.
 const ICON: Asset = asset!("/assets/icon");
@@ -15,7 +13,7 @@ fn main() {
 
 #[component]
 fn App() -> Element {
-    use_clock_provider(WebClock::start);
+    use_wait_provider(gloo_timers::future::sleep);
     use_storage_provider(WebStorage);
 
     rsx! {

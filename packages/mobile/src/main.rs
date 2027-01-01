@@ -1,18 +1,16 @@
 mod app_data;
-mod clock;
 mod orientation;
 #[cfg(target_os = "ios")]
 mod scene;
 mod whole_screen;
 
 use app_data::app_data;
-use clock::MobileClock;
 use dioxus::mobile::tao::event::Event;
 use dioxus::mobile::use_wry_event_handler;
 use dioxus::prelude::*;
 use file_storage::FileStorage;
 use orientation::{sideways_window, stay_sideways};
-use ui::{use_clock_provider, use_out_of_sight_provider, use_storage_provider, GameScreen};
+use ui::{use_out_of_sight_provider, use_storage_provider, use_wait_provider, GameScreen};
 use whole_screen::cover_whole_screen;
 
 fn main() {
@@ -32,7 +30,7 @@ fn App() -> Element {
     use_hook(stay_sideways);
     use_hook(cover_whole_screen);
 
-    use_clock_provider(MobileClock::start);
+    use_wait_provider(tokio::time::sleep);
     use_storage_provider(FileStorage::new(app_data()));
 
     // The system may stop the app at any time once the player has left it, without saying so.
