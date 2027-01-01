@@ -9,7 +9,7 @@
 		<string>idle-spacestation</string>
 
 		<key>CFBundleIdentifier</key>
-		<string>com.example.IdleSpacestation</string>
+		<string>com.shadowgate15.idlespacestation</string>
 
 		<key>CFBundleName</key>
 		<string>Idle Spacestation</string>
