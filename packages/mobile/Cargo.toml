@@ -22,7 +22,12 @@ objc2 = "0.6"
 objc2-core-foundation = { version = "0.3", features = ["CFCGTypes", "objc2"] }
 objc2-ui-kit = { version = "0.3", default-features = false, features = [
     "std",
+    "NSLayoutAnchor",
+    "NSLayoutConstraint",
     "objc2-core-foundation",
+    "UIGeometry",
+    "UILayoutGuide",
+    "UIDevice",
     "UIApplication",
     "UIResponder",
     "UIScene",
@@ -30,6 +35,7 @@ objc2-ui-kit = { version = "0.3", default-features = false, features = [
     "UISceneSession",
     "UIView",
     "UIViewController",
+    "UIViewLayoutRegion",
     "UIWindow",
     "UIWindowScene",
 ] }

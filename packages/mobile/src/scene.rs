@@ -21,8 +21,8 @@ use objc2::runtime::{NSObjectProtocol, ProtocolObject};
 use objc2::{define_class, ClassType, MainThreadMarker, MainThreadOnly, Message};
 use objc2_ui_kit::{
     UIApplication, UIApplicationDelegate, UICoordinateSpace, UIResponder, UIScene,
-    UISceneConnectionOptions, UISceneDelegate, UISceneSession, UIView, UIWindow, UIWindowScene,
-    UIWindowSceneDelegate,
+    UISceneConnectionOptions, UISceneDelegate, UISceneSession, UIView, UIViewAutoresizing,
+    UIWindow, UIWindowScene, UIWindowSceneDelegate,
 };
 
 thread_local! {
@@ -76,9 +76,13 @@ fn show_window_in_scene() {
     window.setRootViewController(contents.as_deref());
     window.makeKeyAndVisible();
     window.layoutIfNeeded();
-    // The web view only stretches in proportion, which goes wrong if it was made with no size.
+    // The web view would stretch its margins too, which goes wrong if it was made with no size, and
+    // can round to a gap at the edge as an iPad's window is resized.
     if let Some(parent) = web_view.superview() {
         web_view.setFrame(parent.bounds());
+        web_view.setAutoresizingMask(
+            UIViewAutoresizing::FlexibleWidth | UIViewAutoresizing::FlexibleHeight,
+        );
     }
 }
 

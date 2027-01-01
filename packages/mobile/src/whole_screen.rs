@@ -9,7 +9,7 @@ pub fn cover_whole_screen() {
     #[cfg(target_os = "ios")]
     {
         use dioxus::mobile::wry::WebViewExtIOS;
-        use objc2::{msg_send, rc::Retained, runtime::NSObject};
+        use objc2::{available, msg_send, rc::Retained, runtime::NSObject};
         use objc2_core_foundation::CGRect;
 
         /// `UIScrollViewContentInsetAdjustmentNever`.
@@ -21,6 +21,12 @@ pub fn cover_whole_screen() {
         unsafe {
             let scroll_view: Retained<NSObject> = msg_send![&*web_view, scrollView];
             let _: () = msg_send![&*scroll_view, setContentInsetAdjustmentBehavior: NEVER];
+
+            // iOS 26 blurs what scrolls under the top of the screen, but nothing in the game does.
+            if available!(ios = 26.0) {
+                let blur: Retained<NSObject> = msg_send![&*scroll_view, topEdgeEffect];
+                let _: () = msg_send![&*blur, setHidden: true];
+            }
 
             let frame: CGRect = msg_send![&*web_view, frame];
             let mut shorter = frame;
