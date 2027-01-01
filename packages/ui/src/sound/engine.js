@@ -36,8 +36,12 @@ const VOLUME_CHANGES_OVER = 0.06;
 const FADES_OVER = 0.4;
 // How long to wait for a fade before stopping, in milliseconds.
 const FADED_AFTER = 2000;
-// How long the context's time may stand still before it counts as stuck, in milliseconds.
+// How often to look whether the context's time moves, in milliseconds.
+const LOOKS_EVERY = 50;
+// How long its time may stand still before the context is restarted, in milliseconds. Each restart
+// that doesn't help doubles this up to the longest, for outputs that are slow to start or missing.
 const STUCK_AFTER = 1000;
+const LONGEST_STUCK_AFTER = 30000;
 // How late a cue may still be played, in milliseconds.
 const CUE_EXPIRES_AFTER = 1000;
 
@@ -285,7 +289,10 @@ let hum = null;
 let settings = null;
 let isOutOfSight = false;
 let stopping = 0;
-let checking = 0;
+let looking = 0;
+let stuckAfter = STUCK_AFTER;
+// Whether the context's time has been seen to move since it was last started or the player returned.
+let isMoving = false;
 // A cue that came while the context was starting, and when.
 let waiting = null;
 
@@ -299,10 +306,10 @@ function loudness(percent) {
     return (percent / 60) ** 1.5;
 }
 
-// Nothing is scheduled while the context is stopped, because its time stands still and it would
-// all pile up. Whatever changed meanwhile is caught up with here.
+// Nothing is scheduled while the context's time stands still, because it would all pile up. Whatever
+// changed meanwhile is caught up with here.
 function follow() {
-    if (context.state !== "running") return;
+    if (context.state !== "running" || !isMoving) return;
     if (hum) setHum(hum);
     if (settings) {
         ease(humVolume.gain, loudness(settings.humVolume), VOLUME_CHANGES_OVER);
@@ -316,7 +323,7 @@ function follow() {
 // In a browser, the press that allows sound is often also the one that brings a service online.
 function play(cue) {
     if (!mayBeHeard()) return;
-    if (context.state === "running") CUES[cue]();
+    if (context.state === "running" && isMoving) CUES[cue]();
     else waiting = { cue, since: performance.now() };
 }
 
@@ -330,30 +337,49 @@ function update() {
         stopping = setTimeout(() => context.suspend(), FADED_AFTER);
     }
     follow();
-    restartIfStuck();
 }
 
 // An iPhone refuses sound to an app that it opened in the background, or that only just came to the
 // front. The context then says that it is running, but its time stands still and nothing is heard
-// until it is stopped and started again. Starting it leads back here, so this repeats until it works.
-function restartIfStuck() {
-    clearTimeout(checking);
-    if (!mayBeHeard() || context.state !== "running") return;
+// until it is stopped and started again.
+function watchTime() {
+    clearInterval(looking);
+    isMoving = false;
+    if (context.state !== "running") return;
     const before = context.currentTime;
-    checking = setTimeout(() => {
-        if (!mayBeHeard() || context.state !== "running" || context.currentTime !== before) return;
-        context.suspend().then(update, () => {});
-    }, STUCK_AFTER);
+    const since = performance.now();
+    looking = setInterval(() => {
+        if (context.currentTime !== before) {
+            clearInterval(looking);
+            isMoving = true;
+            stuckAfter = STUCK_AFTER;
+            follow();
+        } else if (mayBeHeard() && performance.now() - since > stuckAfter) {
+            clearInterval(looking);
+            stuckAfter = Math.min(stuckAfter * 2, LONGEST_STUCK_AFTER);
+            // `update` starts it again, as it does whenever the context is stopped but may be heard.
+            context.suspend().catch(() => {});
+        }
+    }, LOOKS_EVERY);
 }
 
 // Returning to an iPhone app, the first try to start again can come too early to succeed.
 function onSightChange() {
     update();
     setTimeout(update, 500);
+    if (mayBeHeard()) {
+        stuckAfter = STUCK_AFTER;
+        watchTime();
+    }
 }
 
 // The answer may have changed while it was starting or stopping.
-context.addEventListener("statechange", update);
+context.addEventListener("statechange", () => {
+    watchTime();
+    update();
+});
+// It may have started before anyone was listening.
+watchTime();
 document.addEventListener("visibilitychange", onSightChange);
 for (const press of ["pointerup", "keydown"]) {
     document.addEventListener(
