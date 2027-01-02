@@ -8,6 +8,8 @@ The app stays sideways, because the game doesn't fit a phone held upright. Where
 
 iOS stops apps built with the iOS 27 SDK or later as they open, unless they take part in scenes. Dioxus 0.7 doesn't, so `src/scene.rs` and `ios/Info.plist` do it here until it does.
 
+iOS ends the game's page to free memory, mostly while the player is in another app. Dioxus 0.7 leaves a blank screen then, so `src/page.rs` opens the page again until it does.
+
 `ios` holds what Apple asks of an app: `Info.plist` with its settings, `PrivacyInfo.xcprivacy`, and `Assets.xcassets` with the icon and the launch screen's color. `dx` copies the first, and the build script adds the others. The [app icon's README](../app-icon/README.md) says how to change the icon.
 
 Run it from the repo root with `dx serve -p mobile --ios` or `dx serve -p mobile --android`.
@@ -40,6 +42,6 @@ packages/mobile/test-in-simulator.sh target/dx/mobile/debug/ios/Mobile.app
 
 For a release build, add `--release` to the first command and use `release` in place of `debug` in the second.
 
-The script opens the build in a new simulator, takes a screenshot of the launch screen and one of the game, then deletes the simulator. It fails if the app closes, or if the simulator holds any other build before or after the test. It can't tell whether the game looks right, so look at the screenshots: `target/simulator-screenshot.png`, unless you give another path as a second argument, and one beside it ending in `-launch`.
+The script opens the build in a new simulator, takes a screenshot of the launch screen and one of the game, then ends the game's page as iOS may, takes one of the page opened again, and deletes the simulator. It fails if the app closes, if the page isn't opened again, or if the simulator holds any other build before or after the test. It can't tell whether the game looks right, so look at the screenshots: `target/simulator-screenshot.png`, unless you give another path as a second argument, and those beside it ending in `-launch` and `-reopened`.
 
 Use it instead of `simctl install`, even with a simulator's ID. `dx serve -p mobile --ios` installs to whichever simulator is `booted`, so one running in another checkout can replace the build you are testing. The script keeps its simulator in a private device set, which `booted` can't reach.

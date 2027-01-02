@@ -32,6 +32,7 @@ mod update_needed;
 mod upgrade_button;
 mod wait;
 
+pub use game_state::{use_kept_session_provider, KeptSession};
 pub use screen::GameScreen;
 pub use sound::use_out_of_sight_provider;
 pub use storage::use_storage_provider;
