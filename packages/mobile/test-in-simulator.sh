@@ -1,11 +1,32 @@
 #!/bin/bash
-# Tests a built iPhone app in a simulator that nothing else can reach. See README.md.
+# Tests a built iPhone and iPad app in a simulator that nothing else can reach. See README.md.
 set -euo pipefail
 
-if [[ $# -lt 1 || $# -gt 2 ]]; then
-    echo "usage: $0 <path to the built .app> [screenshot.png]" >&2
+usage() {
+    cat >&2 <<END
+usage: $0 [options] <path to the built .app> [screenshot.png]
+  --device <name>             the device to simulate, such as "iPad mini (A17 Pro)" (default: iPhone 16)
+  --ios <version>             an installed iOS version, such as 18.5 (default: the newest the device runs)
+  --appearance <light|dark>   the system's appearance (default: the simulator's own, which is light)
+END
     exit 2
-fi
+}
+
+device="iPhone 16"
+ios=""
+appearance=""
+while [[ "${1:-}" == --* ]]; do
+    [[ $# -ge 2 && -n "$2" ]] || usage
+    case "$1" in
+        --device) device="$2" ;;
+        --ios) ios="$2" ;;
+        --appearance) appearance="$2" ;;
+        *) usage ;;
+    esac
+    shift 2
+done
+[[ $# -eq 1 || $# -eq 2 ]] || usage
+[[ "$appearance" =~ ^(light|dark)?$ ]] || usage
 
 fail() {
     echo "FAILED: $*" >&2
@@ -58,9 +79,13 @@ check_installed_build() {
     echo "$when, the installed build is the one being tested"
 }
 
-id="$(simctl create "Private test" "iPhone 16")"
-echo "Starting simulator $id"
+runtime=()
+[[ -z "$ios" ]] || runtime=("com.apple.CoreSimulator.SimRuntime.iOS-${ios//./-}")
+# The system's own bash on a Mac counts an empty array as unset.
+id="$(simctl create "Private test" "$device" ${runtime[@]+"${runtime[@]}"})"
+echo "Starting simulator $id, $device"
 simctl bootstatus "$id" -b >/dev/null
+[[ -z "$appearance" ]] || simctl ui "$id" appearance "$appearance"
 simctl install "$id" "$app"
 check_installed_build "Before the test"
 

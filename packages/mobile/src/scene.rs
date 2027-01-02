@@ -14,7 +14,6 @@
 
 use std::cell::RefCell;
 
-use dioxus::mobile::tao::platform::ios::WindowExtIOS;
 use dioxus::mobile::wry::WebViewExtIOS;
 use objc2::rc::Retained;
 use objc2::runtime::{NSObjectProtocol, ProtocolObject};
@@ -24,6 +23,8 @@ use objc2_ui_kit::{
     UISceneConnectionOptions, UISceneDelegate, UISceneSession, UIView, UIWindow, UIWindowScene,
     UIWindowSceneDelegate,
 };
+
+use crate::window_controls::app_window;
 
 thread_local! {
     static WINDOW: RefCell<Option<AppWindow>> = const { RefCell::new(None) };
@@ -43,11 +44,8 @@ pub fn register_scene_delegate() {
 
 /// Shows the app's window in its scene, now or once there is one. Call it once the window exists.
 pub fn join_scene() {
-    let context = dioxus::mobile::window();
-    // SAFETY: tao's window is a `UIWindow`, and it lives as long as the app does.
-    let window = unsafe { Retained::retain(context.window.ui_window().cast::<UIWindow>()) }
-        .expect("the app's window exists while its components run");
-    let web_view = context.webview.webview();
+    let window = app_window();
+    let web_view = dioxus::mobile::window().webview.webview();
     let web_view: &UIView = &web_view;
 
     WINDOW.set(Some(AppWindow {
@@ -76,7 +74,7 @@ fn show_window_in_scene() {
     window.setRootViewController(contents.as_deref());
     window.makeKeyAndVisible();
     window.layoutIfNeeded();
-    // The web view only stretches in proportion, which goes wrong if it was made with no size.
+    // The web view keeps its margins, which are wrong if it was made with no size.
     if let Some(parent) = web_view.superview() {
         web_view.setFrame(parent.bounds());
     }
