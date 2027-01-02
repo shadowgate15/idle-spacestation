@@ -93,10 +93,10 @@
 			<string>LaunchBackground</string>
 		</dict>
 
-		<!-- An iPhone may only start the app sideways. A page that starts upright can't tell which side
-		     the notch is on once the app has turned. -->
+		<!-- Every way but upside down, which Apple advises against on an iPhone. -->
 		<key>UISupportedInterfaceOrientations~iphone</key>
 		<array>
+			<string>UIInterfaceOrientationPortrait</string>
 			<string>UIInterfaceOrientationLandscapeLeft</string>
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>

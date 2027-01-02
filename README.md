@@ -17,7 +17,7 @@ You start small and grow by keeping your systems in balance. Power feeds your se
 - **Imbalance slows you down; it never destroys.** A badly balanced station is inefficient, but nothing is lost.
 - **Hands-on early, hands-off later.** Automation is earned, and the station keeps making progress while you're away.
 - **The interface is the station.** The game looks like a control panel, with a grounded sci-fi tone and dry humor.
-- **It works everywhere.** Every feature works on phones, tablets, desktop and the web, by touch as well as by mouse and keyboard. On a phone the game is always played sideways.
+- **It works everywhere.** Every feature works on phones, tablets, desktop and the web, by touch as well as by mouse and keyboard. A phone or tablet can be held either way.
 
 ## First version
 

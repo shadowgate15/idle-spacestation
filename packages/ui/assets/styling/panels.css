@@ -27,6 +27,26 @@
     }
 }
 
+@media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    .panel-list {
+        --list-row: clamp(50px, 7.4dvh, 78px);
+
+        /* Two rows of three. */
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        grid-auto-rows: auto;
+        margin-block: 0;
+        margin-inline: calc(-1 * max(var(--side), var(--edge-left)))
+            calc(-1 * max(var(--side), var(--edge-right)));
+        border-top: 1.5px solid var(--text);
+        border-left: 0;
+    }
+
+    .key-figures {
+        padding-top: 6px;
+        font-size: var(--compact-text);
+    }
+}
+
 .key-figures .short {
     color: var(--status-short);
 }
@@ -111,4 +131,65 @@
     border-radius: 9px;
     background: var(--ready);
     color: var(--on-ready);
+}
+
+@media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    .panel-button,
+    .panel-button:first-child {
+        grid-column: span 2;
+        height: var(--list-row);
+        padding: 0 10px;
+        border-top: 0;
+        border-left: 1.5px solid var(--self-line);
+    }
+
+    /* The bottom row also runs under the bar that is swiped up. */
+    .panel-button:nth-child(n + 4),
+    .panel-list:not(:has(> :nth-child(4))) .panel-button {
+        height: calc(var(--list-row) + var(--edge-bottom));
+        padding-bottom: var(--edge-bottom);
+    }
+
+    .panel-button:nth-child(n + 4) {
+        border-top: 1.5px solid var(--self-line);
+    }
+
+    .panel-button:nth-child(3n + 1),
+    .panel-button[aria-current] {
+        border-left-color: transparent;
+    }
+
+    .panel-button[aria-current][aria-current] {
+        border-top-color: transparent;
+    }
+
+    /* Fills what the last row has left. */
+    .panel-button:nth-child(4):last-child {
+        grid-column: span 6;
+    }
+
+    .panel-button:nth-child(5):last-child {
+        grid-column: span 4;
+    }
+}
+
+/* Wide enough for all of them in one row. */
+@media (min-width: 600px) and (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    .panel-list.panel-list {
+        grid-template-columns: none;
+        grid-auto-columns: minmax(0, 1fr);
+        grid-auto-flow: column;
+    }
+
+    .panel-list .panel-button.panel-button {
+        grid-column: auto;
+        height: calc(var(--list-row) + var(--edge-bottom));
+        padding: 0 8px var(--edge-bottom);
+        border-top: 0;
+        font-size: clamp(12px, 1.95vw, var(--compact-text) - 1px);
+    }
+
+    .panel-list .panel-button:nth-child(n + 2):not([aria-current]) {
+        border-left-color: var(--self-line);
+    }
 }

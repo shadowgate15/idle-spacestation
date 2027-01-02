@@ -16,7 +16,7 @@ use crate::service_block::ServiceBlock;
 use crate::shape::Shape;
 use crate::sound::use_sound_provider;
 use crate::strip::Strip;
-use crate::too_narrow::TooNarrow;
+use crate::too_small::TooSmall;
 use crate::update_needed::UpdateNeeded;
 
 const THEME_CSS: Asset = asset!("/assets/styling/theme.css");
@@ -50,9 +50,9 @@ pub fn GameScreen() -> Element {
 
 /// The station's only screen. It places the regions; each region owns its contents and styles.
 ///
-/// The stylesheets choose between a full and a compact layout by the space there is. Both are made
-/// of the same elements, so nothing the player is doing is lost when the space changes, such as
-/// when a keyboard opens over a tablet.
+/// The stylesheets choose between the layouts by the space there is. All are made of the same
+/// elements, so nothing the player is doing is lost when the space changes, such as when a phone is
+/// turned or a keyboard opens over a tablet.
 #[component]
 fn StationScreen(session: Signal<Arc<Session>>) -> Element {
     let game = use_game_provider(session);
@@ -90,7 +90,7 @@ fn StationScreen(session: Signal<Arc<Session>>) -> Element {
             KeyFigures {}
         }
         ShownDialog {}
-        TooNarrow {}
+        TooSmall {}
     }
 }
 

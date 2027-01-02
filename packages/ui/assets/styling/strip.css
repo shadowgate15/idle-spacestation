@@ -87,3 +87,50 @@
         font-size: calc(var(--compact-text) * 1.7);
     }
 }
+
+@media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    /* Two columns, because the panel is wide and not tall. */
+    .strip:is(.shows-reactor, .shows-station) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 16px;
+    }
+
+    .strip.shows-station {
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    /* Power's text goes beside the reactor's, and its button below both. */
+    .strip.shows-reactor {
+        grid-template-rows: repeat(3, auto) minmax(0, 1fr) auto;
+    }
+
+    .shows-reactor .strip-reactor {
+        grid-area: 1 / 1 / 5;
+    }
+
+    .shows-reactor .strip-power {
+        display: contents;
+    }
+
+    .shows-reactor .strip-power > * {
+        grid-column: 2;
+    }
+
+    .shows-reactor .strip-power > .action-button {
+        grid-area: 5 / 1 / auto / -1;
+    }
+
+    .shows-station .strip-crew {
+        grid-template-columns: auto minmax(0, 1fr);
+        column-gap: 12px;
+        align-content: start;
+    }
+
+    /* The button for automation may need two lines beside the count. */
+    .strip-crew > .small-button.automation-open {
+        justify-self: end;
+        text-wrap: balance;
+        white-space: normal;
+    }
+}

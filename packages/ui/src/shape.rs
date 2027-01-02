@@ -90,7 +90,7 @@ pub fn Shape() -> Element {
                 style: "--ring: {size}; --narrowest: {figure.narrowest()}; {figure.outlines()}",
                 onresize: move |event| {
                     if let Ok(size) = event.get_content_box_size() {
-                        // It has no size while the screen is too narrow to show it.
+                        // It has no size while the screen is too small to show it.
                         if size.width > 0.0 {
                             ring_space.set(size.width / 2.0);
                         }

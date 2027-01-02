@@ -11,7 +11,7 @@
 use std::cell::{Cell, RefCell};
 
 use dioxus::mobile::wry::WebViewExtIOS;
-use dioxus::mobile::DesktopContext;
+use dioxus::mobile::{Config, DesktopContext};
 use dioxus::prelude::*;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Imp, NSObject, Sel};
@@ -19,7 +19,6 @@ use objc2::{msg_send, sel, MainThreadMarker};
 use objc2_ui_kit::{UIApplication, UIApplicationState};
 use ui::KeptSession;
 
-use crate::orientation::sideways_window;
 use crate::App;
 
 thread_local! {
@@ -83,6 +82,6 @@ pub fn reopen_ended_page() {
     };
     let app = VirtualDom::new(App).with_root_context(session);
     // The new window comes first, because the app exits once it has none.
-    window.new_window(app, sideways_window());
+    window.new_window(app, Config::new());
     window.close();
 }

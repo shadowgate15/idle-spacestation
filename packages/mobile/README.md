@@ -4,7 +4,7 @@ The mobile app's entry point. It opens the game screen from [`ui`](../ui); only 
 
 The station and the player's settings are saved in the folder the system gives the app, and at once whenever the player leaves it.
 
-The app stays sideways, because the game doesn't fit a phone held upright. Where the system doesn't allow that, the game asks the player to turn it or widen its window if there is too little width.
+The app turns with the phone or tablet, whichever way it is held, apart from upside down on an iPhone.
 
 On an iPad the app can be a window, with buttons over its top left corner. `src/window_controls.rs` keeps the game clear of them.
 

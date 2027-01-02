@@ -223,3 +223,10 @@
         -webkit-tap-highlight-color: transparent;
     }
 }
+
+/* A phone's keyboard leaves it no room. */
+@media (max-width: 559px) and (max-height: 519px) {
+    .shape-figure {
+        visibility: hidden;
+    }
+}
