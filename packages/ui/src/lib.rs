@@ -27,7 +27,7 @@ mod stage;
 mod status_line;
 mod storage;
 mod strip;
-mod too_narrow;
+mod too_small;
 mod update_needed;
 mod upgrade_button;
 mod wait;

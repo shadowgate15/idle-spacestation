@@ -16,7 +16,7 @@ use crate::service_block::ServiceBlock;
 use crate::shape::Shape;
 use crate::sound::use_sound_provider;
 use crate::strip::Strip;
-use crate::too_narrow::TooNarrow;
+use crate::too_small::TooSmall;
 use crate::update_needed::UpdateNeeded;
 
 const THEME_CSS: Asset = asset!("/assets/styling/theme.css");
@@ -90,7 +90,7 @@ fn StationScreen(session: Signal<Arc<Session>>) -> Element {
             KeyFigures {}
         }
         ShownDialog {}
-        TooNarrow {}
+        TooSmall {}
     }
 }
 

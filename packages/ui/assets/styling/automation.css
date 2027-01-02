@@ -224,6 +224,27 @@
     }
 }
 
+/* Too narrow for one line, so each service's crew goes under its name. */
+@media (max-width: 559px) {
+    .automation-order li {
+        grid-template-columns: 26px minmax(0, 1fr) auto;
+        row-gap: 0;
+    }
+
+    .automation-place,
+    .automation-moves {
+        grid-row: 1 / span 2;
+    }
+
+    .automation-moves {
+        grid-column: 3;
+    }
+
+    .automation-order p {
+        grid-area: 2 / 2;
+    }
+}
+
 @media (pointer: coarse) {
     .automation-switch {
         min-height: 44px;

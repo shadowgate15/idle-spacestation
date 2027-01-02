@@ -127,3 +127,22 @@
         display: none;
     }
 }
+
+@media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    .crew-control {
+        display: block;
+    }
+
+    /* The count above says as much, and the buttons need the room. */
+    .crew-control-step ~ .crew-control-dots {
+        display: none;
+    }
+
+    .crew-control-steps {
+        gap: 3px;
+    }
+
+    .crew-control-refusal {
+        text-align: left;
+    }
+}

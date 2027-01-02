@@ -77,3 +77,9 @@
         text-align: left;
     }
 }
+
+@media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    .headline-text {
+        font-size: clamp(20px, min(5.7vw, 2.9dvh), 36px);
+    }
+}

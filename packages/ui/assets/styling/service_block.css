@@ -102,6 +102,29 @@
     }
 }
 
+@media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    .service-block.service-block {
+        justify-content: flex-start;
+        gap: var(--panel-gap);
+    }
+
+    .service-block .action-button,
+    .service-block .stage-progress {
+        margin-top: auto;
+    }
+
+    .service-name {
+        font-size: var(--panel-name-size);
+    }
+
+    /* Room for four buttons of 44px, or half where that is more. */
+    .service-needs {
+        flex: none;
+        grid-template-columns: max(185px, 50% - 6px) minmax(0, 1fr);
+        gap: 12px;
+    }
+}
+
 /* Room for four buttons of 44px. */
 @media (pointer: coarse) and (min-width: 1180px) and (min-height: 800px) {
     .service-needs {

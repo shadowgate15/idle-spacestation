@@ -189,6 +189,12 @@
 
 }
 
+@media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    .settings {
+        padding-top: calc(max(12px, var(--edge-top)) + 4px);
+    }
+}
+
 @media (hover: hover) {
     .settings > .small-button:hover {
         background: var(--action);
@@ -218,5 +224,17 @@
 
     .settings-volume input {
         height: 44px;
+    }
+}
+
+/* Too narrow for two columns. */
+@media (max-width: 559px) {
+    .settings.settings {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+    }
+
+    .settings > .settings-group:nth-child(3) {
+        grid-row: auto;
     }
 }

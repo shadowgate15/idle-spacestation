@@ -27,4 +27,4 @@ A plain prop read inside `use_memo` or `use_resource` is captured once and goes 
 
 ## Layouts
 
-Every change to the screen has to work in the full layout, the compact one and by touch; `packages/ui/README.md` describes them. Check it in a browser at 1280×800, 844×390 and 568×320, the last two with touch emulation.
+Every change to the screen has to work in the full layout, the compact one, the upright one and by touch; `packages/ui/README.md` describes them. Check it in a browser at 1280×800, 844×390, 568×320, 393×852 and 360×600, all but the first with touch emulation.

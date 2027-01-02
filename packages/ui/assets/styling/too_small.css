@@ -1,0 +1,33 @@
+/* At this size no layout fits. `screen.css` hides the game at the same size, and says why not while
+   the player is typing. A dialog is only covered, so that it keeps the focus until there is room for it
+   again. */
+.too-small {
+    display: none;
+}
+
+@media (max-width: 359px), (max-width: 559px) and (max-height: 599px) {
+    body:not(:has(input[type="text"]:focus, textarea:focus)) .too-small {
+        display: grid;
+        align-content: center;
+        gap: 16px;
+        position: fixed;
+        z-index: 6;
+        inset: 0;
+        background: var(--surface);
+        padding: 28px;
+        font-size: 17px;
+    }
+}
+
+/* Only a phone can be turned. */
+@media not (pointer: coarse) {
+    .too-small-turn {
+        display: none;
+    }
+}
+
+.too-small h2 {
+    font: 650 clamp(34px, 11vw, 52px) / 1.02 var(--font-display);
+    font-stretch: 74%;
+    letter-spacing: -0.02em;
+}

@@ -106,3 +106,16 @@
         border-radius: 10px;
     }
 }
+
+@media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
+    .power-control {
+        display: block;
+    }
+}
+
+/* Leaves the crew's buttons their room. */
+@media (max-width: 399px) {
+    .power-control {
+        font-stretch: 75%;
+    }
+}

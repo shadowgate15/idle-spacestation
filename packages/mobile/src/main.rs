@@ -1,5 +1,4 @@
 mod app_data;
-mod orientation;
 #[cfg(target_os = "ios")]
 mod scene;
 mod whole_screen;
@@ -11,7 +10,6 @@ use dioxus::mobile::tao::event::Event;
 use dioxus::mobile::use_wry_event_handler;
 use dioxus::prelude::*;
 use file_storage::FileStorage;
-use orientation::{sideways_window, stay_sideways};
 use ui::{use_out_of_sight_provider, use_storage_provider, use_wait_provider, GameScreen};
 use whole_screen::cover_whole_screen;
 
@@ -19,9 +17,7 @@ fn main() {
     #[cfg(target_os = "ios")]
     scene::register_scene_delegate();
 
-    LaunchBuilder::mobile()
-        .with_cfg(sideways_window())
-        .launch(App);
+    LaunchBuilder::mobile().launch(App);
 }
 
 #[component]
@@ -29,7 +25,6 @@ fn App() -> Element {
     // First, because joining the scene sets the window's size, which the others work from.
     #[cfg(target_os = "ios")]
     use_hook(scene::join_scene);
-    use_hook(stay_sideways);
     use_hook(cover_whole_screen);
     #[cfg(target_os = "ios")]
     use_hook(window_controls::keep_clear_of_window_controls);
