@@ -5,6 +5,8 @@ mod page;
 #[cfg(target_os = "ios")]
 mod scene;
 mod whole_screen;
+#[cfg(target_os = "ios")]
+mod window_controls;
 
 use app_data::app_data;
 use dioxus::mobile::tao::event::Event;
@@ -35,6 +37,8 @@ fn App() -> Element {
     use_kept_session_provider(use_hook(page::watch_page));
     use_hook(stay_sideways);
     use_hook(cover_whole_screen);
+    #[cfg(target_os = "ios")]
+    use_hook(window_controls::keep_clear_of_window_controls);
 
     use_wait_provider(tokio::time::sleep);
     use_storage_provider(FileStorage::new(app_data()));

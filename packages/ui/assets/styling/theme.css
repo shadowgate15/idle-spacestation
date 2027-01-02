@@ -29,7 +29,7 @@
 
     /* How much of each edge a phone or tablet takes for itself, such as for a notch or the bar that
        is swiped up. `whole_screen.js` asks for the whole screen, so nothing else keeps controls
-       clear. */
+       clear. On an iPad, `window_controls.rs` adds the buttons of the app's window to the top. */
     --edge-top: env(safe-area-inset-top, 0px);
     --edge-right: env(safe-area-inset-right, 0px);
     --edge-bottom: env(safe-area-inset-bottom, 0px);
