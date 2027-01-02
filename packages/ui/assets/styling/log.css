@@ -53,7 +53,12 @@
 }
 
 @media (max-width: 559px), (max-width: 1179px) and (min-height: 600px) and (max-aspect-ratio: 10/9) {
-    .log {
-        align-self: stretch;
+    /* A whole number of lines again, below the border and padding. Naming what it is in makes this win
+       over `development_tools.css`, whichever loads first. */
+    .screen .shows-station > .log.log {
+        --line: round(1.35em, 1px);
+
+        height: calc(round(down, 100% - 6.5px, var(--line)) + 6.5px);
+        font-size: max(12px, var(--compact-text) - 0.5px);
     }
 }
