@@ -45,10 +45,6 @@
         padding-top: 6px;
         font-size: var(--compact-text);
     }
-
-    .key-figure {
-        font-size: calc(var(--compact-text) * 1.55);
-    }
 }
 
 .key-figures .short {
@@ -149,7 +145,7 @@
 
     /* The bottom row also runs under the bar that is swiped up. */
     .panel-button:nth-child(n + 4),
-    .panel-list:not(:has(:nth-child(4))) .panel-button {
+    .panel-list:not(:has(> :nth-child(4))) .panel-button {
         height: calc(var(--list-row) + var(--edge-bottom));
         padding-bottom: var(--edge-bottom);
     }
@@ -158,8 +154,13 @@
         border-top: 1.5px solid var(--self-line);
     }
 
-    .panel-button:nth-child(3n + 1) {
+    .panel-button:nth-child(3n + 1),
+    .panel-button[aria-current] {
         border-left-color: transparent;
+    }
+
+    .panel-button[aria-current][aria-current] {
+        border-top-color: transparent;
     }
 
     /* Fills what the last row has left. */
@@ -185,9 +186,10 @@
         height: calc(var(--list-row) + var(--edge-bottom));
         padding: 0 8px var(--edge-bottom);
         border-top: 0;
+        font-size: clamp(12px, 1.95vw, var(--compact-text) - 1px);
     }
 
-    .panel-list .panel-button:nth-child(n + 2) {
+    .panel-list .panel-button:nth-child(n + 2):not([aria-current]) {
         border-left-color: var(--self-line);
     }
 }

@@ -95,10 +95,11 @@
     }
 }
 
-/* Too small for any layout. A phone's keyboard can leave this little room too, and then what the
-   player is typing in has to stay. */
+/* Too small for any layout. A phone's keyboard can leave this little room too, so whatever holds
+   something to type in stays while the focus is there, on its buttons as well. For a moment as a
+   button is pressed, nothing has the focus. */
 @media (max-width: 359px), (max-width: 559px) and (max-height: 599px) {
-    body:not(:has(input[type="text"]:focus, textarea:focus)) .screen {
+    body:not(:has(:is(.settings, .launch-name):focus-within, .launch-name ~ :is(:focus, :active))) .screen {
         display: none;
     }
 }
