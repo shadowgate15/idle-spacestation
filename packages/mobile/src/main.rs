@@ -1,6 +1,8 @@
 mod app_data;
 mod orientation;
 #[cfg(target_os = "ios")]
+mod page;
+#[cfg(target_os = "ios")]
 mod scene;
 mod whole_screen;
 #[cfg(target_os = "ios")]
@@ -12,6 +14,8 @@ use dioxus::mobile::use_wry_event_handler;
 use dioxus::prelude::*;
 use file_storage::FileStorage;
 use orientation::{sideways_window, stay_sideways};
+#[cfg(target_os = "ios")]
+use ui::use_kept_session_provider;
 use ui::{use_out_of_sight_provider, use_storage_provider, use_wait_provider, GameScreen};
 use whole_screen::cover_whole_screen;
 
@@ -29,6 +33,8 @@ fn App() -> Element {
     // First, because joining the scene sets the window's size, which the others work from.
     #[cfg(target_os = "ios")]
     use_hook(scene::join_scene);
+    #[cfg(target_os = "ios")]
+    use_kept_session_provider(use_hook(page::watch_page));
     use_hook(stay_sideways);
     use_hook(cover_whole_screen);
     #[cfg(target_os = "ios")]
@@ -44,7 +50,11 @@ fn App() -> Element {
             file_storage::save_now();
             is_out_of_sight.set(true);
         }
-        Event::Resumed => is_out_of_sight.set(false),
+        Event::Resumed => {
+            is_out_of_sight.set(false);
+            #[cfg(target_os = "ios")]
+            page::reopen_ended_page();
+        }
         _ => {}
     });
 

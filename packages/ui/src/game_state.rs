@@ -1,4 +1,4 @@
-use std::{sync::Arc, time::Duration};
+use std::{cell::RefCell, rc::Rc, sync::Arc, time::Duration};
 
 use dioxus::prelude::*;
 use game::{Absence, Action, Event, Refusal, View};
@@ -101,13 +101,32 @@ impl GameState {
     }
 }
 
+/// The session of a game whose page may have to be opened again. Each page's components get the same
+/// one, so that the new page carries on exactly where the last one was.
+#[derive(Clone, Default)]
+pub struct KeptSession(Rc<RefCell<Option<Arc<Session>>>>);
+
+/// Keeps the session in `kept` from when the game first opens. Platforms whose page never has to be
+/// opened again don't need it.
+pub fn use_kept_session_provider(kept: KeptSession) {
+    use_context_provider(|| kept);
+}
+
 /// Resumes the saved station or starts a new one, unless the save is from a newer version.
 /// `start_clock` is called once, as the game opens.
 pub fn use_session<C: Clock + 'static>(
     start_clock: fn() -> C,
 ) -> Result<Signal<Arc<Session>>, NewerSave> {
     let storage = use_storage();
-    use_hook(|| Session::open(storage, Arc::new(start_clock())).map(Signal::new))
+    use_hook(|| {
+        let kept = try_consume_context::<KeptSession>().unwrap_or_default();
+        if let Some(session) = &*kept.0.borrow() {
+            return Ok(Signal::new(session.clone()));
+        }
+        let session = Session::open(storage, Arc::new(start_clock()))?;
+        *kept.0.borrow_mut() = Some(session.clone());
+        Ok(Signal::new(session))
+    })
 }
 
 /// Keeps the station running and shares it with the components below.
@@ -138,4 +157,84 @@ pub fn use_game_provider(session: Signal<Arc<Session>>) -> GameState {
 
 pub fn use_game() -> GameState {
     use_context()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{any::Any, cell::Cell};
+
+    use session::{Moment, Storage, StorageError, StorageKey};
+
+    use super::*;
+    use crate::storage::use_storage_provider;
+    use crate::wait::use_wait_provider;
+
+    thread_local! {
+        /// How often the save has been read. Each test runs on a thread of its own.
+        static LOADED: Cell<u32> = const { Cell::new(0) };
+    }
+
+    struct StoppedClock;
+
+    impl Clock for StoppedClock {
+        fn now(&self) -> Moment {
+            Moment {
+                timer: Duration::ZERO,
+                calendar: Duration::ZERO,
+            }
+        }
+    }
+
+    struct Empty;
+
+    impl Storage for Empty {
+        fn load(&self, _: StorageKey) -> Result<Option<String>, StorageError> {
+            LOADED.set(LOADED.get() + 1);
+            Ok(None)
+        }
+
+        fn save(&self, _: StorageKey, _: &str) -> Result<(), StorageError> {
+            Ok(())
+        }
+
+        fn set_station_aside(&self, _: Duration) -> Result<(), StorageError> {
+            Ok(())
+        }
+
+        fn lock(&self) -> Box<dyn Any> {
+            Box::new(())
+        }
+
+        fn keep_saving(&self, _: Duration, _: Box<dyn Fn() + Send>) {}
+    }
+
+    #[component]
+    fn Page() -> Element {
+        use_kept_session_provider(use_hook(consume_context::<KeptSession>));
+        use_storage_provider(Empty);
+        use_wait_provider(|_| std::future::pending());
+        let session = use_session(|| StoppedClock).expect("there is no save");
+        use_game_provider(session);
+        rsx! {}
+    }
+
+    #[test]
+    fn a_page_opened_again_carries_on_with_the_same_session() {
+        let kept = KeptSession::default();
+        let open_page = || {
+            let mut page = VirtualDom::new(Page).with_root_context(kept.clone());
+            page.rebuild_in_place();
+            page
+        };
+        let session = || kept.0.borrow().clone().expect("a page has opened the game");
+
+        let first_page = open_page();
+        let first = session();
+        let loaded = LOADED.get();
+        drop(first_page);
+        let _second_page = open_page();
+
+        assert!(Arc::ptr_eq(&first, &session()));
+        assert_eq!(LOADED.get(), loaded);
+    }
 }
